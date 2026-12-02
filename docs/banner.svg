@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-label="Звёздный гид — карманный помощник для астросъёмки">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#03060d"/>
+      <stop offset="0.65" stop-color="#0a1428"/>
+      <stop offset="1" stop-color="#1b2a4a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.55" r="0.35">
+      <stop offset="0" stop-color="#ffb547" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffb547" stop-opacity="0"/>
+    </radialGradient>
+    <g id="s"><circle r="1.6" fill="#e9eef7"/></g>
+  </defs>
+  <rect width="1280" height="360" fill="url(#sky)"/>
+  <rect width="1280" height="360" fill="url(#glow)"/>
+  <g opacity="0.85">
+    <use href="#s" x="80" y="60"/><use href="#s" x="150" y="210"/><use href="#s" x="230" y="120"/><use href="#s" x="330" y="300"/>
+    <use href="#s" x="410" y="70"/><use href="#s" x="520" y="250"/><use href="#s" x="610" y="40"/><use href="#s" x="700" y="320"/>
+    <use href="#s" x="760" y="90"/><use href="#s" x="1180" y="60"/><use href="#s" x="1230" y="270"/><use href="#s" x="1120" y="320"/>
+    <use href="#s" x="40" y="320"/><use href="#s" x="460" y="180"/><use href="#s" x="660" y="190"/><use href="#s" x="1210" y="160"/>
+  </g>
+  <!-- Cassiopeia "W" with guidance arrow -->
+  <g stroke="#8ea6d6" stroke-opacity="0.55" stroke-width="2" fill="none">
+    <polyline points="860,150 905,205 955,165 1000,215 1055,170"/>
+    <path d="M820 300 Q 1000 230 1250 290" stroke="#58d68d" stroke-opacity="0.7"/>
+  </g>
+  <g fill="#e9eef7">
+    <circle cx="860" cy="150" r="5"/><circle cx="905" cy="205" r="4.5"/><circle cx="955" cy="165" r="5.5"/><circle cx="1000" cy="215" r="4.5"/><circle cx="1055" cy="170" r="4"/>
+  </g>
+  <circle cx="1010" cy="110" r="22" fill="none" stroke="#ffb547" stroke-width="3"/>
+  <g stroke="#ffb547" stroke-width="3" stroke-linecap="round">
+    <line x1="922" y1="262" x2="985" y2="135"/>
+  </g>
+  <polygon points="993,120 972,138 996,145" fill="#ffb547"/>
+  <circle cx="915" cy="275" r="26" fill="none" stroke="#ffb547" stroke-width="2.5"/>
+  <text x="72" y="160" fill="#e9eef7" font-family="Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="68" font-weight="800">Звёздный гид</text>
+  <text x="74" y="212" fill="#aab6cf" font-family="Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="26">Когда, куда и как снимать звёзды телефоном</text>
+  <text x="74" y="256" fill="#ffb547" font-family="Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="600">облака и Луна · цели на ночь · AR-наведение · расчёт выдержки</text>
+</svg>
