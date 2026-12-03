@@ -16,11 +16,14 @@ import starguide.app.data.CameraHardwareReader
 import starguide.app.data.CameraHardwareSource
 import starguide.app.data.Clock
 import starguide.app.data.DataStoreSettingsRepository
+import starguide.app.data.FileJournalRepository
+import starguide.app.data.JournalRepository
 import starguide.app.data.LocationRepository
 import starguide.app.data.OrientationSource
 import starguide.app.data.SensorOrientationSource
 import starguide.app.data.SettingsRepository
 import starguide.core.catalog.Catalog
+import java.io.File
 
 /** Зависимости приложения. В инструментальных тестах подменяется через [StarGuideApp.overrideContainer]. */
 interface AppContainer {
@@ -39,8 +42,34 @@ interface AppContainer {
     /** Папка сессий съёмки (копии RAW для сложения), вне резервной копии. */
     val sessionsDir: java.io.File
 
-    /** Вызывается по окончании серии (запись в журнал). */
-    suspend fun onCaptureFinished(info: CaptureSessionInfo) {}
+    val journal: JournalRepository
+
+    /** По окончании серии — запись в журнал (id «cap-<сессия>», повторный вызов заменяет запись). */
+    suspend fun onCaptureFinished(info: CaptureSessionInfo) {
+        val lights = info.frames.filter { !it.dark }
+        if (lights.isEmpty()) return
+        val total = lights.sumOf { (it.exposureNs ?: (info.settings.exposureS * 1e9).toLong()) / 1e9 }
+        journal.add(
+            starguide.core.journal.JournalEntry(
+                id = "cap-${info.id}",
+                createdAt = clock.now().toEpochMilli(),
+                observedAt = info.startedAtMs,
+                title = info.targetId?.let { catalog.hit(it)?.title } ?: info.lensLabel,
+                targetIds = listOfNotNull(info.targetId),
+                lensLabel = info.lensLabel,
+                focalMm = info.focalMm,
+                exposureS = info.settings.exposureS,
+                iso = lights.firstNotNullOfOrNull { it.iso } ?: info.settings.iso,
+                frames = lights.size,
+                totalIntegrationS = total,
+                latRounded = info.latRounded,
+                lonRounded = info.lonRounded,
+                bortle = settings.settings.value.skyBortle,
+                photoUris = lights.mapNotNull { it.jpegUri ?: it.dngUri }.take(30),
+                source = "capture",
+            ),
+        )
+    }
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -58,4 +87,5 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val orientation: OrientationSource = SensorOrientationSource(app)
     override fun newManualCamera(): ManualCamera = Camera2ManualCamera(app)
     override val sessionsDir: java.io.File get() = java.io.File(app.noBackupFilesDir, "sessions")
+    override val journal: JournalRepository by lazy { FileJournalRepository(File(app.filesDir, "journal.json"), appScope) }
 }
