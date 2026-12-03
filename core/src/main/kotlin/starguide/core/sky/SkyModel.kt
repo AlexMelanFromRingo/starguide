@@ -33,8 +33,10 @@ class SkyModel(val location: GeoLocation) {
     fun body(body: Body, t: Instant, refraction: Boolean = true): SkyPosition {
         val time = t.toAeTime()
         val eq = equator(body.ae, time, observer, EquatorEpoch.OfDate, Aberration.Corrected)
-        val hor = horizon(time, observer, eq.ra, eq.dec, if (refraction) Refraction.Normal else Refraction.None)
-        return SkyPosition(hor.altitude, hor.azimuth, eq.ra * 15.0, eq.dec)
+        // рефракцию добавляем сами, как и для звёзд: ниже −1° её нет (модель Refraction.Normal добавила бы ~0,5° и при −18°)
+        val hor = horizon(time, observer, eq.ra, eq.dec, Refraction.None)
+        val alt = if (refraction) hor.altitude + refractionDeg(hor.altitude) else hor.altitude
+        return SkyPosition(alt, hor.azimuth, eq.ra * 15.0, eq.dec)
     }
 
     fun fixed(raJ2000: Double, decJ2000: Double, t: Instant, refraction: Boolean = true): SkyPosition {

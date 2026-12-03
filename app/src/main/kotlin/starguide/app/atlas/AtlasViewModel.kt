@@ -124,7 +124,7 @@ class AtlasViewModel(
 
     /** Ночь для расчёта видимости: меняется при смене места или даты вечера. */
     private val nightCtx: StateFlow<NightCtx?> = combine(place, now) { p, t ->
-        p?.let { Triple(it, it.zone(), Night.eveningDateOf(t, it.zone())) }
+        p?.let { Triple(it, it.zone(), Night.tonightDate(it.location, t, it.zone())) }
     }
         .distinctUntilChanged()
         .mapLatest { key ->
