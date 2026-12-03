@@ -125,7 +125,7 @@ class PlateSolver(private val catalog: Catalog) {
         var quickPassed = 0
         var lastTier = -1
         var hintVec: Vec3? = null
-        var hintCos = -2.0
+        var hintRadiusDeg = 0.0
 
         fun elapsedMs() = (System.nanoTime() - t0) / 1_000_000
 
@@ -136,9 +136,9 @@ class PlateSolver(private val catalog: Catalog) {
             if (input.width < 16 || input.height < 16) {
                 return failed(tr("Image is too small", "Снимок слишком мал", "Знімок замалий"), SolveFailure.BAD_INPUT, 0)
             }
-            val lum = input.luminance()
-            val (small, mul) = lum.downscaled(MAX_SIDE)
-            img = small; m = mul
+            // сначала уменьшение, потом яркость: большой RGB-снимок не копируется целиком
+            val (small, mul) = input.downscaled(MAX_SIDE)
+            img = small.luminance(); m = mul
             w = img.width; h = img.height
             cx = (w - 1) / 2.0; cy = (h - 1) / 2.0
             var det = StarDetector.analyze(img, maxStars = 150, sigma = 5.0)
@@ -220,7 +220,7 @@ class PlateSolver(private val catalog: Catalog) {
             val r = hints.centerRadiusDeg
             if (ra != null && dec != null && r != null && ra.isFinite() && dec.isFinite() && r.isFinite() && r > 0 && r < 180) {
                 hintVec = Spherical.eqj(ra, dec)
-                hintCos = r // уточняется в гипотезе с учётом поля
+                hintRadiusDeg = r
             }
         }
 
@@ -330,7 +330,7 @@ class PlateSolver(private val catalog: Catalog) {
 
         fun hintAllowCos(hp: Hyp): Double {
             val diagHalf = Math.toDegrees(atan(hypot(w.toDouble(), h.toDouble()) / 2 / hp.fLo))
-            return cos(Math.toRadians(min(180.0, hintCos + diagHalf)))
+            return cos(Math.toRadians(min(180.0, hintRadiusDeg + diagHalf)))
         }
 
         /** Фокус (пикс.), при котором сумма угловых сторон треугольника снимка равна каталожной. */
