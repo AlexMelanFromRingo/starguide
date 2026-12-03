@@ -4,7 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
-import android.net.Uri
+import androidx.core.net.toUri
 import android.util.LruCache
 import android.util.Size
 import androidx.compose.foundation.Image
@@ -81,7 +81,12 @@ fun targetUi(hit: CatalogHit): TargetUi = when (hit) {
     is CatalogHit.DsoHit -> {
         val d = hit.dso
         val name = d.name.trim()
-        val label = if (name.isEmpty() || name.equals(d.designation, ignoreCase = true)) d.designation else "${d.designation} — $name"
+        val label = when {
+            name.isEmpty() -> d.designation
+            // имя уже содержит обозначение: «M1 — остаток сверхновой», «NGC 7000»
+            name.replace(" ", "").startsWith(d.designation.replace(" ", ""), ignoreCase = true) -> name
+            else -> "${d.designation} — $name"
+        }
         TargetUi(hit.id, label, d.type.displayName)
     }
     is CatalogHit.ConstellationHit -> TargetUi(hit.id, hit.title, hit.constellation.latin.takeIf { it != hit.title })
@@ -211,7 +216,7 @@ private object PhotoCache {
 suspend fun loadPhoto(context: Context, uri: String, sizePx: Int): ImageBitmap? = withContext(Dispatchers.IO) {
     val key = "$sizePx|$uri"
     PhotoCache.get(key)?.let { return@withContext it }
-    val u = runCatching { Uri.parse(uri) }.getOrNull()
+    val u = runCatching { uri.toUri() }.getOrNull()
     if (u?.scheme != ContentResolver.SCHEME_CONTENT) return@withContext null
     val bmp: Bitmap? = try {
         context.contentResolver.loadThumbnail(u, Size(sizePx, sizePx), null)

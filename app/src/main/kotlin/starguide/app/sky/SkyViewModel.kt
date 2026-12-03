@@ -89,6 +89,8 @@ class SkyViewModel(
     initialTarget: String?,
     /** Однопоточный диспетчер расчётов: всё изменяемое состояние модели трогается только в нём. */
     private val compute: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1),
+    /** Период пересчёта неба в реальном времени; 0 — выключено (для тестов). */
+    private val refreshMs: Long = 2_000,
 ) : ViewModel() {
     private val catalog = container.catalog
     private val _ui = MutableStateFlow(SkyUi(time = container.clock.now(), sensorAvailable = orientation.available, hasCompass = orientation.hasCompass, mode = if (orientation.available) SkyMode.CAMERA else SkyMode.MAP))
@@ -148,10 +150,12 @@ class SkyViewModel(
                 )
             }
         }
-        viewModelScope.launch {
-            while (true) {
-                delay(2_000)
-                if (_ui.value.isLive) refreshSnapshot()
+        if (refreshMs > 0) {
+            viewModelScope.launch {
+                while (true) {
+                    delay(refreshMs)
+                    if (_ui.value.isLive) refreshSnapshot()
+                }
             }
         }
         if (!orientation.available) post { recompute() }
