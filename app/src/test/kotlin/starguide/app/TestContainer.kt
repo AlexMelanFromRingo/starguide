@@ -70,4 +70,15 @@ open class TestContainer(
         override fun close() {}
     }
     override val sessionsDir: File = File(tmp, "sessions")
+    override val journal = InMemoryJournal()
+}
+
+class InMemoryJournal : starguide.app.data.JournalRepository {
+    private val flow = MutableStateFlow<List<starguide.core.journal.JournalEntry>>(emptyList())
+    override val entries: StateFlow<List<starguide.core.journal.JournalEntry>> = flow
+    override suspend fun add(e: starguide.core.journal.JournalEntry) = flow.update { l -> (l.filter { it.id != e.id } + e).sortedByDescending { it.observedAt } }
+    override suspend fun update(e: starguide.core.journal.JournalEntry) = add(e)
+    override suspend fun delete(id: String) = flow.update { l -> l.filter { it.id != id } }
+    override suspend fun exportTo(out: java.io.OutputStream) {}
+    override suspend fun importFrom(input: java.io.InputStream): Result<Int> = Result.failure(UnsupportedOperationException())
 }
