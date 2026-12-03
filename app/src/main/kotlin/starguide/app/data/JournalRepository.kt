@@ -52,7 +52,7 @@ interface JournalRepository {
 /** Что случилось с файлом журнала. Текст для пользователя подбирает интерфейс. */
 sealed interface JournalWarning {
     /**
-     * Файл не разобрался (битый JSON, неизвестная версия, слишком большой). Он переименован в [backupName]
+     * Файл не разобрался (битый JSON, неизвестная версия, больше JournalCodec.MAX_READ_BYTES). Он переименован в [backupName]
      * и журнал начат заново. [backupName] = null — сохранить копию не удалось, поэтому запись на диск
      * отключена, чтобы не затереть единственную копию.
      */
@@ -114,7 +114,8 @@ class FileJournalRepository(
 
     override suspend fun importFrom(input: InputStream): Result<Int> = withContext(io) {
         val incoming = try {
-            JournalCodec.decode(input)
+            // предел импорта не меньше того, что приложение само пишет: свой экспорт всегда импортируется обратно
+            JournalCodec.decode(input, JournalCodec.MAX_READ_BYTES)
         } catch (e: JournalFormatException) {
             return@withContext Result.failure(e)
         } catch (e: IOException) {
@@ -142,10 +143,14 @@ class FileJournalRepository(
         }
     }
 
-    /** Под [mutex]. Сначала файл, затем состояние: при ошибке записи в памяти остаётся то, что на диске. */
+    /**
+     * Под [mutex]. Сначала файл, затем состояние: при ошибке записи в памяти остаётся то, что на диске.
+     * Журнал больше [JournalCodec.MAX_FILE_BYTES] не растёт ([starguide.core.journal.JournalTooLargeException]),
+     * поэтому файл, записанный здесь, всегда прочитается при следующем запуске (предел чтения — MAX_READ_BYTES).
+     */
     private fun persist(list: List<JournalEntry>) {
         if (!writable) throw IOException("journal file is unreadable; not overwriting it")
-        val bytes = JournalCodec.encode(JournalFile(JournalCodec.CURRENT_VERSION, list)).toByteArray(Charsets.UTF_8)
+        val bytes = JournalCodec.encodeForFile(JournalFile(JournalCodec.CURRENT_VERSION, list), currentBytes = file.length())
         val out = atomic.startWrite()
         try {
             out.write(bytes)
@@ -161,7 +166,7 @@ class FileJournalRepository(
     private fun loadIfNeeded() {
         if (_loaded.value) return
         try {
-            val f = atomic.openRead().use { JournalCodec.decode(it) }
+            val f = atomic.openRead().use { JournalCodec.decode(it, JournalCodec.MAX_READ_BYTES) }
             _entries.value = sorted(f.entries)
         } catch (e: FileNotFoundException) {
             // Нет файла — пустой журнал. Файл есть, но не открывается — не трогаем его.

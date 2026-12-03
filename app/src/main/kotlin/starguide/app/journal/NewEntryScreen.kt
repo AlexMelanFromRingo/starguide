@@ -246,7 +246,7 @@ private fun EntryForm(vm: EntryFormViewModel, zone: ZoneId, onSave: () -> Unit) 
 
         if (vm.saveFailed) {
             Text(
-                stringResource(R.string.journal_save_failed, stringResource(R.string.journal_file_error)),
+                stringResource(R.string.journal_save_failed, stringResource(if (vm.saveTooLarge) R.string.journal_too_large else R.string.journal_file_error)),
                 color = c.bad, modifier = Modifier.padding(top = 12.dp),
             )
         }

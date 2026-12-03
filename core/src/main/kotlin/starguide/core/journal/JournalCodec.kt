@@ -14,8 +14,20 @@ object JournalCodec {
     /** Текущая (и единственная поддерживаемая) версия схемы. */
     const val CURRENT_VERSION = 1
 
-    /** Предел размера файла журнала (UTF-8). */
+    /** Предел по умолчанию для [decode] файла неизвестного происхождения (UTF-8). */
     const val MAX_BYTES = 20 * 1024 * 1024
+
+    /**
+     * Предел файла журнала, который записывает приложение (UTF-8): журнал, выросший бы больше, не сохраняется
+     * ([encodeForFile] бросает [JournalTooLargeException]); уменьшать журнал можно всегда.
+     */
+    const val MAX_FILE_BYTES = 32 * 1024 * 1024
+
+    /**
+     * Предел чтения своего файла и импорта. Не меньше [MAX_FILE_BYTES] (с запасом на файлы старых версий и
+     * переформатированные в редакторе): всё, что приложение записало или экспортировало, читается и импортируется обратно.
+     */
+    const val MAX_READ_BYTES = 40 * 1024 * 1024
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -25,14 +37,35 @@ object JournalCodec {
     fun encode(f: JournalFile): String = json.encodeToString(JournalFile.serializer(), f)
 
     /**
-     * Разбор журнала. Неизвестные поля игнорируются; отсутствующая версия считается 1.
-     * @throws JournalFormatException если больше [MAX_BYTES], версия не поддерживается, JSON битый
+     * Байты файла журнала (UTF-8) для записи на диск. Бросает [JournalTooLargeException], если файл больше
+     * [MAX_FILE_BYTES] и при этом больше [currentBytes] (нынешнего файла): рост сверх предела запрещён, уменьшение — нет.
+     */
+    fun encodeForFile(f: JournalFile, currentBytes: Long = 0L): ByteArray {
+        val bytes = encode(f).toByteArray(Charsets.UTF_8)
+        if (bytes.size > MAX_FILE_BYTES && bytes.size > currentBytes) {
+            val mb = MAX_FILE_BYTES / (1024 * 1024)
+            throw JournalTooLargeException(
+                tr(
+                    "The journal would grow beyond $mb MB. Export it and delete old entries.",
+                    "Журнал стал бы больше $mb МБ. Экспортируйте его и удалите старые записи.",
+                    "Журнал став би більшим за $mb МБ. Експортуйте його та видаліть старі записи.",
+                ),
+            )
+        }
+        return bytes
+    }
+
+    /**
+     * Разбор журнала. Неизвестные поля игнорируются; отсутствующая версия считается 1; метка порядка байтов (BOM,
+     * её добавляют текстовые редакторы Windows) в начале пропускается.
+     * @throws JournalFormatException если больше [maxBytes], версия не поддерживается, JSON битый
      * или у записи нет обязательных полей / пустой id
      */
-    fun decode(json: String): JournalFile {
-        if (json.length > MAX_BYTES || utf8Length(json, MAX_BYTES.toLong()) > MAX_BYTES) throw tooLarge()
+    fun decode(json: String, maxBytes: Int = MAX_BYTES): JournalFile {
+        if (json.length > maxBytes || utf8Length(json, maxBytes.toLong()) > maxBytes) throw tooLarge(maxBytes)
+        val text = json.removePrefix("\uFEFF")
         val root = try {
-            this.json.parseToJsonElement(json)
+            this.json.parseToJsonElement(text)
         } catch (e: SerializationException) {
             throw broken()
         } catch (e: IllegalArgumentException) {
@@ -70,20 +103,20 @@ object JournalCodec {
         return file
     }
 
-    /** Разбор из потока (импорт): читает не больше [MAX_BYTES] + 1 байт, поток не закрывает. */
-    fun decode(input: InputStream): JournalFile {
+    /** Разбор из потока (импорт, чтение своего файла): читает не больше [maxBytes] + 1 байт, поток не закрывает. */
+    fun decode(input: InputStream, maxBytes: Int = MAX_BYTES): JournalFile {
         val out = ByteArrayOutputStream()
         val buf = ByteArray(64 * 1024)
         var total = 0L
         while (true) {
-            val toRead = minOf(buf.size.toLong(), MAX_BYTES + 1L - total).toInt()
-            if (toRead <= 0) throw tooLarge()
+            val toRead = minOf(buf.size.toLong(), maxBytes + 1L - total).toInt()
+            if (toRead <= 0) throw tooLarge(maxBytes)
             val n = input.read(buf, 0, toRead)
             if (n < 0) break
             out.write(buf, 0, n)
             total += n
         }
-        return decode(out.toString(Charsets.UTF_8))
+        return decode(out.toString(Charsets.UTF_8), maxBytes)
     }
 
     /**
@@ -106,9 +139,10 @@ object JournalCodec {
         tr("The journal file is damaged or is not a journal", "Файл журнала повреждён или это не журнал", "Файл журналу пошкоджено або це не журнал"),
     )
 
-    private fun tooLarge() = JournalFormatException(
-        tr("The journal file is larger than 20 MB", "Файл журнала больше 20 МБ", "Файл журналу більший за 20 МБ"),
-    )
+    private fun tooLarge(maxBytes: Int): JournalFormatException {
+        val mb = maxBytes / (1024 * 1024)
+        return JournalFormatException(tr("The journal file is larger than $mb MB", "Файл журнала больше $mb МБ", "Файл журналу більший за $mb МБ"))
+    }
 
     /** Длина строки в UTF-8; считает до [limit] + 1 и останавливается. */
     private fun utf8Length(s: String, limit: Long): Long {

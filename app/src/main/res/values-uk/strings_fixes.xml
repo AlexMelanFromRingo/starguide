@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="cap_journal_failed">Кадри збережено, але запис у журнал не вдався (пам’ять телефона заповнена?). Його можна додати в «Журналі» пізніше.</string>
+    <string name="journal_too_large">журнал досяг межі розміру (32 МБ) — експортуйте його та видаліть старі записи</string>
 </resources>

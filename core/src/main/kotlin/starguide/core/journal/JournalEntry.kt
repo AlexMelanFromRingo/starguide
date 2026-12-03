@@ -40,3 +40,9 @@ data class JournalFile(val version: Int = 1, val entries: List<JournalEntry> = e
 
 /** Журнал не читается: битый JSON, неизвестная версия, превышен размер, неверные поля. Сообщение — на языке интерфейса. */
 class JournalFormatException(message: String) : Exception(message)
+
+/**
+ * Журнал после изменения превысил бы [JournalCodec.MAX_FILE_BYTES]: изменение не записано (на диске и в памяти —
+ * прежний журнал). Сообщение — на языке интерфейса.
+ */
+class JournalTooLargeException(message: String) : java.io.IOException(message)
