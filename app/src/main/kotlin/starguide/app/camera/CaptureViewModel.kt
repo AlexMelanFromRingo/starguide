@@ -6,10 +6,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import starguide.app.AppContainer
 import starguide.app.data.CameraHardware
@@ -69,14 +76,36 @@ data class CaptureUi(
     val focusLock: FocusLockState = FocusLockState.NONE,
 )
 
-class CaptureViewModel(private val container: AppContainer, targetId: String?, private val baseDir: File) : ViewModel() {
+/**
+ * Экран съёмки. Поток: главный — состояние экрана, открытие/закрытие камеры (по одному: прежнее открытие отменяется,
+ * [openMutex] не даёт двум `open()` идти одновременно); [AppContainer.io] — серия (`camera.capture`) и запись файлов.
+ * Во время серии ([busy]) настройки и камера не меняются: тёмные кадры снимаются с настройками светлых из сессии,
+ * а потеря поверхности превью (пересоздание Activity) серию не обрывает — после серии камера открывается заново на
+ * текущей поверхности.
+ */
+class CaptureViewModel(
+    private val container: AppContainer,
+    targetId: String?,
+    private val baseDir: File,
+    /** Монотонное время для окна повторного открытия (подменяется в тестах). */
+    private val nanoTime: () -> Long = System::nanoTime,
+) : ViewModel() {
     private val _ui = MutableStateFlow(CaptureUi(target = SkyTarget.resolve(container.catalog, targetId)))
     val ui: StateFlow<CaptureUi> = _ui
     val camera: ManualCamera = container.newManualCamera()
+    private val io = container.io
     private var hardware: Map<String, CameraHardware> = emptyMap()
     private var mainEquiv: Double? = null
     private var surface: Surface? = null
+
+    /** Что открыто (объектив/форматы/режим/поверхность); null — камеру надо (пере)открыть при первой возможности. */
     private var openedKey: String? = null
+    private var openJob: Job? = null
+    private val openMutex = Mutex()
+    private var retryJob: Job? = null
+
+    /** Начало окна повторной попытки (System.nanoTime конца открытия; [OPENING] — открытие идёт); null — повтора не будет. */
+    private var retryFrom: Long? = null
     private var job: Job? = null
     @Volatile private var cancelRequested = false
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
@@ -89,10 +118,16 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
             val lenses = CameraLenses.lenses(hw)
             val saved = container.settings.settings.value.captureLensId
             val lens = lenses.firstOrNull { it.id == saved } ?: pickDefault(lenses)
-            _ui.update { it.copy(loading = false, lenses = lenses, lens = lens, freeBytes = freeSpace()) }
+            val free = withContext(io) { freeSpace() }
+            _ui.update { it.copy(loading = false, lenses = lenses, lens = lens, freeBytes = free) }
             lens?.let { selectLens(it, recommend = true) }
         }
+        // подписка без таймеров: просыпается только при смене состояния камеры
+        viewModelScope.launch { camera.state.collect { if (it is CamState.Error) onCameraError() } }
     }
+
+    /** Идёт серия, живое сложение или ожидание тёмных кадров: камера занята, настройки не меняются. */
+    private fun busy(s: SeriesState = _ui.value.series) = s is SeriesState.Running || s is SeriesState.Live || s is SeriesState.AwaitDarks
 
     private fun pickDefault(lenses: List<CameraLens>): CameraLens? {
         val t = _ui.value.target
@@ -102,6 +137,7 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
     }
 
     fun selectLens(lens: CameraLens, recommend: Boolean = false) {
+        if (busy()) return
         val prev = _ui.value.settings
         val base = prev?.copy(lensId = lens.id, raw = prev.raw && lens.supportsRaw) ?: CaptureSettings(lensId = lens.id, exposureS = 10.0, iso = 1600, frames = 30, raw = lens.supportsRaw, jpeg = true)
         _ui.update { it.copy(lens = lens, settings = base) }
@@ -122,6 +158,7 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
     }
 
     fun recommend() {
+        if (busy()) return
         val lens = _ui.value.lens ?: return
         val s = _ui.value.settings ?: return
         val bortle = container.settings.settings.value.skyBortle
@@ -139,18 +176,84 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
         _ui.update { it.copy(settings = s.copy(exposureS = s.exposureS.coerceIn(lens.exposureMinS, lens.exposureMaxS), iso = s.iso.coerceIn(lens.isoMin, lens.isoMax))) }
     }
 
+    /** Правка настроек. Во время серии не принимается: камера снимает с настройками, зафиксированными в сессии. */
     fun update(f: (CaptureSettings) -> CaptureSettings) {
+        if (busy()) return
         val s = _ui.value.settings ?: return
         val next = f(s)
         _ui.update { it.copy(settings = next) }
         clampToLens()
         if (next.raw != s.raw || next.jpeg != s.jpeg || next.mode != s.mode) reopen()
-        else if (next.focusInfinity != s.focusInfinity || next.focusDiopters != s.focusDiopters) (camera as? Camera2ManualCamera)?.updatePreview(next)
+        else if (next.focusInfinity != s.focusInfinity || next.focusDiopters != s.focusDiopters) camera.updatePreview(_ui.value.settings ?: next)
     }
 
+    /**
+     * Поверхность превью появилась или исчезла (TextureView; при пересоздании Activity — исчезла и пришла новая).
+     * Во время серии камера не закрывается: кадры идут в ImageReader, превью не нужно, — серия продолжается, а
+     * после неё камера откроется на текущей поверхности ([afterSeries]).
+     */
     fun onSurface(s: Surface?) {
+        if (s === surface) return
         surface = s
+        openedKey = null
         if (s == null) {
+            if (busy()) return
+            openJob?.cancel()
+            retryJob?.cancel()
+            camera.close()
+        } else {
+            reopen()
+        }
+    }
+
+    /** [retry] — это повторная попытка: после неё повторов больше нет. */
+    private fun reopen(retry: Boolean = false) {
+        val s = surface ?: return
+        val settings = _ui.value.settings ?: return
+        val hw = hardware[settings.lensId] ?: return
+        if (busy()) return
+        val key = "${hw.id}/${settings.raw}/${settings.jpeg}/${settings.mode}/${System.identityHashCode(s)}"
+        if (key == openedKey) return
+        openedKey = key
+        retryJob?.cancel()
+        // прежнее открытие (быстрая смена объектива) отменяется и дожидается: два open() одновременно не идут
+        val prev = openJob
+        prev?.cancel()
+        openJob = viewModelScope.launch {
+            prev?.cancelAndJoin()
+            retryFrom = if (retry) null else OPENING
+            openMutex.withLock { camera.open(hw, s, null, settings, mainEquiv) }
+            if (retryFrom == OPENING) retryFrom = nanoTime()
+        }
+    }
+
+    /**
+     * Камеру мог ещё держать предыдущий экран (CameraX в «Небе»): ошибка открытия или отключение в первые 2 с после
+     * него — одна повторная попытка через 600 мс.
+     */
+    private fun onCameraError() {
+        val from = retryFrom ?: return
+        if (from != OPENING && nanoTime() - from > RETRY_WINDOW_MS * 1_000_000) return
+        retryFrom = null
+        if (busy() || surface == null) return
+        retryJob?.cancel()
+        retryJob = viewModelScope.launch {
+            delay(RETRY_DELAY_MS)
+            retryJob = null
+            openedKey = null
+            reopen(retry = true)
+        }
+    }
+
+    /**
+     * После серии (живого сложения, тёмных кадров): если поверхность сменилась или серия оборвалась сбоем — открыть
+     * камеру заново на текущей поверхности; если поверхности нет (ушли с экрана) — закрыть.
+     */
+    private fun afterSeries() {
+        if (busy()) return
+        if (surface == null) {
+            openJob?.cancel()
+            retryJob?.cancel()
             camera.close()
             openedKey = null
         } else {
@@ -158,18 +261,8 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
         }
     }
 
-    private fun reopen() {
-        val s = surface ?: return
-        val settings = _ui.value.settings ?: return
-        val hw = hardware[settings.lensId] ?: return
-        val key = "${hw.id}/${settings.raw}/${settings.jpeg}/${settings.mode}/${System.identityHashCode(s)}"
-        if (key == openedKey || _ui.value.series is SeriesState.Running || _ui.value.series is SeriesState.Live) return
-        openedKey = key
-        viewModelScope.launch { camera.open(hw, s, null, settings, mainEquiv) }
-    }
-
     fun start(orientation: FloatArray?) {
-        if (job?.isActive == true) return
+        if (job?.isActive == true || busy()) return
         val settings = _ui.value.settings ?: return
         val lens = _ui.value.lens ?: return
         cancelRequested = false
@@ -185,43 +278,70 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
         _ui.update { it.copy(series = SeriesState.Running) }
         job = viewModelScope.launch {
             try {
-                camera.capture(settings, id, dir, 0, settings.frames, false, { cancelRequested }) { f ->
-                    info = info.copy(frames = info.frames + f)
-                    save(dir, info)
+                // кадры (DNG/RAW/JPEG — десятки МБ) и session.json пишутся не в главном потоке
+                withContext(io) {
+                    camera.capture(settings, id, dir, 0, settings.frames, false, { cancelRequested }) { f ->
+                        info = info.copy(frames = info.frames + f)
+                        save(dir, info)
+                    }
                 }
                 if (cancelRequested) finish(dir, info, cancelled = true)
                 else if (settings.darkFrames > 0) _ui.update { it.copy(series = SeriesState.AwaitDarks(info)) }
                 else finish(dir, info, cancelled = false)
             } catch (e: Exception) {
-                save(dir, info.copy(error = e.message))
-                _ui.update { it.copy(series = SeriesState.Failed(e.message ?: e.javaClass.simpleName)) }
+                // настоящая отмена (экран закрыт) — не сбой серии; тайм-аут или сбой камеры — сбой
+                currentCoroutineContext().ensureActive()
+                withContext(io) { save(dir, info.copy(error = e.message)) }
+                failed(e)
+            } finally {
+                afterSeries()
             }
         }
     }
 
+    /** Серия оборвалась сбоем: камеру — заново (новые сессия и ImageReader), на экране — ошибка. */
+    private fun failed(e: Throwable) {
+        openedKey = null
+        _ui.update { it.copy(series = SeriesState.Failed(e.message ?: e.javaClass.simpleName)) }
+    }
+
+    /** Тёмные кадры — с выдержкой, ISO, объективом и фокусом светлых кадров этой сессии, а не с текущих настроек экрана. */
     fun captureDarks() {
         val st = _ui.value.series as? SeriesState.AwaitDarks ?: return
-        val settings = _ui.value.settings ?: return
+        if (job?.isActive == true) return
         var info = st.info
+        val settings = info.settings
         val dir = File(baseDir, info.id)
         cancelRequested = false
         _ui.update { it.copy(series = SeriesState.Running) }
         job = viewModelScope.launch {
             try {
-                camera.capture(settings.copy(delayS = 0), info.id, dir, info.frames.size, settings.darkFrames, true, { cancelRequested }) { f ->
-                    info = info.copy(frames = info.frames + f)
-                    save(dir, info)
+                withContext(io) {
+                    camera.capture(settings.copy(delayS = 0), info.id, dir, info.frames.size, settings.darkFrames, true, { cancelRequested }) { f ->
+                        info = info.copy(frames = info.frames + f)
+                        save(dir, info)
+                    }
                 }
                 finish(dir, info, cancelled = false)
             } catch (e: Exception) {
-                _ui.update { it.copy(series = SeriesState.Failed(e.message ?: e.javaClass.simpleName)) }
+                currentCoroutineContext().ensureActive()
+                failed(e)
+            } finally {
+                afterSeries()
             }
         }
     }
 
     fun skipDarks() {
         val st = _ui.value.series as? SeriesState.AwaitDarks ?: return
-        viewModelScope.launch { finish(File(baseDir, st.info.id), st.info, cancelled = false) }
+        if (job?.isActive == true) return
+        job = viewModelScope.launch {
+            try {
+                finish(File(baseDir, st.info.id), st.info, cancelled = false)
+            } finally {
+                afterSeries()
+            }
+        }
     }
 
     fun cancel() {
@@ -232,7 +352,7 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
 
     /** Живое сложение: кадры с камеры → LiveStacker; превью обновляется раз в ~2 с. */
     fun startLive() {
-        if (job?.isActive == true) return
+        if (job?.isActive == true || busy()) return
         val settings = _ui.value.settings?.copy(mode = CaptureMode.LIVE) ?: return
         val lens = _ui.value.lens ?: return
         cancelRequested = false
@@ -292,10 +412,12 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
                     false
                 }
                 _ui.update { it.copy(series = SeriesState.LiveDone(st.acceptedCount, exposureNs / 1e9, jpeg, tiff, journalFailed = !journaled)) }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
             } catch (e: Exception) {
-                _ui.update { it.copy(series = SeriesState.Failed(e.message ?: e.javaClass.simpleName)) }
+                currentCoroutineContext().ensureActive()
+                withContext(kotlinx.coroutines.Dispatchers.Main) { failed(e) }
+            } finally {
+                // состояние камеры и поверхности — в главном потоке
+                viewModelScope.launch { afterSeries() }
             }
         }
     }
@@ -307,6 +429,7 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
     }
 
     fun lockFocus() {
+        if (busy()) return
         val s = _ui.value.settings ?: return
         _ui.update { it.copy(focusLock = FocusLockState.RUNNING) }
         viewModelScope.launch {
@@ -316,7 +439,14 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
         }
     }
 
-    fun reset() = _ui.update { it.copy(series = SeriesState.Idle, freeBytes = freeSpace()) }
+    fun reset() {
+        if (busy()) return
+        _ui.update { it.copy(series = SeriesState.Idle) }
+        viewModelScope.launch {
+            val free = withContext(io) { freeSpace() }
+            _ui.update { it.copy(freeBytes = free) }
+        }
+    }
 
     /**
      * Конец серии. Не бросает (кроме отмены корутины): кадры уже на диске, поэтому ошибка записи в журнал
@@ -325,7 +455,7 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
      */
     private suspend fun finish(dir: File, info0: CaptureSessionInfo, cancelled: Boolean) {
         val info = info0.copy(completed = !cancelled, cancelled = cancelled)
-        save(dir, info)
+        withContext(io) { save(dir, info) }
         val journalOk = try {
             onSessionFinished(info)
             true
@@ -334,7 +464,8 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
         } catch (e: Exception) {
             false
         }
-        _ui.update { it.copy(series = SeriesState.Done(info, cancelled, journalFailed = !journalOk), freeBytes = freeSpace()) }
+        val free = withContext(io) { freeSpace() }
+        _ui.update { it.copy(series = SeriesState.Done(info, cancelled, journalFailed = !journalOk), freeBytes = free) }
     }
 
     /** Точка расширения: запись в журнал (подключается, когда есть репозиторий журнала). */
@@ -361,6 +492,11 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
     companion object {
         /** Маркер «ничего не сложилось» — экран показывает локализованный текст. */
         const val NOTHING_STACKED = "\u0000nothing"
+
+        /** Окно после открытия, в котором ошибка камеры даёт одну повторную попытку, и пауза перед ней. */
+        const val RETRY_WINDOW_MS = 2_000L
+        const val RETRY_DELAY_MS = 600L
+        private const val OPENING = Long.MIN_VALUE
 
         fun sessionsDir(filesDir: File) = File(filesDir, "sessions")
         fun hitTitle(h: CatalogHit) = h.title
