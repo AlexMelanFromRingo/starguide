@@ -138,6 +138,8 @@ class AtlasViewModelTest {
         advanceUntilIdle()
         assertEquals(Body.PLANETS.map { it.id }, vm.ids())
         assertEquals(7, vm.ids().size)
+        // блеск планет считается и без места; положения — нет
+        assertTrue(vm.ui.value.rows.all { it.mag != null && it.altDeg == null })
     }
 
     @Test
