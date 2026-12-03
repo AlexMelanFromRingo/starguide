@@ -98,7 +98,7 @@
     <string name="atlas_shoot">Shoot</string>
     <string name="atlas_mark_shot">Mark as shot</string>
     <string name="atlas_best_nights">Best nights in the next 30 days</string>
-    <string name="atlas_best_nights_note">Above 40° in full darkness with no Moon in the sky for at least an hour.</string>
+    <string name="atlas_best_nights_note">Above %1$s° in full darkness with no Moon in the sky for at least an hour.</string>
     <string name="atlas_best_nights_none">No such nights in the next 30 days.</string>
     <string name="atlas_best_nights_loading">Checking the next 30 nights…</string>
     <string name="atlas_best_night_value">%1$s–%2$s, up to %3$s°</string>
@@ -107,4 +107,5 @@
     <string name="atlas_con_dsos">Deep-sky objects</string>
     <string name="atlas_con_stars">Brightest stars</string>
     <string name="atlas_con_no_dsos">The catalogue has no deep-sky objects in this constellation.</string>
+    <string name="atlas_best_nights_lowered">Here the object never climbs above %1$s°, so the threshold is lowered.</string>
 </resources>

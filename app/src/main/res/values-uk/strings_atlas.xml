@@ -98,7 +98,7 @@
     <string name="atlas_shoot">Зняти</string>
     <string name="atlas_mark_shot">Позначити знятим</string>
     <string name="atlas_best_nights">Найкращі ночі найближчими 30 днями</string>
-    <string name="atlas_best_nights_note">Вище 40° у повній темряві без Місяця на небі щонайменше годину.</string>
+    <string name="atlas_best_nights_note">Вище %1$s° у повній темряві без Місяця на небі щонайменше годину.</string>
     <string name="atlas_best_nights_none">Найближчими 30 днями таких ночей немає.</string>
     <string name="atlas_best_nights_loading">Перебираю найближчі 30 ночей…</string>
     <string name="atlas_best_night_value">%1$s–%2$s, до %3$s°</string>
@@ -107,4 +107,5 @@
     <string name="atlas_con_dsos">Об\'єкти далекого космосу</string>
     <string name="atlas_con_stars">Найяскравіші зорі</string>
     <string name="atlas_con_no_dsos">У каталозі немає об\'єктів далекого космосу в цьому сузір\'ї.</string>
+    <string name="atlas_best_nights_lowered">Тут об\'єкт не піднімається вище %1$s°, тому поріг знижено.</string>
 </resources>
