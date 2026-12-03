@@ -44,10 +44,34 @@ interface AppContainer {
     /** Папка сессий съёмки (копии RAW для сложения), вне резервной копии. */
     val sessionsDir: java.io.File
 
-    /** Вызывается по окончании серии (запись в журнал). */
-    suspend fun onCaptureFinished(info: CaptureSessionInfo) {}
-
     val journal: JournalRepository
+
+    /** По окончании серии — запись в журнал (id «cap-<сессия>», повторный вызов заменяет запись). */
+    suspend fun onCaptureFinished(info: CaptureSessionInfo) {
+        val lights = info.frames.filter { !it.dark }
+        if (lights.isEmpty()) return
+        val total = lights.sumOf { (it.exposureNs ?: (info.settings.exposureS * 1e9).toLong()) / 1e9 }
+        journal.add(
+            starguide.core.journal.JournalEntry(
+                id = "cap-${info.id}",
+                createdAt = clock.now().toEpochMilli(),
+                observedAt = info.startedAtMs,
+                title = info.targetId?.let { catalog.hit(it)?.title } ?: info.lensLabel,
+                targetIds = listOfNotNull(info.targetId),
+                lensLabel = info.lensLabel,
+                focalMm = info.focalMm,
+                exposureS = info.settings.exposureS,
+                iso = lights.firstNotNullOfOrNull { it.iso } ?: info.settings.iso,
+                frames = lights.size,
+                totalIntegrationS = total,
+                latRounded = info.latRounded,
+                lonRounded = info.lonRounded,
+                bortle = settings.settings.value.skyBortle,
+                photoUris = lights.mapNotNull { it.jpegUri ?: it.dngUri }.take(30),
+                source = "capture",
+            ),
+        )
+    }
 
     /** Прогноз погоды (Open-Meteo) с кэшем в файле. */
     val weather: WeatherRepository
