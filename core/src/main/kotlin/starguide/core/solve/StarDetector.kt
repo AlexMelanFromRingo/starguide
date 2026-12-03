@@ -40,7 +40,23 @@ object StarDetector {
     fun detect(lum: FloatImage, maxStars: Int = 60, sigma: Double = 5.0): List<DetectedStar> =
         analyze(lum, maxStars, sigma).stars
 
-    internal fun analyze(input: FloatImage, maxStars: Int = 60, sigma: Double = 5.0): Detection {
+    /** Переиспользуемые буферы детектора (для потоковой обработки кадров; не потокобезопасны). */
+    internal class Workspace {
+        var tmp = FloatArray(0)
+        var sm = FloatArray(0)
+        var visited = ByteArray(0)
+        val queue = Growable(IntArray(4096))
+
+        fun ensure(n: Int) {
+            if (sm.size != n) {
+                tmp = FloatArray(n); sm = FloatArray(n); visited = ByteArray(n)
+            } else {
+                visited.fill(0)
+            }
+        }
+    }
+
+    internal fun analyze(input: FloatImage, maxStars: Int = 60, sigma: Double = 5.0, ws: Workspace? = null): Detection {
         val lum = input.luminance()
         val w = lum.width
         val h = lum.height
@@ -55,11 +71,13 @@ object StarDetector {
         if (w < 8 || h < 8 || maxStars <= 0 || !maxValue.isFinite()) {
             return Detection(emptyList(), 0.0, 0.0, satFraction, if (maxValue.isFinite()) maxValue else 0.0, 0, 0, 0)
         }
-        val sm = smooth121(img, w, h)
+        val work = ws ?: Workspace()
+        work.ensure(w * h)
+        val sm = smooth121(img, w, h, work.tmp, work.sm)
         val bg = Background.estimate(sm, w, h)
         // шум сглаженного кадра ≈ 0.375 шума исходного (для белого шума)
-        val visited = ByteArray(w * h)
-        val queue = IntArray(4096).let { Growable(it) }
+        val visited = work.visited
+        val queue = work.queue
         val maxArea = max(400, w * h / 2000)
         val candidates = ArrayList<DetectedStar>()
         val exclusion = ArrayList<DoubleArray>()
@@ -259,7 +277,7 @@ object StarDetector {
 
     private val CROSS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
 
-    private class Growable(var a: IntArray) {
+    internal class Growable(var a: IntArray) {
         var n = 0
         fun add(v: Int) {
             if (n == a.size) a = a.copyOf(a.size * 2)
@@ -328,8 +346,7 @@ object StarDetector {
     }
 
     /** Сглаживание ядром [1 2 1]/4 по обеим осям (края — повтор крайнего пикселя). */
-    private fun smooth121(src: FloatArray, w: Int, h: Int): FloatArray {
-        val tmp = FloatArray(w * h)
+    private fun smooth121(src: FloatArray, w: Int, h: Int, tmp: FloatArray, out: FloatArray): FloatArray {
         for (y in 0 until h) {
             val b = y * w
             for (x in 0 until w) {
@@ -338,7 +355,6 @@ object StarDetector {
                 tmp[b + x] = 0.25f * l + 0.5f * src[b + x] + 0.25f * r
             }
         }
-        val out = FloatArray(w * h)
         for (y in 0 until h) {
             val up = max(0, y - 1) * w
             val dn = min(h - 1, y + 1) * w
