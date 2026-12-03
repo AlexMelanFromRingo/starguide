@@ -153,4 +153,19 @@ class OpticsTest {
     fun npfIsInsensitiveToSign() {
         assertTrue(abs(ExposureAdvisor.npf(main, -89.0) - ExposureAdvisor.npf(main, 89.0)) < 1e-9)
     }
+
+    @Test
+    fun samsungShortExposureLimitRecommendsLiveStacking() {
+        // Galaxy S26 Ultra, физическая основная камера: 6.5 мм f/1.4, 9.792×7.344 мм, 4080×3060, выдержка до 0.255 с, ISO 9..3200
+        val main = CameraLens("5", "1x", 6.5, 1.4, 9.792, 7.344, 4080, 3060, 9, 3200, 43219e-9, 0.255098784, true, true, 1.0, "5")
+        val p = ExposureAdvisor.plan(main, 41.0, SkyBrightness.SUBURB, 10.0)
+        kotlin.test.assertTrue(p.liveStackingRecommended)
+        kotlin.test.assertTrue(p.limitedByCamera)
+        kotlin.test.assertEquals(3200, p.iso)
+        kotlin.test.assertTrue(p.recommendedS <= 0.255 + 1e-9)
+        kotlin.test.assertTrue(p.frames >= 2300, "кадров ${p.frames}")
+        // объектив без жёсткого предела — обычная серия
+        val normal = main.copy(exposureMaxS = 30.0)
+        kotlin.test.assertFalse(ExposureAdvisor.plan(normal, 41.0, SkyBrightness.SUBURB, 10.0).liveStackingRecommended)
+    }
 }
