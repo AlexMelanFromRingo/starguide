@@ -5,26 +5,28 @@ import starguide.core.sky.Body
 /** Результат поиска по каталогу. */
 sealed interface CatalogHit {
     val id: String
-    val titleRu: String
+
+    /** Название на текущем языке. */
+    val title: String
 
     data class StarHit(val star: Star) : CatalogHit {
         override val id get() = star.id
-        override val titleRu get() = star.displayNameRu
+        override val title get() = star.displayName
     }
 
     data class DsoHit(val dso: DeepSkyObject) : CatalogHit {
         override val id get() = dso.id
-        override val titleRu get() = dso.nameRu
+        override val title get() = dso.name
     }
 
     data class ConstellationHit(val constellation: Constellation) : CatalogHit {
         override val id get() = constellation.id
-        override val titleRu get() = constellation.nameRu
+        override val title get() = constellation.name
     }
 
     data class BodyHit(val body: Body) : CatalogHit {
         override val id get() = body.id
-        override val titleRu get() = body.nameRu
+        override val title get() = body.displayName
     }
 }
 

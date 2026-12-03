@@ -15,7 +15,7 @@ internal object CatalogLoader {
         val stars = lines("stars.tsv").map { r ->
             Star(
                 hip = r[0].toInt(), raDeg = r[1].toDouble(), decDeg = r[2].toDouble(), mag = r[3].toDouble(), bv = r.dbl(4),
-                con = r.str(5) ?: "", designation = r.str(6), nameLatin = r.str(7), nameRu = r.str(8),
+                con = r.str(5) ?: "", designation = r.str(6), nameLatin = r.str(7), nameRu = r.str(8), nameUk = r.str(9),
             )
         }
         val polylines = HashMap<String, MutableList<IntArray>>()
@@ -23,7 +23,7 @@ internal object CatalogLoader {
             polylines.getOrPut(r[0]) { mutableListOf() }.add(r[1].split(',').map { it.trim().toInt() }.toIntArray())
         }
         val cons = lines("constellations.tsv").map { r ->
-            Constellation(r[0], r[1], r[2], r[3].toDouble(), r[4].toDouble(), polylines[r[0]].orEmpty())
+            Constellation(r[0], r[1], r[2], r[3].toDouble(), r[4].toDouble(), polylines[r[0]].orEmpty(), nameUk = r.str(5) ?: "")
         }
         val dsos = lines("dso.tsv").map { r ->
             DeepSkyObject(
@@ -31,6 +31,7 @@ internal object CatalogLoader {
                 type = DsoType.valueOf(r[3]), raDeg = r[4].toDouble(), decDeg = r[5].toDouble(), mag = r.dbl(6),
                 sizeMajArcmin = r.dbl(7), sizeMinArcmin = r.dbl(8), con = r.str(9) ?: "", difficulty = r.str(10)?.toIntOrNull() ?: 2,
                 messier = r.str(11)?.toIntOrNull(), descriptionRu = r.str(12) ?: "",
+                nameEn = r.str(13) ?: "", nameUk = r.str(14) ?: "", descriptionEn = r.str(15) ?: "", descriptionUk = r.str(16) ?: "",
             )
         }
         return Catalog(stars, cons, dsos)

@@ -8,15 +8,15 @@ internal class CatalogSearch(private val catalog: Catalog) {
 
     private val entries: List<Entry> = buildList {
         for (d in catalog.dsos) {
-            val keys = mutableListOf(norm(d.id), norm(d.nameRu)) + d.altIds.map(::norm)
+            val keys = (listOf(d.id, d.nameRu, d.nameEn, d.nameUk) + d.altIds).filter { it.isNotBlank() }.map(::norm)
             add(Entry(CatalogHit.DsoHit(d), keys, 0.0 + (d.messier?.let { 0.0 } ?: 0.5)))
         }
         for (c in catalog.constellations) {
-            add(Entry(CatalogHit.ConstellationHit(c), listOf(norm(c.nameRu), norm(c.latin), norm(c.abbr)), 0.2))
+            add(Entry(CatalogHit.ConstellationHit(c), listOf(c.nameRu, c.latin, c.abbr, c.nameUk).filter { it.isNotBlank() }.map(::norm), 0.2))
         }
-        for (b in Body.entries) add(Entry(CatalogHit.BodyHit(b), listOf(norm(b.nameRu), norm(b.name)), 0.1))
+        for (b in Body.entries) add(Entry(CatalogHit.BodyHit(b), listOf(b.names.ru, b.names.en, b.names.uk, b.name).map(::norm).distinct(), 0.1))
         for (s in catalog.stars) {
-            val keys = listOfNotNull(s.nameRu, s.nameLatin, s.designation, "HIP${s.hip}").map(::norm)
+            val keys = listOfNotNull(s.nameRu, s.nameUk, s.nameLatin, s.designation, "HIP${s.hip}").map(::norm)
             if (keys.isNotEmpty()) add(Entry(CatalogHit.StarHit(s), keys, 1.0 + s.mag / 10.0))
         }
     }
@@ -49,6 +49,7 @@ internal class CatalogSearch(private val catalog: Catalog) {
     companion object {
         fun norm(s: String): String = s.lowercase()
             .replace('ё', 'е')
+            .replace('ї', 'і').replace('є', 'е').replace('ґ', 'г')
             .replace(Regex("[\\s\\u2009\\-–—«»\"'.,()]"), "")
     }
 }

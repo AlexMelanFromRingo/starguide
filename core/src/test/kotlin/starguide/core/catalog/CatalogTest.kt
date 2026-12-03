@@ -66,10 +66,23 @@ class CatalogTest {
     }
 
     @Test
+    fun localizedNames() {
+        val ori = catalog.constellation("Ori")!!
+        assertEquals("Orion", starguide.core.i18n.L10n.with(starguide.core.i18n.Lang.EN) { ori.name })
+        assertEquals("Орион", starguide.core.i18n.L10n.with(starguide.core.i18n.Lang.RU) { ori.name })
+        assertEquals("Vega", starguide.core.i18n.L10n.with(starguide.core.i18n.Lang.EN) { catalog.star(91262)!!.displayName })
+        assertEquals("Mars", starguide.core.i18n.L10n.with(starguide.core.i18n.Lang.EN) { catalog.hit("BODY:MARS")!!.title })
+        assertEquals("Місяць", starguide.core.i18n.L10n.with(starguide.core.i18n.Lang.UK) { starguide.core.sky.Body.MOON.displayName })
+        assertEquals(starguide.core.i18n.Lang.UK, starguide.core.i18n.Lang.fromTag("uk-UA"))
+        assertEquals(starguide.core.i18n.Lang.EN, starguide.core.i18n.Lang.fromTag("de"))
+        assertEquals("BODY:MARS", catalog.search("mars").first().id)
+    }
+
+    @Test
     fun hitById() {
-        assertEquals("Орион", catalog.hit("CON:Ori")!!.titleRu)
-        assertEquals("Марс", catalog.hit("BODY:MARS")!!.titleRu)
-        assertEquals("Вега", catalog.hit("HIP:91262")!!.titleRu)
+        assertEquals("Орион", catalog.hit("CON:Ori")!!.title)
+        assertEquals("Марс", catalog.hit("BODY:MARS")!!.title)
+        assertEquals("Вега", catalog.hit("HIP:91262")!!.title)
         assertEquals(null, catalog.hit("CON:Xyz"))
     }
 }
