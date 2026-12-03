@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import starguide.app.R
 import starguide.app.data.Place
@@ -48,7 +49,8 @@ fun LocationDialog(onDismiss: () -> Unit) {
     val container = LocalAppContainer.current
     val c = LocalNightColors.current
     val scope = rememberCoroutineScope()
-    val current = container.settings.settings.value.place
+    val settingsState by container.settings.settings.collectAsStateWithLifecycle()
+    val current = remember { settingsState.place }
     var lat by remember { mutableStateOf(current?.location?.latDeg?.let { String.format(Locale.ROOT, "%.4f", it) } ?: "") }
     var lon by remember { mutableStateOf(current?.location?.lonDeg?.let { String.format(Locale.ROOT, "%.4f", it) } ?: "") }
     var name by remember { mutableStateOf(current?.takeIf { it.source == PlaceSource.MANUAL }?.name ?: "") }
