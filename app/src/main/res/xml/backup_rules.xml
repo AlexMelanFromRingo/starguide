@@ -2,5 +2,4 @@
 <full-backup-content>
     <include domain="file" path="journal.json" />
     <include domain="file" path="datastore/" />
-    <exclude domain="file" path="forecast.json" />
 </full-backup-content>
