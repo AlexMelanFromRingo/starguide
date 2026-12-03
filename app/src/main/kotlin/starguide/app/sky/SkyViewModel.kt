@@ -136,11 +136,13 @@ class SkyViewModel(
                 val place = s.place
                 sky = place?.let { SkyModel(it.location) }
                 // без компаса «север» датчика произволен и меняется при каждом включении — сохранённая поправка не годится
-                correction = if (orientation.hasCompass) Mat3.fromList(s.compassCorrection) ?: Mat3.IDENTITY else sessionCorrection
+                // поправка — только настоящий поворот: из нулей или искажённая матрица молча выключила бы AR
+                val stored = Mat3.rotationFromList(s.compassCorrection)
+                correction = if (orientation.hasCompass) stored ?: Mat3.IDENTITY else sessionCorrection
                 val decl = place?.let {
                     GeomagneticField(it.location.latDeg.toFloat(), it.location.lonDeg.toFloat(), it.location.heightM.toFloat(), System.currentTimeMillis()).declination.toDouble()
                 } ?: 0.0
-                _ui.update { it.copy(needPlace = place == null, declinationDeg = decl, fovScale = s.fovScale, calibrated = if (orientation.hasCompass) s.compassCorrection.size == 9 && Mat3.fromList(s.compassCorrection) != null else sessionCorrection != Mat3.IDENTITY) }
+                _ui.update { it.copy(needPlace = place == null, declinationDeg = decl, fovScale = sanitizeFovScale(s.fovScale), calibrated = if (orientation.hasCompass) stored != null else sessionCorrection != Mat3.IDENTITY) }
                 refreshSnapshot()
             }
         }
