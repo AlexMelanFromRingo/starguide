@@ -150,6 +150,63 @@ class ProjectionTest {
         near(0.0, top.y.toDouble(), 2.0)
     }
 
+    /**
+     * Альбомный дисплей (Android 16 на экранах ≥ 600 dp не держит портрет): поворот 90°, вид 2400×1080, матрица 4:3.
+     * PreviewView кладёт длинную сторону кадра по горизонтали: FILL_CENTER заполняет ширину длинным полем, верх и низ
+     * обрезаны. Проекция и обратная проекция согласованы.
+     */
+    @Test
+    fun displayRotation90LandscapeFillCenter() {
+        val hFov = 70.0
+        val vFov = shortFov(hFov, 4.0 / 3.0)
+        val w = 2400f
+        val h = 1080f
+        val f = Projection.focalPxForView(hFov, vFov, w, h, landscapeDisplay = true)
+        near(w / (2 * tan(Math.toRadians(hFov / 2))), f.toDouble(), 0.01)
+        val cam = ScreenCamera(w, h, f)
+        val axes = looking(20.0, 150.0, rot = 90)
+        val right = assertNotNull(Projection.project(axes, cam, offAxis(axes, axes.right, hFov / 2)))
+        near(w.toDouble(), right.x.toDouble(), 2.0, "правый край — край длинной стороны")
+        near(h / 2.0, right.y.toDouble(), 1.0)
+        val top = assertNotNull(Projection.project(axes, cam, offAxis(axes, axes.up, vFov / 2)))
+        assertTrue(top.y < -50f, "обрезка сверху: $top")
+        for (q in listOf(ScreenPoint(0f, 0f), ScreenPoint(w, h), ScreenPoint(300f, 900f))) {
+            val q2 = assertNotNull(Projection.project(axes, cam, Projection.unproject(axes, cam, q)))
+            assertTrue(abs(q.x - q2.x) < 0.05f && abs(q.y - q2.y) < 0.05f, "$q → $q2")
+        }
+    }
+
+    /**
+     * Один и тот же телефон в одной позе: звезда на краю длинной стороны матрицы (вдоль +Y устройства) в портрете
+     * видна у верхнего края экрана, а после поворота дисплея на 90° (верх экрана — +X устройства, право — −Y) — у левого.
+     * Раньше в приложение шёл поворот 0 и портретная формула: в альбоме метки уезжали на 90° и мимо масштаба.
+     */
+    @Test
+    fun samePoseSameStarPortraitTopBecomesLandscapeLeft() {
+        val hFov = 66.0
+        val vFov = shortFov(hFov, 4.0 / 3.0)
+        val r = Orientation.rotationLookingAt(35.0, 210.0, 0.0, 0)
+        val portrait = Orientation.axes(r, 0, 0.0)
+        val landscape = Orientation.axes(r, 90, 0.0)
+        // одна и та же ось камеры
+        assertTrue(Angles.separationDeg(portrait.forward, landscape.forward) < 1e-9)
+        // направление: от оси камеры к +Y устройства на половину длинного поля
+        val deviceY = portrait.up
+        val star = offAxis(portrait, deviceY, hFov / 2)
+        val pCam = ScreenCamera(1080f, 2400f, Projection.focalPxForView(hFov, vFov, 1080f, 2400f))
+        val p = assertNotNull(Projection.project(portrait, pCam, star))
+        near(0.0, p.y.toDouble(), 2.0, "портрет: у верхнего края")
+        near(540.0, p.x.toDouble(), 1.0)
+        val lCam = ScreenCamera(2400f, 1080f, Projection.focalPxForView(hFov, vFov, 2400f, 1080f, landscapeDisplay = true))
+        val l = assertNotNull(Projection.project(landscape, lCam, star))
+        near(0.0, l.x.toDouble(), 2.0, "альбом (90°): у левого края")
+        near(540.0, l.y.toDouble(), 1.0)
+        // с портретной формулой в альбоме звезда оказалась бы далеко за краем
+        val wrong = ScreenCamera(2400f, 1080f, Projection.focalPxForView(hFov, vFov, 2400f, 1080f))
+        val w = assertNotNull(Projection.project(landscape, wrong, star))
+        assertTrue(w.x < -100f, "портретная формула в альбоме: $w")
+    }
+
     @Test
     fun zoomAndFovScale() {
         val hFov = 70.0
