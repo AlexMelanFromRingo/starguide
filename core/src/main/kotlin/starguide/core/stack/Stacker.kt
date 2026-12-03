@@ -1,0 +1,447 @@
+package starguide.core.stack
+
+import starguide.core.i18n.L10n
+import starguide.core.i18n.tr
+import starguide.core.image.FloatImage
+import starguide.core.solve.DetectedStar
+import starguide.core.solve.StarDetector
+import java.util.concurrent.Callable
+import java.util.concurrent.CancellationException
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
+
+/** Способ сложения: AUTO — медиана при ≤ 5 кадрах, иначе каппа-сигма. */
+enum class StackMethod { AUTO, MEAN, KAPPA_SIGMA, MEDIAN }
+
+/**
+ * @param tileRows наибольшая высота полосы; фактическая уменьшается, чтобы буфер отсчётов всех кадров полосы
+ *   не превышал ~64 МБ
+ * @param maxRmsPx кадры с худшей точностью совмещения отбрасываются
+ * @param minMatches кадры с меньшим числом общих с опорным звёзд отбрасываются
+ */
+data class StackOptions(
+    val method: StackMethod = StackMethod.AUTO,
+    val kappa: Double = 2.5,
+    val iterations: Int = 2,
+    val tileRows: Int = 256,
+    val maxRmsPx: Double = 2.0,
+    val minMatches: Int = 6,
+)
+
+/**
+ * Итог сложения: изображение в системе координат опорного кадра; [used] — сложенные кадры (по возрастанию),
+ * [rejected] — отброшенные с причиной (текущий язык), [transforms] — «кадр → опорный» для использованных.
+ */
+data class StackReport(
+    val image: FloatImage,
+    val used: List<Int>,
+    val rejected: List<Pair<Int, String>>,
+    val transforms: Map<Int, Transform2D>,
+    val referenceIndex: Int,
+)
+
+/**
+ * Сложение серии кадров с совмещением по звёздам и ограниченной памятью.
+ *
+ * 1. Мастер-дарк (если есть тёмные кадры) — по полосам, во временный файл; вычитается из каждого кадра при чтении.
+ * 2. Звёзды каждого кадра — по уменьшенной (≤ 2048 пикс.) яркости; опорный кадр — с наибольшим числом звёзд.
+ * 3. Совмещение с опорным ([FrameAligner]): подобие, при плохой точности — аффинное; кадры без звёзд, с < [StackOptions.minMatches]
+ *    общими звёздами или СКО > [StackOptions.maxRmsPx] отбрасываются с объяснением.
+ * 4. Полосы выходного кадра: для каждого кадра читается только нужная полоса строк, обратное преобразование +
+ *    билинейная интерполяция, затем по каждому пикселю — среднее, медиана или каппа-сигма (начало — по медиане и MAD).
+ *    Пиксели без покрытия (края) = 0.
+ *
+ * Память: результат + буфер отсчётов полосы (≤ ~64 МБ) + одна полоса кадра. Ошибки входа — [IllegalArgumentException]
+ * с понятным текстом; отмена — [CancellationException].
+ */
+class Stacker {
+    fun stack(
+        frames: FrameStore,
+        darks: FrameStore? = null,
+        options: StackOptions = StackOptions(),
+        progress: (Float) -> Unit = {},
+        cancel: () -> Boolean = { false },
+    ): StackReport {
+        val n = frames.count
+        require(n > 0) { tr("no frames to stack", "нет кадров для сложения", "немає кадрів для складання") }
+        val w = frames.width
+        val h = frames.height
+        val ch = frames.channels
+        if (darks != null && darks.count > 0 && (darks.width != w || darks.height != h || darks.channels != ch)) differentSizes()
+        require(options.kappa > 0 && options.iterations >= 0 && options.tileRows > 0) { "неверные параметры сложения" }
+        fun checkCancel() {
+            if (cancel()) throw CancellationException(tr("Stacking cancelled", "Сложение отменено", "Складання скасовано"))
+        }
+        checkCancel()
+        var master: FloatRaster? = null
+        val threads = min(MAX_THREADS, Runtime.getRuntime().availableProcessors()).coerceAtLeast(1)
+        val pool: ExecutorService? = if (threads > 1) {
+            Executors.newFixedThreadPool(threads) { r -> Thread(r, "starguide-stack").apply { isDaemon = true } }
+        } else {
+            null
+        }
+        try {
+            val store: FrameStore = if (darks != null && darks.count > 0) {
+                master = masterDark(darks, options, ::checkCancel)
+                DarkSubtractedStore(frames, master)
+            } else {
+                frames
+            }
+            progress(0.05f)
+
+            // звёзды по кадрам — небольшими пачками параллельно (каждая задача держит уменьшенный кадр)
+            val stars = MutableList<List<DetectedStar>>(n) { emptyList() }
+            if (n > 1) {
+                var i0 = 0
+                while (i0 < n) {
+                    checkCancel()
+                    val batch = min(DETECT_PARALLEL, n - i0)
+                    val base = i0
+                    parallelFor(pool, batch) { k -> stars[base + k] = detectFull(store, base + k) }
+                    i0 += batch
+                    progress(0.05f + 0.25f * i0 / n)
+                }
+            }
+            val ref = if (n == 1) 0 else stars.indices.maxBy { stars[it].size }
+            if (n > 1 && stars[ref].size < options.minMatches) {
+                throw IllegalArgumentException(
+                    tr(
+                        "No stars found in the frames — nothing to align by",
+                        "В кадрах не найдены звёзды — не по чему совмещать",
+                        "У кадрах не знайдено зірок — немає за чим суміщати",
+                    ),
+                )
+            }
+            val transforms = LinkedHashMap<Int, Transform2D>()
+            val rejected = ArrayList<Pair<Int, String>>()
+            transforms[ref] = Transform2D.IDENTITY
+            for (i in 0 until n) {
+                if (i == ref) continue
+                checkCancel()
+                val reason = alignOne(stars[ref], stars[i], options) { transforms[i] = it }
+                if (reason != null) rejected.add(i to reason)
+            }
+            val used = transforms.keys.sorted()
+            val method = when (options.method) {
+                StackMethod.AUTO -> if (used.size <= 5) StackMethod.MEDIAN else StackMethod.KAPPA_SIGMA
+                else -> options.method
+            }
+            val image = combineTiles(store, used, transforms, method, options, w, h, ch, progress, ::checkCancel, pool, threads)
+            progress(1f)
+            return StackReport(image, used, rejected, used.associateWith { transforms.getValue(it) }, ref)
+        } finally {
+            pool?.shutdownNow()
+            master?.close()
+        }
+    }
+
+    /** null — кадр принят ([accept] вызван), иначе причина отказа. */
+    private fun alignOne(ref: List<DetectedStar>, s: List<DetectedStar>, o: StackOptions, accept: (Transform2D) -> Unit): String? {
+        if (s.size < 3) return tr("no stars found in the frame", "в кадре не найдены звёзды", "у кадрі не знайдено зірок")
+        var r = FrameAligner.align(ref, s, allowAffine = false)
+        if (r != null && r.rmsPx > o.maxRmsPx) {
+            val aff = FrameAligner.align(ref, s, allowAffine = true)
+            if (aff != null && aff.rmsPx < r.rmsPx) r = aff
+        }
+        if (r == null) {
+            return tr("could not align with the reference frame", "не удалось совместить с опорным кадром", "не вдалося сумістити з опорним кадром")
+        }
+        if (r.matches < o.minMatches) {
+            return tr(
+                "too few common stars: ${r.matches}",
+                "мало общих звёзд: ${r.matches}",
+                "замало спільних зірок: ${r.matches}",
+            )
+        }
+        if (r.rmsPx > o.maxRmsPx) {
+            val e = L10n.num(r.rmsPx, 1)
+            return tr("poor alignment: RMS $e px", "плохое совмещение: СКО $e пикс.", "погане суміщення: СКВ $e пікс.")
+        }
+        accept(r.transform)
+        return null
+    }
+
+    /** Звёзды кадра в координатах полного размера. */
+    private fun detectFull(store: FrameStore, i: Int): List<DetectedStar> {
+        val (lum, m) = store.luminancePreview(i, ALIGN_MAX_SIDE)
+        val inv = 1.0 / m
+        return StarDetector.detect(lum, maxStars = 80).map {
+            if (m == 1.0) it else it.copy(x = (it.x + 0.5) * inv - 0.5, y = (it.y + 0.5) * inv - 0.5, fwhm = it.fwhm * inv)
+        }
+    }
+
+    /** Мастер-дарк по полосам во временный файл. */
+    private fun masterDark(darks: FrameStore, o: StackOptions, checkCancel: () -> Unit): FloatRaster {
+        val nd = darks.count
+        val w = darks.width
+        val h = darks.height
+        val ch = darks.channels
+        val method = if (nd <= 5) StackMethod.MEDIAN else StackMethod.KAPPA_SIGMA
+        val rows = max(1, min(h, (BUDGET / (nd.toLong() * w * ch * 4)).toInt()))
+        val raster = FloatRaster(w, h, ch)
+        try {
+            val tmp = FloatArray(nd)
+            val tmp2 = FloatArray(nd)
+            var y0 = 0
+            while (y0 < h) {
+                checkCancel()
+                val r = min(rows, h - y0)
+                val bands = Array(nd) { darks.readRegion(it, 0, y0, w, r) }
+                val out = FloatImage(w, r, ch)
+                val samples = FloatArray(nd)
+                for (i in out.data.indices) {
+                    for (k in 0 until nd) samples[k] = bands[k].data[i]
+                    out.data[i] = combine(samples, 0, nd, method, o.kappa, o.iterations, tmp, tmp2)
+                }
+                raster.writeRows(y0, out)
+                y0 += r
+            }
+            return raster
+        } catch (e: Throwable) {
+            raster.close()
+            throw e
+        }
+    }
+
+    private fun combineTiles(
+        store: FrameStore,
+        used: List<Int>,
+        transforms: Map<Int, Transform2D>,
+        method: StackMethod,
+        o: StackOptions,
+        w: Int,
+        h: Int,
+        ch: Int,
+        progress: (Float) -> Unit,
+        checkCancel: () -> Unit,
+        pool: ExecutorService?,
+        threads: Int,
+    ): FloatImage {
+        val n = used.size
+        val out = FloatImage(w, h, ch)
+        val inv = used.map { transforms.getValue(it).inverse() }
+        val rowsBudget = (BUDGET / (n.toLong() * w * ch * 4)).toInt()
+        val tileRows = max(1, min(o.tileRows, rowsBudget))
+        // один буфер на все полосы: n кадров × пиксели полосы × каналы
+        val buf = FloatArray(n * tileRows * w * ch)
+        var ty0 = 0
+        while (ty0 < h) {
+            checkCancel()
+            val ty1 = min(h, ty0 + tileRows)
+            val tileP = (ty1 - ty0) * w
+            buf.fill(Float.NaN, 0, n * tileP * ch)
+            // раскладка буфера [кадр][канал][пиксель]: каждый поток пишет в свою непрерывную часть;
+            // в памяти одновременно не больше [threads] полос кадров
+            parallelFor(pool, n) { k -> warpInto(store, used[k], inv[k], ty0, ty1, w, h, ch, buf, k * ch * tileP) }
+            checkCancel()
+            val total = tileP * ch
+            val chunks = if (pool == null) 1 else threads * 4
+            val step = (total + chunks - 1) / chunks
+            parallelFor(pool, chunks) { q ->
+                val tmp = FloatArray(n)
+                val tmp2 = FloatArray(n)
+                for (i in q * step until min(total, (q + 1) * step)) {
+                    val c = i / tileP
+                    val p = i - c * tileP
+                    out.data[c * w * h + ty0 * w + p] = combine(buf, i, n, method, o.kappa, o.iterations, tmp, tmp2, stride = ch * tileP)
+                }
+            }
+            ty0 = ty1
+            progress(0.3f + 0.7f * ty0 / h)
+        }
+        return out
+    }
+
+    /** Параллельный цикл; исключение задачи пробрасывается как есть. */
+    private fun parallelFor(pool: ExecutorService?, count: Int, body: (Int) -> Unit) {
+        if (pool == null || count <= 1) {
+            for (i in 0 until count) body(i)
+            return
+        }
+        val futures = (0 until count).map { i -> pool.submit(Callable { body(i) }) }
+        var error: Throwable? = null
+        for (f in futures) {
+            try {
+                f.get()
+            } catch (e: ExecutionException) {
+                if (error == null) error = e.cause ?: e
+            }
+        }
+        error?.let { throw it }
+    }
+
+    /** Обратное преобразование + билинейная интерполяция кадра в полосу [ty0, ty1) опорного кадра. */
+    private fun warpInto(store: FrameStore, idx: Int, t: Transform2D, ty0: Int, ty1: Int, w: Int, h: Int, ch: Int, buf: FloatArray, dst: Int) {
+        // габарит исходных координат полосы (аффинное преобразование — экстремумы в углах)
+        var minX = Double.MAX_VALUE
+        var maxX = -Double.MAX_VALUE
+        var minY = Double.MAX_VALUE
+        var maxY = -Double.MAX_VALUE
+        for ((x, y) in listOf(0.0 to ty0.toDouble(), (w - 1.0) to ty0.toDouble(), 0.0 to (ty1 - 1.0), (w - 1.0) to (ty1 - 1.0))) {
+            val (sx, sy) = t.apply(x, y)
+            minX = min(minX, sx); maxX = max(maxX, sx); minY = min(minY, sy); maxY = max(maxY, sy)
+        }
+        val bx0 = max(0, floor(minX).toInt() - 1)
+        val bx1 = min(w - 1, ceil(maxX).toInt() + 1)
+        val by0 = max(0, floor(minY).toInt() - 1)
+        val by1 = min(h - 1, ceil(maxY).toInt() + 1)
+        if (bx0 > bx1 || by0 > by1) return
+        val bw = bx1 - bx0 + 1
+        val bh = by1 - by0 + 1
+        val src = store.readRegion(idx, bx0, by0, bw, bh)
+        val plane = bw * bh
+        val tileP = (ty1 - ty0) * w
+        val maxSx = w - 1.0
+        val maxSy = h - 1.0
+        for (y in ty0 until ty1) {
+            var sx = t.b * y + t.tx
+            var sy = t.d * y + t.ty
+            val rowP = (y - ty0) * w
+            for (x in 0 until w) {
+                if (sx >= -1e-6 && sy >= -1e-6 && sx <= maxSx + 1e-6 && sy <= maxSy + 1e-6) {
+                    val cx = sx.coerceIn(0.0, maxSx)
+                    val cy = sy.coerceIn(0.0, maxSy)
+                    val ix = min(floor(cx).toInt(), w - 1)
+                    val iy = min(floor(cy).toInt(), h - 1)
+                    val fx = (cx - ix).toFloat()
+                    val fy = (cy - iy).toFloat()
+                    val lx = (ix - bx0).coerceIn(0, bw - 1)
+                    val ly = (iy - by0).coerceIn(0, bh - 1)
+                    val lx1 = min(lx + 1, bw - 1)
+                    val ly1 = min(ly + 1, bh - 1)
+                    val p = rowP + x
+                    for (c in 0 until ch) {
+                        val base = c * plane
+                        val v00 = src.data[base + ly * bw + lx]
+                        val v10 = src.data[base + ly * bw + lx1]
+                        val v01 = src.data[base + ly1 * bw + lx]
+                        val v11 = src.data[base + ly1 * bw + lx1]
+                        val top = v00 + (v10 - v00) * fx
+                        val bot = v01 + (v11 - v01) * fx
+                        buf[dst + c * tileP + p] = top + (bot - top) * fy
+                    }
+                }
+                sx += t.a
+                sy += t.c
+            }
+        }
+    }
+
+    companion object {
+        /** Длинная сторона изображения для поиска звёзд при совмещении. */
+        const val ALIGN_MAX_SIDE = 2048
+
+        /** Предел буфера отсчётов одной полосы (байт). */
+        private const val BUDGET = 64L shl 20
+
+        /** Не больше потоков (каждый держит полосу кадра). */
+        private const val MAX_THREADS = 8
+
+        /** Кадров, в которых звёзды ищутся одновременно (каждый — до ~40 МБ). */
+        private const val DETECT_PARALLEL = 3
+
+        /**
+         * Объединение отсчётов buf[off + k·stride], k < n (NaN — нет данных). Отсчёты сортируются (их немного);
+         * каппа-сигма: первая итерация — от медианы и MAD (устойчиво к одиночному яркому следу), далее — от среднего
+         * и СКО оставшихся; итог — среднее оставшихся. Без данных — 0.
+         */
+        internal fun combine(
+            buf: FloatArray,
+            off: Int,
+            n: Int,
+            method: StackMethod,
+            kappa: Double,
+            iterations: Int,
+            tmp: FloatArray,
+            tmp2: FloatArray,
+            stride: Int = 1,
+        ): Float {
+            var m = 0
+            var idx = off
+            for (k in 0 until n) {
+                val v = buf[idx]
+                idx += stride
+                if (!v.isNaN()) tmp[m++] = v
+            }
+            if (m == 0) return 0f
+            if (m == 1) return tmp[0]
+            if (method == StackMethod.MEAN) {
+                var s = 0.0
+                for (i in 0 until m) s += tmp[i]
+                return (s / m).toFloat()
+            }
+            sortSmall(tmp, m)
+            val half = m / 2
+            val med = if (m and 1 == 1) tmp[half] else (tmp[half - 1] + tmp[half]) * 0.5f
+            if (method != StackMethod.KAPPA_SIGMA || m <= 2) return med
+            // MAD: слияние двух отсортированных последовательностей отклонений (левая часть — в обратном порядке)
+            var li = half - 1
+            var ri = if (m and 1 == 1) half else half
+            var r = 0
+            while (r < m) {
+                val dl = if (li >= 0) med - tmp[li] else Float.MAX_VALUE
+                val dr = if (ri < m) tmp[ri] - med else Float.MAX_VALUE
+                if (dl <= dr) {
+                    tmp2[r++] = dl; li--
+                } else {
+                    tmp2[r++] = dr; ri++
+                }
+                if (r > half) break
+            }
+            val mad = if (m and 1 == 1) tmp2[half] else (tmp2[half - 1] + tmp2[half]) * 0.5f
+            var sigma = mad * 1.4826
+            if (sigma == 0.0) {
+                var s2 = 0.0
+                for (i in 0 until m) s2 += (tmp[i] - med).toDouble().let { it * it }
+                sigma = sqrt(s2 / m)
+            }
+            var lo = med - kappa * sigma
+            var hi = med + kappa * sigma
+            var mean = med.toDouble()
+            val iters = max(1, iterations)
+            for (it in 0 until iters) {
+                // отсчёты отсортированы — оставшиеся образуют непрерывный диапазон
+                var a = 0
+                while (a < m && tmp[a] < lo) a++
+                var b = m - 1
+                while (b >= a && tmp[b] > hi) b--
+                if (b < a) return med
+                var s = 0.0
+                var s2 = 0.0
+                for (i in a..b) {
+                    val v = tmp[i].toDouble()
+                    s += v; s2 += v * v
+                }
+                val c = b - a + 1
+                mean = s / c
+                val sd = sqrt(max(0.0, s2 / c - mean * mean))
+                if (it == iters - 1 || sd == 0.0) break
+                lo = mean - kappa * sd
+                hi = mean + kappa * sd
+            }
+            return mean.toFloat()
+        }
+
+        /** Сортировка вставками первых [m] элементов (для десятков отсчётов быстрее общих методов). */
+        private fun sortSmall(a: FloatArray, m: Int) {
+            if (m > 48) {
+                java.util.Arrays.sort(a, 0, m)
+                return
+            }
+            for (i in 1 until m) {
+                val v = a[i]
+                var j = i - 1
+                while (j >= 0 && a[j] > v) {
+                    a[j + 1] = a[j]; j--
+                }
+                a[j + 1] = v
+            }
+        }
+    }
+}

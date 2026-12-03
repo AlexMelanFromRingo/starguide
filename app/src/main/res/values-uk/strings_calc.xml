@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calc_title">Калькулятор витримки</string>
+    <string name="calc_source_camera2">Дані об’єктивів: Camera2 (цей телефон)</string>
+    <string name="calc_source_presets">Дані об’єктивів: приблизні пресети (Camera2 нічого не повідомив)</string>
+    <string name="calc_dec">Схилення цілі: %1$s°</string>
+    <string name="calc_total">Загальне накопичення: %1$d хв</string>
+    <string name="calc_npf">Зорі крапками при 100%% (NPF)</string>
+    <string name="calc_relaxed">М’яка межа, коли кадр дивляться цілим: %1$s · «Правило 500»: %2$s</string>
+    <string name="calc_recommended">Рекомендовано: %1$s × %2$d кадрів, ISO %3$d</string>
+    <string name="calc_limited">Камера обмежує витримку до %1$s</string>
+    <string name="calc_fov">Поле зору: %1$s° × %2$s°, %3$s″/пікс</string>
+</resources>
