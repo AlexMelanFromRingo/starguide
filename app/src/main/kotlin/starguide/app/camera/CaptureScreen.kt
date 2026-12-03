@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -76,6 +77,7 @@ fun CaptureScreen(nav: Nav, targetId: String?) {
     val c = LocalNightColors.current
     val perm = rememberPermissions(Manifest.permission.CAMERA)
     val running = ui.series is SeriesState.Running
+    val live = ui.series as? SeriesState.Live
 
     // экран не гаснет; во время серии — притушен
     val view = LocalView.current
@@ -122,7 +124,13 @@ fun CaptureScreen(nav: Nav, targetId: String?) {
                 Settings(vm, ui)
                 ui.freeBytes.takeIf { it < 2_000_000_000L }?.let { Text(stringResource(R.string.cap_space_low, Formatter.formatShortFileSize(context, it)), color = c.mid, modifier = Modifier.padding(top = 8.dp)) }
                 Muted(stringResource(R.string.cap_tripod), Modifier.padding(top = 8.dp))
-                PrimaryButton(stringResource(R.string.cap_start), { vm.start(null) }, Modifier.padding(top = 8.dp).fillMaxWidth().testTag("startSeries"), enabled = cam is CamState.Ready && ui.lens?.supportsManual == true)
+                val isLive = ui.settings?.mode == CaptureMode.LIVE
+                PrimaryButton(
+                    stringResource(if (isLive) R.string.cap_live_start else R.string.cap_start),
+                    { if (isLive) vm.startLive() else vm.start(null) },
+                    Modifier.padding(top = 8.dp).fillMaxWidth().testTag(if (isLive) "startLive" else "startSeries"),
+                    enabled = cam is CamState.Ready && ui.lens?.supportsManual == true,
+                )
             }
             when (val s = ui.series) {
                 is SeriesState.Done -> Panel(Modifier.padding(top = 12.dp), border = c.good) {
@@ -134,12 +142,23 @@ fun CaptureScreen(nav: Nav, targetId: String?) {
                         SecondaryButton(stringResource(R.string.cap_solve), { nav.to(SolveRoute(first?.jpegUri ?: first?.dngUri)) }, enabled = first != null)
                     }
                 }
-                is SeriesState.Failed -> Text(stringResource(R.string.cap_error, s.message), Modifier.padding(top = 12.dp), color = c.bad)
+                is SeriesState.LiveDone -> Panel(Modifier.padding(top = 12.dp), border = c.good) {
+                    Text(stringResource(R.string.cap_live_done, s.frames, exposureText(s.exposureS)), fontWeight = FontWeight.Bold)
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PrimaryButton(stringResource(R.string.cap_solve), { nav.to(SolveRoute(s.jpegUri)) }, enabled = s.jpegUri != null)
+                        SecondaryButton(stringResource(R.string.tab_journal), { nav.tab(starguide.app.ui.JournalRoute) })
+                    }
+                }
+                is SeriesState.Failed -> Text(
+                    if (s.message == CaptureViewModel.NOTHING_STACKED) stringResource(R.string.cap_live_nothing) else stringResource(R.string.cap_error, s.message),
+                    Modifier.padding(top = 12.dp), color = c.bad,
+                )
                 else -> {}
             }
             if (ui.lens?.supportsManual != false) AltPath(nav, primary = false)
         }
         if (running) RunningOverlay(cam, vm::cancel)
+        if (live != null) LiveOverlay(live.live, onSave = { vm.stopLive(true) }, onDiscard = { vm.stopLive(false) })
         (ui.series as? SeriesState.AwaitDarks)?.let {
             AlertDialog(
                 onDismissRequest = {}, containerColor = c.panel,
@@ -162,6 +181,13 @@ private fun Settings(vm: CaptureViewModel, ui: CaptureUi) {
         for (l in ui.lenses) Chip(l.label.substringBefore(" · ") + " · " + stringResource(R.string.sky_lens_mm, l.equiv35mm.roundToInt().toString()), l.id == lens.id) { vm.selectLens(l) }
     }
     if (!lens.supportsManual) Text(stringResource(R.string.cap_lens_no_manual), color = c.mid, modifier = Modifier.padding(top = 4.dp))
+    if (lens.supportsManual) {
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Chip(stringResource(R.string.cap_mode_live), s.mode == CaptureMode.LIVE) { vm.update { it.copy(mode = CaptureMode.LIVE, raw = lens.supportsRaw, jpeg = !lens.supportsRaw) } }
+            Chip(stringResource(R.string.cap_mode_series), s.mode == CaptureMode.SERIES) { vm.update { it.copy(mode = CaptureMode.SERIES, jpeg = true) } }
+        }
+        if (s.mode == CaptureMode.LIVE) Muted(stringResource(R.string.cap_live_hint), Modifier.padding(top = 4.dp))
+    }
     Panel(Modifier.padding(top = 10.dp)) {
         SecondaryButton(stringResource(R.string.cap_recommend), vm::recommend)
         ui.plan?.let { p -> Muted(stringResource(R.string.cap_recommend_done, exposureText(p.npfStrictS), p.tips.firstOrNull() ?: ""), Modifier.padding(top = 6.dp)) }
@@ -177,7 +203,9 @@ private fun Settings(vm: CaptureViewModel, ui: CaptureUi) {
             for (iso in ISO_STEPS.filter { it in lens.isoMin..lens.isoMax }) Chip("$iso", iso == s.iso) { vm.update { it.copy(iso = iso) } }
         }
         val total = s.exposureS * s.frames
-        Text(stringResource(R.string.cap_frames, s.frames, formatDuration(total)), Modifier.padding(top = 8.dp))
+        val series = s.mode == CaptureMode.SERIES
+        if (series) Text(stringResource(R.string.cap_frames, s.frames, formatDuration(total)), Modifier.padding(top = 8.dp))
+        if (series) {
         AppSlider(s.frames.toFloat(), 1f..300f, 0, { v -> vm.update { it.copy(frames = v.roundToInt().coerceIn(1, 300)) } }, {})
         Text(stringResource(R.string.cap_interval, exposureText(s.intervalS)))
         AppSlider(s.intervalS.toFloat(), 0f..30f, 29, { v -> vm.update { it.copy(intervalS = v.roundToInt().toDouble()) } }, {})
@@ -193,7 +221,18 @@ private fun Settings(vm: CaptureViewModel, ui: CaptureUi) {
         }
         Text(stringResource(R.string.cap_darks, s.darkFrames), Modifier.padding(top = 8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (d in DARKS) Chip("$d", d == s.darkFrames) { vm.update { it.copy(darkFrames = d) } } }
-        SwitchRow(stringResource(R.string.cap_focus_inf), null, s.focusInfinity, Modifier.padding(top = 8.dp)) { on -> vm.update { it.copy(focusInfinity = on) } }
+        }
+        SwitchRow(stringResource(R.string.cap_focus_inf), null, s.focusInfinity && !s.afLock, Modifier.padding(top = 8.dp)) { on -> vm.update { it.copy(focusInfinity = on, afLock = false) } }
+        Muted(stringResource(R.string.cap_af_hint))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SecondaryButton(stringResource(R.string.cap_af_lock), vm::lockFocus, enabled = ui.focusLock != FocusLockState.RUNNING)
+            when (ui.focusLock) {
+                FocusLockState.RUNNING -> CircularProgressIndicator(color = c.accent)
+                FocusLockState.LOCKED -> Text(stringResource(R.string.cap_af_locked), color = c.good)
+                FocusLockState.FAILED -> Text(stringResource(R.string.cap_af_failed), color = c.mid)
+                FocusLockState.NONE -> {}
+            }
+        }
         if (!s.focusInfinity) {
             val d = s.focusDiopters ?: 0f
             Text(stringResource(R.string.cap_focus_manual, String.format("%.2f D", d)))
@@ -238,6 +277,41 @@ private fun RunningOverlay(cam: CamState, onCancel: () -> Unit) {
                 CircularProgressIndicator(color = c.accent)
             }
             SecondaryButton(stringResource(R.string.cap_cancel), onCancel, Modifier.testTag("stopSeries"))
+        }
+    }
+}
+
+@Composable
+private fun LiveOverlay(live: LiveUi, onSave: () -> Unit, onDiscard: () -> Unit) {
+    val c = LocalNightColors.current
+    Box(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().testTag("liveOverlay")) {
+        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val bmp = androidx.compose.runtime.remember(live.preview) {
+                live.preview?.let { android.graphics.Bitmap.createBitmap(it, live.previewW, live.previewH, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap() }
+            }
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                if (bmp != null) {
+                    androidx.compose.foundation.Image(
+                        bmp, null, Modifier.fillMaxSize(),
+                        colorFilter = if (c.red) androidx.compose.ui.graphics.ColorFilter.tint(c.ink, androidx.compose.ui.graphics.BlendMode.Modulate) else null,
+                    )
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(color = c.accent)
+                        Muted(stringResource(R.string.cap_live_waiting), Modifier.padding(top = 8.dp))
+                    }
+                }
+            }
+            Text(stringResource(R.string.cap_live_stats, live.accepted, exposureText(live.exposureS), live.rejected), color = c.ink, fontSize = 16.sp, modifier = Modifier.testTag("liveStats"))
+            live.lastReject?.let { Muted(stringResource(R.string.cap_live_last_reject, it)) }
+            if (live.saving) {
+                Muted(stringResource(R.string.cap_live_saving))
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PrimaryButton(stringResource(R.string.cap_live_stop_save), onSave, Modifier.testTag("liveSave"))
+                    SecondaryButton(stringResource(R.string.cap_live_discard), onDiscard)
+                }
+            }
         }
     }
 }
