@@ -21,7 +21,6 @@
     <string name="plan_score_astro">no forecast</string>
     <string name="plan_calculating">Calculating…</string>
     <string name="plan_calc_failed">Could not calculate the plan for this place</string>
-    <string name="plan_open_night">open the night card</string>
     <string name="plan_choose_place">Choose location</string>
     <string name="plan_weather_loading">Loading the weather forecast…</string>
     <string name="plan_weather_updated">Forecast updated %1$s</string>
@@ -70,7 +69,7 @@
     <string name="plan_cal_prev">Previous six weeks</string>
     <string name="plan_cal_next">Next six weeks</string>
     <string name="plan_cell_score">score %1$d</string>
-    <string name="plan_cell_score_astro">score %1$d without weather forecast</string>
+    <string name="plan_cell_score_astro">score %1$d (no weather forecast)</string>
     <plurals name="plan_events_n">
         <item quantity="one">%d event</item>
         <item quantity="few">%d events</item>

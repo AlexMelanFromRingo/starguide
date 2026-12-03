@@ -1,6 +1,5 @@
 package starguide.app.plan
 
-import android.content.ActivityNotFoundException
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -113,7 +112,7 @@ fun PlanScreen(nav: Nav, onPlace: () -> Unit) {
     val fmt = rememberFmt(ui.zone)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var exportMessage by remember { mutableStateOf<String?>(null) }
+    var exportResult by remember { mutableStateOf<ExportResult?>(null) }
 
     SyncLanguage(vm::setLanguage)
     LifecycleStartEffect(vm) {
@@ -122,19 +121,7 @@ fun PlanScreen(nav: Nav, onPlace: () -> Unit) {
     }
 
     val share: () -> Unit = {
-        scope.launch {
-            val ex = vm.icsExport()
-            exportMessage = when {
-                ex == null -> null
-                ex.nights == 0 -> context.getString(R.string.plan_ics_none, ui.minScore)
-                else -> try {
-                    context.startActivity(CalendarExport.shareIntent(context, CalendarExport.icsUri(context, ex.text)))
-                    null
-                } catch (e: ActivityNotFoundException) {
-                    context.getString(R.string.plan_no_app)
-                }
-            }
-        }
+        scope.launch { exportResult = CalendarExport.shareIcs(context, vm.icsExport()) }
     }
 
     PullToRefreshBox(isRefreshing = ui.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
@@ -191,12 +178,24 @@ fun PlanScreen(nav: Nav, onPlace: () -> Unit) {
                             Modifier.padding(top = 14.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("shareIcs"),
                             enabled = ui.calendar.isNotEmpty(),
                         )
-                        exportMessage?.let { Muted(it, Modifier.padding(top = 6.dp)) }
+                        ExportMessage(exportResult, ui.minScore, Modifier.padding(top = 6.dp))
                     }
                 }
             }
         }
     }
+}
+
+/** Сообщение об итоге экспорта (ничего — если всё прошло). */
+@Composable
+internal fun ExportMessage(r: ExportResult?, minScore: Int, modifier: Modifier = Modifier) {
+    val text = when (r) {
+        ExportResult.NO_NIGHTS -> stringResource(R.string.plan_ics_none, minScore)
+        ExportResult.NO_APP -> stringResource(R.string.plan_no_app)
+        ExportResult.NO_CALENDAR -> stringResource(R.string.plan_no_calendar)
+        ExportResult.DONE, null -> return
+    }
+    Text(text, modifier, color = LocalNightColors.current.mid, style = MaterialTheme.typography.bodyMedium)
 }
 
 /** Язык `core` следует за языком интерфейса; ViewModel пересобирает тексты при его смене. */

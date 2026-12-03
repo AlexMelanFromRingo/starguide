@@ -20,6 +20,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
+/** Итог экспорта — для короткого сообщения на экране. */
+enum class ExportResult { DONE, NO_CALENDAR, NO_NIGHTS, NO_APP }
+
 /**
  * Экспорт ночей во внешний календарь: вставка одной ночи через системный экран календаря (Intent, без разрешений)
  * и общий файл .ics через FileProvider (`cache/share/`).
@@ -48,12 +51,24 @@ object CalendarExport {
             .putExtra(CalendarContract.Events.AVAILABILITY, CalendarContract.Events.AVAILABILITY_FREE)
     }
 
-    /** Открыть экран добавления события; false — приложения календаря нет. */
-    fun addToCalendar(context: Context, n: CalendarNight, zone: ZoneId): Boolean = try {
+    /** Открыть экран добавления события в приложении календаря. */
+    fun addToCalendar(context: Context, n: CalendarNight, zone: ZoneId): ExportResult = try {
         context.startActivity(insertIntent(n, title(context, n), description(context, n, zone)))
-        true
+        ExportResult.DONE
     } catch (e: ActivityNotFoundException) {
-        false
+        ExportResult.NO_CALENDAR
+    }
+
+    /** Отправить .ics с хорошими ночами через системное «Поделиться». */
+    suspend fun shareIcs(context: Context, ex: IcsExport?): ExportResult = when {
+        ex == null -> ExportResult.DONE
+        ex.nights == 0 -> ExportResult.NO_NIGHTS
+        else -> try {
+            context.startActivity(shareIntent(context, icsUri(context, ex.text)))
+            ExportResult.DONE
+        } catch (e: ActivityNotFoundException) {
+            ExportResult.NO_APP
+        }
     }
 
     /** Записать .ics в `cache/share/` и отдать content:// для отправки. */

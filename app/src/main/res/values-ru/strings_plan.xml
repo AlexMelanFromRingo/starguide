@@ -21,7 +21,6 @@
     <string name="plan_score_astro">без прогноза</string>
     <string name="plan_calculating">Считаю…</string>
     <string name="plan_calc_failed">Не удалось рассчитать план для этого места</string>
-    <string name="plan_open_night">открыть карточку ночи</string>
     <string name="plan_choose_place">Выбрать место</string>
     <string name="plan_weather_loading">Загружаю прогноз погоды…</string>
     <string name="plan_weather_updated">Прогноз обновлён %1$s</string>
@@ -70,7 +69,7 @@
     <string name="plan_cal_prev">Предыдущие шесть недель</string>
     <string name="plan_cal_next">Следующие шесть недель</string>
     <string name="plan_cell_score">оценка %1$d</string>
-    <string name="plan_cell_score_astro">оценка %1$d без прогноза погоды</string>
+    <string name="plan_cell_score_astro">оценка %1$d (прогноза погоды нет)</string>
     <plurals name="plan_events_n">
         <item quantity="one">%d событие</item>
         <item quantity="few">%d события</item>
