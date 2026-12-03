@@ -37,3 +37,10 @@ class FakeManualCamera : ManualCamera {
     }
     override fun close() { s.value = CamState.Closed }
 }
+
+/** Сохранение в «галерею» в памяти: запоминает имена, возвращает фиктивные URI. */
+class FakeMediaSink : starguide.app.data.MediaSink {
+    val saved = java.util.concurrent.CopyOnWriteArrayList<String>()
+    override suspend fun saveTiff(folder: String, name: String, linear: starguide.core.image.FloatImage): String = "content://fake/$folder/$name.tif".also { saved += it }
+    override suspend fun saveStretchedJpeg(folder: String, name: String, linear: starguide.core.image.FloatImage): String = "content://fake/$folder/$name.jpg".also { saved += it }
+}

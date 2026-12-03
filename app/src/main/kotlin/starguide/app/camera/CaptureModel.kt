@@ -17,7 +17,17 @@ data class CaptureSettings(
     val focusInfinity: Boolean = true,
     val focusDiopters: Float? = null,
     val zoomRatio: Float? = null,
+    /** Фокус автофокусом с блокировкой (если ручной фокус камера не даёт). */
+    val afLock: Boolean = false,
+    val mode: CaptureMode = CaptureMode.SERIES,
 )
+
+/** SERIES — каждый кадр в галерею (длинные выдержки); LIVE — короткие кадры складываются на лету, сохраняется итог. */
+@Serializable
+enum class CaptureMode { SERIES, LIVE }
+
+/** Метаданные кадра живого сложения. */
+data class LiveMeta(val exposureNs: Long?, val iso: Int?, val focusDistance: Float?, val timestampNs: Long, val dropped: Int)
 
 /** Метаданные одного снятого кадра. [rawFile] — копия Bayer-данных в кэше для сложения (если снимали RAW). */
 @Serializable

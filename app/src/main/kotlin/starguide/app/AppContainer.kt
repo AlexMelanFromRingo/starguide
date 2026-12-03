@@ -46,6 +46,9 @@ interface AppContainer {
 
     val journal: JournalRepository
 
+    /** Сохранение результатов (сложение, подписанные снимки) в галерею. */
+    val media: starguide.app.data.MediaSink
+
     /** По окончании серии — запись в журнал (id «cap-<сессия>», повторный вызов заменяет запись). */
     suspend fun onCaptureFinished(info: CaptureSessionInfo) {
         val lights = info.frames.filter { !it.dark }
@@ -92,6 +95,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val orientation: OrientationSource = SensorOrientationSource(app)
     override fun newManualCamera(): ManualCamera = Camera2ManualCamera(app)
     override val sessionsDir: java.io.File get() = java.io.File(app.noBackupFilesDir, "sessions")
+    override val media: starguide.app.data.MediaSink = starguide.app.data.GalleryMediaSink(app)
     override val journal: JournalRepository by lazy { FileJournalRepository(File(app.filesDir, "journal.json"), appScope) }
     override val weather: WeatherRepository by lazy { OpenMeteoWeatherRepository(File(app.filesDir, "forecast.json"), clock) }
 }
