@@ -136,7 +136,11 @@ class LiveStacker(val width: Int, val height: Int, val channels: Int, val option
         val fwhm = medianFwhm(stars)
         if (ref == null) {
             // опорный кадр
-            for (c in 0 until channels) noiseFloor[c] = max(1e-4f, 0.5f * Stats.medianSigma(frame.data, c * plane, plane, 200_000).second)
+            for (c in 0 until channels) {
+                val sigma = Stats.medianSigma(frame.data, c * plane, plane, 200_000).second
+                // ровный квантованный фон (MAD = 0) — граница как в пакетном сложении: половина ступени 8 бит
+                noiseFloor[c] = if (sigma == 0f) Stacker.QUANT_FLOOR.toFloat() else max(1e-4f, 0.5f * sigma)
+            }
             accumulate(frame, QuadWarp.fromAffine(Transform2D.IDENTITY, width, height))
             refStars = stars
             refX = DoubleArray(stars.size) { stars[it].x }
