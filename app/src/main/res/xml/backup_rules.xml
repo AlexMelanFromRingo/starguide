@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Резервная копия (Android 11 и ниже): только журнал. Настройки (datastore/) не копируются: в них точные координаты
+    места и поправка компаса, привязанная к датчикам конкретного телефона.
+-->
 <full-backup-content>
     <include domain="file" path="journal.json" />
-    <include domain="file" path="datastore/" />
 </full-backup-content>
