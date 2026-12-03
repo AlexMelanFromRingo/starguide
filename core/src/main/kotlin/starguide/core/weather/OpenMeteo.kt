@@ -37,9 +37,19 @@ object OpenMeteo {
 
     /**
      * Разбирает ответ Open-Meteo. Терпит null внутри почасовых массивов и отсутствие необязательных массивов;
-     * часы без облачности пропускаются. Бросает [WeatherFormatException], если ответ — не прогноз.
+     * часы без облачности или с нечитаемым временем (в т. ч. вне диапазона [Instant]) пропускаются.
+     * Бросает только [WeatherFormatException], если ответ — не прогноз.
      */
-    fun parse(json: String, fetchedAt: Instant): Forecast {
+    fun parse(json: String, fetchedAt: Instant): Forecast = try {
+        parseUnsafe(json, fetchedAt)
+    } catch (e: WeatherFormatException) {
+        throw e
+    } catch (e: RuntimeException) {
+        // мусор, которого разбор не предусмотрел (ответ прокси, битый кэш), — тоже «не прогноз»
+        throw WeatherFormatException("ответ погоды не разобран: ${e.message}", e)
+    }
+
+    private fun parseUnsafe(json: String, fetchedAt: Instant): Forecast {
         val root = try {
             this.json.parseToJsonElement(json) as? JsonObject
         } catch (e: Exception) {
@@ -113,10 +123,11 @@ object OpenMeteo {
     private fun parseTime(e: kotlinx.serialization.json.JsonElement, utcOffsetSeconds: Int): Instant? {
         val p = e as? JsonPrimitive ?: return null
         if (p is JsonNull) return null
-        if (!p.isString) return p.longOrNull?.let { Instant.ofEpochSecond(it) }
         return try {
-            LocalDateTime.parse(p.content).toInstant(ZoneOffset.ofTotalSeconds(utcOffsetSeconds))
+            if (!p.isString) p.longOrNull?.let { Instant.ofEpochSecond(it) }
+            else LocalDateTime.parse(p.content).toInstant(ZoneOffset.ofTotalSeconds(utcOffsetSeconds))
         } catch (_: Exception) {
+            // вне диапазона Instant (DateTimeException), неверное смещение пояса, нечитаемая строка — час пропускается
             null
         }
     }
