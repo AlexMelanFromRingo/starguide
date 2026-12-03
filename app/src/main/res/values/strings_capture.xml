@@ -44,4 +44,20 @@
     <string name="cap_zoom_fallback">This lens is not available to apps directly — using the main camera with digital zoom.</string>
     <string name="cap_space_low">Low storage: %1$s free. A long RAW series may not fit.</string>
     <string name="cap_tripod">Phone on a tripod, screen dims during the series.</string>
+    <string name="cap_mode_live">Live stacking</string>
+    <string name="cap_mode_series">Frame series</string>
+    <string name="cap_live_hint">Short frames are aligned on the stars and added up on the fly; only the result is saved. Best for the Moon, planets, bright stars and constellations.</string>
+    <string name="cap_live_start">Start live stacking</string>
+    <string name="cap_live_stats">%1$d frames stacked · %2$s total · %3$d rejected</string>
+    <string name="cap_live_waiting">Waiting for the first frame with stars…</string>
+    <string name="cap_live_last_reject">Last rejected: %1$s</string>
+    <string name="cap_live_stop_save">Stop and save</string>
+    <string name="cap_live_discard">Discard</string>
+    <string name="cap_live_saving">Saving the result…</string>
+    <string name="cap_live_done">Saved: %1$d frames, %2$s of exposure (TIFF + JPEG in Pictures/StarGuide)</string>
+    <string name="cap_live_nothing">No frame could be stacked — check that stars are visible and the focus is at infinity.</string>
+    <string name="cap_af_lock">Autofocus and lock</string>
+    <string name="cap_af_hint">If stars look blurred at “infinity”, aim at the Moon, a bright planet or a distant light and lock the focus.</string>
+    <string name="cap_af_locked">Focus locked</string>
+    <string name="cap_af_failed">Could not focus — try a brighter object</string>
 </resources>
