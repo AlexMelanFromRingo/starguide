@@ -33,6 +33,8 @@ object ScreenRegistry {
         b.composable<JournalRoute> { JournalScreen(nav) }
         b.composable<EntryRoute> { EntryScreen(nav, it.toRoute<EntryRoute>().id) }
         b.composable<NewEntryRoute> { it.toRoute<NewEntryRoute>().let { r -> NewEntryScreen(nav, r.targetId, r.editId) } }
+        b.composable<StackRoute> { e -> starguide.app.process.StackScreen(nav, e.toRoute<StackRoute>().sessionDir) }
+        b.composable<SolveRoute> { e -> e.toRoute<SolveRoute>().let { r -> starguide.app.process.SolveScreen(nav, r.uri, r.entryId) } }
     }
 }
 

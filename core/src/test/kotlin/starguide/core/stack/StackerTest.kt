@@ -183,6 +183,31 @@ class StackerTest {
     }
 
     @Test
+    fun wideFieldDriftUsesNonAffineWarp() {
+        // штатив без гида, объектив 70°: небо уходит на ~2.6° за серию — перспектива меняется, к краям смещения
+        // растут квадратично; аффинной модели не хватает (СКО > 2 пикс.), нужен квадратичный перенос
+        val w = 1600
+        val h = 1200
+        val base = SyntheticSky.truthWcs(83.8, -5.4, 0.0, 70.0, w, h)
+        val frames = (0 until 10).map { i ->
+            val (ra, dec) = base.pixelToSky(base.crpixX + 6.0 * i, base.crpixY + 2.0 * i)
+            SyntheticSky.render(catalog, ra, dec, 0.05 * i, 70.0, w, h, noise = 0.02, seed = 40L + i, snrMag = 5.0)
+        }
+        val r = Stacker().stack(MemoryFrameStore(frames.map { it.first }), options = StackOptions(method = StackMethod.MEAN))
+        assertEquals(10, r.used.size, r.rejected.toString())
+        val truth = frames[r.referenceIndex].second
+        val proj = catalog.stars.filter { it.mag <= 7.0 }.mapNotNull { s -> truth.skyToPixel(s.raDeg, s.decDeg) }
+            .filter { it.first in 30.0..(w - 31.0) && it.second in 30.0..(h - 31.0) }
+        val errs = StarDetector.detect(r.image, maxStars = 60).mapNotNull { st ->
+            val near = proj.filter { hypot(it.first - st.x, it.second - st.y) < 8.0 }
+            if (near.size != 1) null else hypot(near[0].first - st.x, near[0].second - st.y)
+        }.sorted()
+        println("Дрейф 70°: звёзд ${errs.size}, медиана %.3f, максимум %.3f пикс.".format(errs[errs.size / 2], errs.last()))
+        assertTrue(errs.size >= 20)
+        assertTrue(errs.last() < 0.3, "ошибка положения ${errs.last()}")
+    }
+
+    @Test
     fun fileFrameStoreRoundTripAndReopen() {
         val dir = tempDir()
         try {

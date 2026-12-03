@@ -51,8 +51,10 @@ data class StackReport(
  *
  * 1. Мастер-дарк (если есть тёмные кадры) — по полосам, во временный файл; вычитается из каждого кадра при чтении.
  * 2. Звёзды каждого кадра — по уменьшенной (≤ 2048 пикс.) яркости; опорный кадр — с наибольшим числом звёзд.
- * 3. Совмещение с опорным ([FrameAligner]): подобие, при плохой точности — аффинное; кадры без звёзд, с < [StackOptions.minMatches]
- *    общими звёздами или СКО > [StackOptions.maxRmsPx] отбрасываются с объяснением.
+ * 3. Совмещение с опорным ([FrameAligner]): подобие, при плохой точности — аффинное, затем уточнение квадратичным
+ *    переносом (перспектива при дрейфе неба и дисторсия широкоугольника к краям); кадры без звёзд,
+ *    с < [StackOptions.minMatches] общими звёздами или СКО > [StackOptions.maxRmsPx] отбрасываются с объяснением.
+ *    В отчёте [StackReport.transforms] — аффинная часть «кадр → опорный».
  * 4. Полосы выходного кадра: для каждого кадра читается только нужная полоса строк, обратное преобразование +
  *    билинейная интерполяция, затем по каждому пикселю — среднее, медиана или каппа-сигма (начало — по медиане и MAD).
  *    Пиксели без покрытия (края) = 0.
@@ -119,12 +121,19 @@ class Stacker {
                 )
             }
             val transforms = LinkedHashMap<Int, Transform2D>()
+            val warps = HashMap<Int, QuadWarp>()
             val rejected = ArrayList<Pair<Int, String>>()
             transforms[ref] = Transform2D.IDENTITY
+            warps[ref] = QuadWarp.fromAffine(Transform2D.IDENTITY, w, h)
+            val refX = DoubleArray(stars[ref].size) { stars[ref][it].x }
+            val refY = DoubleArray(stars[ref].size) { stars[ref][it].y }
             for (i in 0 until n) {
                 if (i == ref) continue
                 checkCancel()
-                val reason = alignOne(stars[ref], stars[i], options) { transforms[i] = it }
+                val reason = alignOne(stars[ref], refX, refY, stars[i], w, h, options) { t, q ->
+                    transforms[i] = t
+                    warps[i] = q
+                }
                 if (reason != null) rejected.add(i to reason)
             }
             val used = transforms.keys.sorted()
@@ -132,7 +141,7 @@ class Stacker {
                 StackMethod.AUTO -> if (used.size <= 5) StackMethod.MEDIAN else StackMethod.KAPPA_SIGMA
                 else -> options.method
             }
-            val image = combineTiles(store, used, transforms, method, options, w, h, ch, progress, ::checkCancel, pool, threads)
+            val image = combineTiles(store, used, warps, method, options, w, h, ch, progress, ::checkCancel, pool, threads)
             progress(1f)
             return StackReport(image, used, rejected, used.associateWith { transforms.getValue(it) }, ref)
         } finally {
@@ -141,30 +150,33 @@ class Stacker {
         }
     }
 
-    /** null — кадр принят ([accept] вызван), иначе причина отказа. */
-    private fun alignOne(ref: List<DetectedStar>, s: List<DetectedStar>, o: StackOptions, accept: (Transform2D) -> Unit): String? {
+    /** null — кадр принят ([accept] вызван с аффинным «кадр → опорный» и переносом «опорный → кадр»), иначе причина отказа. */
+    private fun alignOne(
+        ref: List<DetectedStar>,
+        refX: DoubleArray,
+        refY: DoubleArray,
+        s: List<DetectedStar>,
+        w: Int,
+        h: Int,
+        o: StackOptions,
+        accept: (Transform2D, QuadWarp) -> Unit,
+    ): String? {
         if (s.size < 3) return tr("no stars found in the frame", "в кадре не найдены звёзды", "у кадрі не знайдено зірок")
-        var r = FrameAligner.align(ref, s, allowAffine = false)
-        if (r != null && r.rmsPx > o.maxRmsPx) {
-            val aff = FrameAligner.align(ref, s, allowAffine = true)
-            if (aff != null && aff.rmsPx < r.rmsPx) r = aff
+        return when (val r = StarAlignment.align(ref, refX, refY, s, w, h, o.minMatches, o.maxRmsPx)) {
+            is StarAlignment.Outcome.NoMatch -> if (r.matches == 0) {
+                tr("could not align with the reference frame", "не удалось совместить с опорным кадром", "не вдалося сумістити з опорним кадром")
+            } else {
+                tr("too few common stars: ${r.matches}", "мало общих звёзд: ${r.matches}", "замало спільних зірок: ${r.matches}")
+            }
+            is StarAlignment.Outcome.BadFit -> {
+                val e = L10n.num(r.rms, 1)
+                tr("poor alignment: RMS $e px", "плохое совмещение: СКО $e пикс.", "погане суміщення: СКВ $e пікс.")
+            }
+            is StarAlignment.Outcome.Ok -> {
+                accept(r.affine, r.warp)
+                null
+            }
         }
-        if (r == null) {
-            return tr("could not align with the reference frame", "не удалось совместить с опорным кадром", "не вдалося сумістити з опорним кадром")
-        }
-        if (r.matches < o.minMatches) {
-            return tr(
-                "too few common stars: ${r.matches}",
-                "мало общих звёзд: ${r.matches}",
-                "замало спільних зірок: ${r.matches}",
-            )
-        }
-        if (r.rmsPx > o.maxRmsPx) {
-            val e = L10n.num(r.rmsPx, 1)
-            return tr("poor alignment: RMS $e px", "плохое совмещение: СКО $e пикс.", "погане суміщення: СКВ $e пікс.")
-        }
-        accept(r.transform)
-        return null
     }
 
     /** Звёзды кадра в координатах полного размера. */
@@ -212,7 +224,7 @@ class Stacker {
     private fun combineTiles(
         store: FrameStore,
         used: List<Int>,
-        transforms: Map<Int, Transform2D>,
+        warps: Map<Int, QuadWarp>,
         method: StackMethod,
         o: StackOptions,
         w: Int,
@@ -225,7 +237,7 @@ class Stacker {
     ): FloatImage {
         val n = used.size
         val out = FloatImage(w, h, ch)
-        val inv = used.map { transforms.getValue(it).inverse() }
+        val inv = used.map { warps.getValue(it) }
         val rowsBudget = (BUDGET / (n.toLong() * w * ch * 4)).toInt()
         val tileRows = max(1, min(o.tileRows, rowsBudget))
         // один буфер на все полосы: n кадров × пиксели полосы × каналы
@@ -276,34 +288,109 @@ class Stacker {
         error?.let { throw it }
     }
 
-    /** Обратное преобразование + билинейная интерполяция кадра в полосу [ty0, ty1) опорного кадра. */
-    private fun warpInto(store: FrameStore, idx: Int, t: Transform2D, ty0: Int, ty1: Int, w: Int, h: Int, ch: Int, buf: FloatArray, dst: Int) {
-        // габарит исходных координат полосы (аффинное преобразование — экстремумы в углах)
+    /**
+     * Перенос ([t] — «опорный → кадр») + билинейная интерполяция кадра в полосу [ty0, ty1) опорного кадра.
+     * Полоса делится на блоки столбцов так, чтобы читаемая область кадра (образ блока) не превышала [REGION_BUDGET]
+     * отсчётов независимо от поворота поля: при повороте θ образ полной полосы выше на W·sin θ строк.
+     */
+    private fun warpInto(store: FrameStore, idx: Int, t: QuadWarp, ty0: Int, ty1: Int, w: Int, h: Int, ch: Int, buf: FloatArray, dst: Int) {
+        var blocks = 1
+        while (true) {
+            val bw = (w + blocks - 1) / blocks
+            var fits = true
+            var xa = 0
+            while (xa < w) {
+                val fp = footprint(t, xa, min(w, xa + bw), ty0, ty1, w, h)
+                if (fp != null && fp.areaSamples(ch) > REGION_BUDGET) {
+                    fits = false; break
+                }
+                xa += bw
+            }
+            if (fits || bw <= MIN_BLOCK) break
+            blocks *= 2
+        }
+        val bw = (w + blocks - 1) / blocks
+        var xa = 0
+        while (xa < w) {
+            val xb = min(w, xa + bw)
+            footprint(t, xa, xb, ty0, ty1, w, h)?.let { warpBlock(store, idx, t, it, ty0, ty1, xa, xb, w, h, ch, buf, dst) }
+            xa = xb
+        }
+    }
+
+    /** Габарит в кадре (с запасом 2 пикс., обрезанный по кадру) образа блока [xa, xb) × [ty0, ty1); null — вне кадра. */
+    private class Footprint(val x0: Int, val y0: Int, val x1: Int, val y1: Int) {
+        fun areaSamples(ch: Int): Long = (x1 - x0 + 1).toLong() * (y1 - y0 + 1) * ch
+    }
+
+    private fun footprint(t: QuadWarp, xa: Int, xb: Int, ty0: Int, ty1: Int, w: Int, h: Int): Footprint? {
         var minX = Double.MAX_VALUE
         var maxX = -Double.MAX_VALUE
         var minY = Double.MAX_VALUE
         var maxY = -Double.MAX_VALUE
-        for ((x, y) in listOf(0.0 to ty0.toDouble(), (w - 1.0) to ty0.toDouble(), 0.0 to (ty1 - 1.0), (w - 1.0) to (ty1 - 1.0))) {
-            val (sx, sy) = t.apply(x, y)
+        fun probe(x: Double, y: Double) {
+            val sx = t.mapX(x, y)
+            val sy = t.mapY(x, y)
             minX = min(minX, sx); maxX = max(maxX, sx); minY = min(minY, sy); maxY = max(maxY, sy)
         }
-        val bx0 = max(0, floor(minX).toInt() - 1)
-        val bx1 = min(w - 1, ceil(maxX).toInt() + 1)
-        val by0 = max(0, floor(minY).toInt() - 1)
-        val by1 = min(h - 1, ceil(maxY).toInt() + 1)
-        if (bx0 > bx1 || by0 > by1) return
-        val bw = bx1 - bx0 + 1
-        val bh = by1 - by0 + 1
+        // модель гладкая и почти аффинная: экстремумы — на границе блока
+        for (k in 0..16) {
+            val x = xa + (xb - 1.0 - xa) * k / 16
+            probe(x, ty0.toDouble()); probe(x, ty1 - 1.0)
+        }
+        for (k in 0..8) {
+            val y = ty0 + (ty1 - 1.0 - ty0) * k / 8
+            probe(xa.toDouble(), y); probe(xb - 1.0, y)
+        }
+        val bx0 = max(0, floor(minX).toInt() - 2)
+        val bx1 = min(w - 1, ceil(maxX).toInt() + 2)
+        val by0 = max(0, floor(minY).toInt() - 2)
+        val by1 = min(h - 1, ceil(maxY).toInt() + 2)
+        return if (bx0 > bx1 || by0 > by1) null else Footprint(bx0, by0, bx1, by1)
+    }
+
+    private fun warpBlock(
+        store: FrameStore,
+        idx: Int,
+        t: QuadWarp,
+        fp: Footprint,
+        ty0: Int,
+        ty1: Int,
+        xa: Int,
+        xb: Int,
+        w: Int,
+        h: Int,
+        ch: Int,
+        buf: FloatArray,
+        dst: Int,
+    ) {
+        val bx0 = fp.x0
+        val by0 = fp.y0
+        val bw = fp.x1 - fp.x0 + 1
+        val bh = fp.y1 - fp.y0 + 1
         val src = store.readRegion(idx, bx0, by0, bw, bh)
         val plane = bw * bh
         val tileP = (ty1 - ty0) * w
         val maxSx = w - 1.0
         val maxSy = h - 1.0
+        val qa = t.a
+        val qb = t.b
+        val invS = 1.0 / t.s
         for (y in ty0 until ty1) {
-            var sx = t.b * y + t.tx
-            var sy = t.d * y + t.ty
+            // вдоль строки v постоянно: x' = ax + u·(bx + cx·u)
+            val vv = (y - t.cy) / t.s
+            val ax = qa[0] + qa[2] * vv + qa[5] * vv * vv
+            val bxq = qa[1] + qa[4] * vv
+            val cxq = qa[3]
+            val ay = qb[0] + qb[2] * vv + qb[5] * vv * vv
+            val byq = qb[1] + qb[4] * vv
+            val cyq = qb[3]
             val rowP = (y - ty0) * w
-            for (x in 0 until w) {
+            for (x in xa until xb) {
+                // u — напрямую (без накопления ошибки); почти целые координаты — точно целые (тождественный перенос без пересэмплинга)
+                val u = (x - t.cx) * invS
+                val sx = snap(ax + u * (bxq + cxq * u))
+                val sy = snap(ay + u * (byq + cyq * u))
                 if (sx >= -1e-6 && sy >= -1e-6 && sx <= maxSx + 1e-6 && sy <= maxSy + 1e-6) {
                     val cx = sx.coerceIn(0.0, maxSx)
                     val cy = sy.coerceIn(0.0, maxSy)
@@ -327,8 +414,6 @@ class Stacker {
                         buf[dst + c * tileP + p] = top + (bot - top) * fy
                     }
                 }
-                sx += t.a
-                sy += t.c
             }
         }
     }
@@ -339,6 +424,18 @@ class Stacker {
 
         /** Предел буфера отсчётов одной полосы (байт). */
         private const val BUDGET = 64L shl 20
+
+        /**
+         * Предел читаемой за раз области кадра (отсчётов): 2 млн × 4 байта = 8 МБ на поток. Неповёрнутая полоса
+         * 12-Мп кадра укладывается целиком (чтение сплошными строками), повёрнутая делится на блоки столбцов.
+         */
+        private const val REGION_BUDGET = 2_000_000L
+
+        /** Самый узкий блок столбцов. */
+        private const val MIN_BLOCK = 64
+
+        /** Нижняя граница σ при MAD = 0: половина ступени 8-битного кадра (значения нормированы на 0..1). */
+        internal const val QUANT_FLOOR = 0.5 / 255.0
 
         /** Не больше потоков (каждый держит полосу кадра). */
         private const val MAX_THREADS = 8
@@ -367,7 +464,7 @@ class Stacker {
             for (k in 0 until n) {
                 val v = buf[idx]
                 idx += stride
-                if (!v.isNaN()) tmp[m++] = v
+                if (v.isFinite()) tmp[m++] = v // NaN и ±∞ — нет данных
             }
             if (m == 0) return 0f
             if (m == 1) return tmp[0]
@@ -395,12 +492,10 @@ class Stacker {
                 if (r > half) break
             }
             val mad = if (m and 1 == 1) tmp2[half] else (tmp2[half - 1] + tmp2[half]) * 0.5f
-            var sigma = mad * 1.4826
-            if (sigma == 0.0) {
-                var s2 = 0.0
-                for (i in 0 until m) s2 += (tmp[i] - med).toDouble().let { it * it }
-                sigma = sqrt(s2 / m)
-            }
+            // MAD = 0 (больше половины отсчётов совпадают — ровный фон 8-битных кадров): СКО всех отсчётов включало бы
+            // сам выброс, поэтому σ берётся снизу — половина ступени 8 бит; отсчёты в пределах ±1 ступени остаются
+            val floor = if (mad == 0f) QUANT_FLOOR else 0.0
+            val sigma = max(mad * 1.4826, floor)
             var lo = med - kappa * sigma
             var hi = med + kappa * sigma
             var mean = med.toDouble()
@@ -422,8 +517,9 @@ class Stacker {
                 mean = s / c
                 val sd = sqrt(max(0.0, s2 / c - mean * mean))
                 if (it == iters - 1 || sd == 0.0) break
-                lo = mean - kappa * sd
-                hi = mean + kappa * sd
+                val sdEff = max(sd, floor)
+                lo = mean - kappa * sdEff
+                hi = mean + kappa * sdEff
             }
             return mean.toFloat()
         }
