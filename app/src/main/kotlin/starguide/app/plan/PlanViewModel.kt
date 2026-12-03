@@ -373,9 +373,10 @@ internal object PlanCalc {
     @Volatile
     private var targets: Pair<Catalog, List<Target>>? = null
 
+    /** Ключ — с языком входов [PlanInputs.lang]: расчёт идёт под ним же ([L10n.pinned]), а не под текущим общим языком. */
     private fun key(i: PlanInputs, catalog: Catalog) = Key(
         i.location, i.zone, i.forecast?.fetchedAt, i.forecast?.latDeg, i.forecast?.lonDeg,
-        i.shotIds, i.lenses, i.sky, L10n.lang, System.identityHashCode(catalog),
+        i.shotIds, i.lenses, i.sky, i.lang, System.identityHashCode(catalog),
     )
 
     private fun targetsOf(catalog: Catalog): List<Target> {
@@ -403,7 +404,10 @@ internal object PlanCalc {
     fun nights(i: PlanInputs, catalog: Catalog, start: LocalDate, days: Int): List<CalendarNight> {
         val r = Range(key(i, catalog), start, days)
         synchronized(cache) { cache[r] }?.let { return it }
-        val nights = ShootingCalendar.build(i.location, i.zone, start, days, i.forecast, targetsOf(catalog), i.lenses, i.sky, i.shotIds, topN = TOP_N)
+        // язык закреплён за потоком расчёта: смена языка интерфейса посреди расчёта не смешает языки в кэше
+        val nights = L10n.pinned(i.lang) {
+            ShootingCalendar.build(i.location, i.zone, start, days, i.forecast, targetsOf(catalog), i.lenses, i.sky, i.shotIds, topN = TOP_N)
+        }
         synchronized(cache) { cache[r] = nights }
         return nights
     }
