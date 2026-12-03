@@ -54,13 +54,26 @@ data class CameraHardware(
     val cfa: Int?,
     val whiteLevel: Int?,
 ) {
-    /** Эквивалентное фокусное (35 мм) основного фокусного расстояния. */
+    /** Основное фокусное расстояние (мм), если это конечное положительное число (у внешних/виртуальных камер бывает 0). */
+    val focalMm: Double? get() = focalLengthsMm.firstOrNull()?.toDouble()?.takeIf { it.isFinite() && it > 0.0 }
+
+    /** Ширина и высота матрицы (мм), если обе — конечные положительные числа (бывает 0×0). */
+    val sensorMm: Pair<Double, Double>?
+        get() {
+            val w = sensorWidthMm?.toDouble()?.takeIf { it.isFinite() && it > 0.0 } ?: return null
+            val h = sensorHeightMm?.toDouble()?.takeIf { it.isFinite() && it > 0.0 } ?: return null
+            return w to h
+        }
+
+    /**
+     * Эквивалентное фокусное (35 мм) основного фокусного расстояния. Null, если оптика камеры не описана
+     * (нет фокусного или размера матрицы, они нулевые/не числа) — такую камеру нельзя использовать для расчётов поля.
+     */
     val equiv35mm: Double?
         get() {
-            val f = focalLengthsMm.firstOrNull() ?: return null
-            val w = sensorWidthMm ?: return null
-            val h = sensorHeightMm ?: return null
-            return f * 43.27 / Math.hypot(w.toDouble(), h.toDouble())
+            val f = focalMm ?: return null
+            val (w, h) = sensorMm ?: return null
+            return (f * 43.27 / Math.hypot(w, h)).takeIf { it.isFinite() && it > 0.0 }
         }
 }
 

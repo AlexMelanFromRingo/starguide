@@ -146,8 +146,10 @@ class SkyViewModel(
         }
         viewModelScope.launch {
             val hw = runCatching { container.cameraHardware.read() }.getOrDefault(emptyList())
-            val back = hw.filter { it.facingBack && it.focalLengthsMm.isNotEmpty() && it.sensorWidthMm != null && it.sensorHeightMm != null }
+            // камеры с нулевым фокусным или матрицей 0×0 (внешние, виртуальные) не годятся: поле зрения не определено
+            val back = hw.filter { it.facingBack && fovOf(it) != null }
             val main = back.filter { it.physicalOf == null }.minByOrNull { kotlin.math.abs((it.equiv35mm ?: 24.0) - 24.0) }
+                ?: back.minByOrNull { kotlin.math.abs((it.equiv35mm ?: 24.0) - 24.0) }
             val lenses = back.mapNotNull(::frameLens).distinctBy { Math.round(it.equivMm) }.sortedBy { it.equivMm }
             _ui.update { u ->
                 u.copy(
@@ -369,7 +371,29 @@ class SkyViewModel(
         return runCatching { Orientation.axes(r, 0, decl, corr) }.getOrNull()
     }
 
+    /**
+     * Пересчёт осей, проекции и подсказки. Вызывается на каждый отсчёт датчика, поэтому не бросает: при любой ошибке
+     * в расчёте остаётся последнее удачное состояние.
+     */
     private fun recompute(onlyIfMoved: Boolean = false) {
+        try {
+            recomputeUnsafe(onlyIfMoved)
+        } catch (e: RuntimeException) {
+            // последнее удачное состояние [_live] остаётся на экране
+        }
+    }
+
+    /** Камера экрана: поле основной камеры, при негодном поле — поле по умолчанию; null — размер области ещё неизвестен. */
+    private fun screenCamera(u: SkyUi): ScreenCamera? {
+        if (!(viewW > 0f && viewH > 0f)) return null
+        val scale = sanitizeFovScale(u.fovScale)
+        val f = runCatching { Projection.focalPxForView(u.previewFov.first, u.previewFov.second, viewW, viewH, 1.0, scale) }.getOrNull()
+            ?.takeIf { it.isFinite() && it > 0f }
+            ?: Projection.focalPxForView(SkyUi.DEFAULT_FOV.first, SkyUi.DEFAULT_FOV.second, viewW, viewH, 1.0, scale)
+        return ScreenCamera(viewW, viewH, f)
+    }
+
+    private fun recomputeUnsafe(onlyIfMoved: Boolean) {
         val axes = currentAxes()
         if (onlyIfMoved && axes != null) {
             val prev = lastForward
@@ -378,14 +402,10 @@ class SkyViewModel(
         }
         lastRecomputeNs = System.nanoTime()
         val u = _ui.value
-        val cam = if (viewW > 0 && viewH > 0) {
-            ScreenCamera(viewW, viewH, Projection.focalPxForView(u.previewFov.first, u.previewFov.second, viewW, viewH, 1.0, u.fovScale))
-        } else {
-            null
-        }
+        val cam = screenCamera(u)
         val t = targetEnu
         val g = if (axes != null && cam != null && t != null) {
-            val thr = Guide.onTargetThresholdDeg(u.frameLens?.shortFovDeg ?: u.previewFov.second)
+            val thr = Guide.onTargetThresholdDeg(u.frameLens?.shortFovDeg?.takeIf { validFov(it) } ?: u.previewFov.second)
             Guide.compute(axes, t, cam, thr, wasOnTarget)
         } else {
             null
@@ -407,18 +427,28 @@ class SkyViewModel(
     }
 
     companion object {
+        /** Поле зрения, с которым работает центральная проекция: конечное, строго между 0° и 180°. */
+        internal fun validFov(deg: Double): Boolean = deg.isFinite() && deg > 0.0 && deg < 180.0
+
+        /** Подстройка поля из настроек: не число или вне 0,7…1,3 — без подстройки/к ближайшей границе. */
+        internal fun sanitizeFovScale(v: Double): Double = if (v.isFinite() && v > 0.0) v.coerceIn(0.7, 1.3) else 1.0
+
+        /**
+         * Поле зрения камеры по длинной и короткой стороне матрицы. Null — оптика не описана (фокусное или размер
+         * матрицы отсутствуют, нулевые, не числа): такой камерой AR не пользуется.
+         */
         fun fovOf(h: CameraHardware): Pair<Double, Double>? {
-            val f = h.focalLengthsMm.firstOrNull()?.toDouble() ?: return null
-            val w = h.sensorWidthMm?.toDouble() ?: return null
-            val hh = h.sensorHeightMm?.toDouble() ?: return null
+            val f = h.focalMm ?: return null
+            val (w, hh) = h.sensorMm ?: return null
             val long = Math.toDegrees(2 * atan(maxOf(w, hh) / (2 * f)))
             val short = Math.toDegrees(2 * atan(minOf(w, hh) / (2 * f)))
-            return long to short
+            return if (validFov(long) && validFov(short)) long to short else null
         }
 
         fun frameLens(h: CameraHardware): FrameLens? {
             val (long, short) = fovOf(h) ?: return null
             val eq = h.equiv35mm ?: (43.27 / (2 * Math.tan(Math.toRadians(hypot(long, short) / 2))))
+            if (!(eq.isFinite() && eq > 0.0)) return null
             return FrameLens(h.id, "", long, short, eq)
         }
     }
