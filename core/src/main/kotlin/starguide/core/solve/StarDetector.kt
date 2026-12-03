@@ -28,6 +28,7 @@ internal class Detection(
     val rejectedHot: Int,
     val rejectedElongated: Int,
     val rejectedLarge: Int,
+    val cancelled: Boolean = false,
 )
 
 /**
@@ -40,26 +41,63 @@ object StarDetector {
     fun detect(lum: FloatImage, maxStars: Int = 60, sigma: Double = 5.0): List<DetectedStar> =
         analyze(lum, maxStars, sigma).stars
 
-    internal fun analyze(input: FloatImage, maxStars: Int = 60, sigma: Double = 5.0): Detection {
+    /** Переиспользуемые буферы детектора (для потоковой обработки кадров; не потокобезопасны). */
+    internal class Workspace {
+        var tmp = FloatArray(0)
+        var sm = FloatArray(0)
+        var visited = ByteArray(0)
+        val queue = Growable(IntArray(4096))
+
+        fun ensure(n: Int) {
+            if (sm.size != n) {
+                tmp = FloatArray(n); sm = FloatArray(n); visited = ByteArray(n)
+            } else {
+                visited.fill(0)
+            }
+        }
+    }
+
+    /**
+     * @param stop опрашивается между полосами строк; true — прервать (результат с [Detection.cancelled])
+     */
+    internal fun analyze(
+        input: FloatImage,
+        maxStars: Int = 60,
+        sigma: Double = 5.0,
+        ws: Workspace? = null,
+        stop: (() -> Boolean)? = null,
+    ): Detection {
         val lum = input.luminance()
         val w = lum.width
         val h = lum.height
-        val img = lum.data
+        var img = lum.data
         var maxValue = Double.NEGATIVE_INFINITY
         var saturated = 0
+        var bad = 0
         for (v in img) {
+            if (!v.isFinite()) {
+                bad++; continue
+            }
             if (v > maxValue) maxValue = v.toDouble()
             if (v >= 0.98f) saturated++
         }
-        val satFraction = saturated.toDouble() / img.size
-        if (w < 8 || h < 8 || maxStars <= 0 || !maxValue.isFinite()) {
+        val satFraction = saturated.toDouble() / max(1, img.size - bad)
+        if (w < 8 || h < 8 || maxStars <= 0 || bad == img.size) {
             return Detection(emptyList(), 0.0, 0.0, satFraction, if (maxValue.isFinite()) maxValue else 0.0, 0, 0, 0)
         }
-        val sm = smooth121(img, w, h)
+        if (bad > 0) {
+            // битые пиксели (NaN, ±∞: дефект матрицы, деление на ноль при калибровке) — заменяются медианой кадра,
+            // чтобы не обнулять детекцию и не портить поток соседних звёзд
+            val fill = Stats.medianSigma(img, 0, img.size).first
+            img = FloatArray(img.size) { val v = img[it]; if (v.isFinite()) v else fill }
+        }
+        val work = ws ?: Workspace()
+        work.ensure(w * h)
+        val sm = smooth121(img, w, h, work.tmp, work.sm)
         val bg = Background.estimate(sm, w, h)
         // шум сглаженного кадра ≈ 0.375 шума исходного (для белого шума)
-        val visited = ByteArray(w * h)
-        val queue = IntArray(4096).let { Growable(it) }
+        val visited = work.visited
+        val queue = work.queue
         val maxArea = max(400, w * h / 2000)
         val candidates = ArrayList<DetectedStar>()
         val exclusion = ArrayList<DoubleArray>()
@@ -70,6 +108,9 @@ object StarDetector {
         val rowSig = FloatArray(w)
         val k = sigma.toFloat()
         for (y in 0 until h) {
+            if (stop != null && (y and 63) == 0 && stop()) {
+                return Detection(emptyList(), bg.median.toDouble(), bg.noise.toDouble() / 0.375, satFraction, maxValue, rejHot, rejElong, rejLarge, cancelled = true)
+            }
             bg.row(y, rowBg, rowSig)
             val base = y * w
             for (x in 0 until w) {
@@ -123,7 +164,7 @@ object StarDetector {
         val y1 = ceil(cy + r0 + 3).toInt()
         for (y in max(0, y0)..min(img.height - 1, y1)) for (x in max(0, x0)..min(img.width - 1, x1)) {
             val d = sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy))
-            if (d > r0 && d <= r0 + 3) ring.add(img[x, y])
+            if (d > r0 && d <= r0 + 3 && img[x, y].isFinite()) ring.add(img[x, y])
         }
         val bgv = if (ring.isEmpty()) 0f else Stats.medianInPlace(ring.toFloatArray())
         var sum = 0.0
@@ -133,6 +174,7 @@ object StarDetector {
             if (d > r0) continue
             // без отсечения отрицательных: шум фона в среднем даёт ноль, а не завышает радиус
             val v = img[x, y] - bgv
+            if (!v.isFinite()) continue
             sum += v; sumR += v * d
         }
         return if (sum > 0) sumR / sum else Double.NaN
@@ -259,7 +301,7 @@ object StarDetector {
 
     private val CROSS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
 
-    private class Growable(var a: IntArray) {
+    internal class Growable(var a: IntArray) {
         var n = 0
         fun add(v: Int) {
             if (n == a.size) a = a.copyOf(a.size * 2)
@@ -328,8 +370,7 @@ object StarDetector {
     }
 
     /** Сглаживание ядром [1 2 1]/4 по обеим осям (края — повтор крайнего пикселя). */
-    private fun smooth121(src: FloatArray, w: Int, h: Int): FloatArray {
-        val tmp = FloatArray(w * h)
+    private fun smooth121(src: FloatArray, w: Int, h: Int, tmp: FloatArray, out: FloatArray): FloatArray {
         for (y in 0 until h) {
             val b = y * w
             for (x in 0 until w) {
@@ -338,7 +379,6 @@ object StarDetector {
                 tmp[b + x] = 0.25f * l + 0.5f * src[b + x] + 0.25f * r
             }
         }
-        val out = FloatArray(w * h)
         for (y in 0 until h) {
             val up = max(0, y - 1) * w
             val dn = min(h - 1, y + 1) * w

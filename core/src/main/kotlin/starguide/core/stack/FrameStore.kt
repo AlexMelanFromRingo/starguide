@@ -54,9 +54,15 @@ class FileFrameStore(private val dir: File) : FrameStore {
     private var h = 0
     private var c = 0
 
+    /** Номер следующего кадра: после наибольшего существующего (дыры в нумерации не заполняются). */
+    private var nextIndex = 0
+
+    /** Запись кадров — по одной (параллельные [add] не теряют и не путают кадры); чтение при этом не блокируется. */
+    private val writeLock = Any()
+
     init {
         if (!dir.exists() && !dir.mkdirs()) throw IOException(tr("Cannot create folder $dir", "Не удалось создать папку $dir", "Не вдалося створити теку $dir"))
-        val existing = dir.listFiles { f -> NAME.matches(f.name) }.orEmpty().sortedBy { it.name }
+        val existing = dir.listFiles { f -> NAME.matches(f.name) }.orEmpty().sortedBy { indexOf(it) }
         for (f in existing) {
             val hdr = readHeader(f)
             if (files.isEmpty()) {
@@ -66,7 +72,10 @@ class FileFrameStore(private val dir: File) : FrameStore {
             }
             files.add(f)
             ranges.add(hdr.ranges)
+            nextIndex = max(nextIndex, indexOf(f) + 1)
         }
+        // недописанные кадры прошлого запуска
+        dir.listFiles { f -> f.name.endsWith(".sgf.tmp") }?.forEach { it.delete() }
     }
 
     override val count: Int @Synchronized get() = files.size
@@ -74,74 +83,90 @@ class FileFrameStore(private val dir: File) : FrameStore {
     override val height: Int @Synchronized get() = h
     override val channels: Int @Synchronized get() = c
 
-    /** Записать кадр (атомарно: во временный файл, затем переименование). */
+    /**
+     * Записать кадр (атомарно: во временный файл, затем переименование). Потокобезопасно: параллельные вызовы
+     * выполняются по очереди. При ошибке записи временный файл удаляется, хранилище не меняется.
+     */
     fun add(img: FloatImage) {
         require(img.channels in 1..MAX_CHANNELS) { "поддерживается 1…$MAX_CHANNELS каналов" }
-        synchronized(this) {
-            if (files.isNotEmpty() && (img.width != w || img.height != h || img.channels != c)) differentSizes()
-        }
-        val n = img.plane
-        val range = FloatArray(img.channels * 2)
-        for (ch in 0 until img.channels) {
-            var lo = Float.POSITIVE_INFINITY
-            var hi = Float.NEGATIVE_INFINITY
-            for (i in ch * n until (ch + 1) * n) {
-                val v = img.data[i]
-                if (v.isFinite()) {
-                    if (v < lo) lo = v
-                    if (v > hi) hi = v
-                }
+        synchronized(writeLock) {
+            synchronized(this) {
+                if (files.isNotEmpty() && (img.width != w || img.height != h || img.channels != c)) differentSizes()
             }
-            if (lo > hi) {
-                lo = 0f; hi = 0f
-            }
-            range[2 * ch] = lo
-            range[2 * ch + 1] = hi
-        }
-        val index: Int
-        synchronized(this) { index = files.size }
-        val target = File(dir, "frame_%05d.sgf".format(index))
-        val tmp = File(dir, target.name + ".tmp")
-        BufferedOutputStream(FileOutputStream(tmp), 1 shl 16).use { out ->
-            val head = ByteBuffer.allocate(HEADER).order(ByteOrder.LITTLE_ENDIAN)
-            head.put(MAGIC).putInt(1).putInt(img.width).putInt(img.height).putInt(img.channels)
-            for (v in range) head.putFloat(v)
-            out.write(head.array())
-            val row = ByteBuffer.allocate(img.width * 2).order(ByteOrder.LITTLE_ENDIAN)
+            val n = img.plane
+            val range = FloatArray(img.channels * 2)
             for (ch in 0 until img.channels) {
-                val lo = range[2 * ch]
-                val span = range[2 * ch + 1] - lo
-                val k = if (span > 0) 65535f / span else 0f
-                for (y in 0 until img.height) {
-                    row.clear()
-                    val base = ch * n + y * img.width
-                    for (x in 0 until img.width) {
-                        val v = img.data[base + x]
-                        val u = if (v.isFinite()) ((v - lo) * k).roundToInt().coerceIn(0, 65535) else 0
-                        row.putShort(u.toShort())
+                var lo = Float.POSITIVE_INFINITY
+                var hi = Float.NEGATIVE_INFINITY
+                for (i in ch * n until (ch + 1) * n) {
+                    val v = img.data[i]
+                    if (v.isFinite()) {
+                        if (v < lo) lo = v
+                        if (v > hi) hi = v
                     }
-                    out.write(row.array())
                 }
+                if (lo > hi) {
+                    lo = 0f; hi = 0f
+                }
+                range[2 * ch] = lo
+                range[2 * ch + 1] = hi
             }
-        }
-        Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-        synchronized(this) {
-            if (files.isEmpty()) {
-                w = img.width; h = img.height; c = img.channels
+            var index = nextIndex
+            // не перезаписывать чужой файл кадра (другой экземпляр хранилища в той же папке)
+            while (File(dir, nameOf(index)).isFile) index++
+            val target = File(dir, nameOf(index))
+            val tmp = File(dir, target.name + ".tmp")
+            try {
+                BufferedOutputStream(FileOutputStream(tmp), 1 shl 16).use { out ->
+                    val head = ByteBuffer.allocate(HEADER).order(ByteOrder.LITTLE_ENDIAN)
+                    head.put(MAGIC).putInt(1).putInt(img.width).putInt(img.height).putInt(img.channels)
+                    for (v in range) head.putFloat(v)
+                    out.write(head.array())
+                    val row = ByteBuffer.allocate(img.width * 2).order(ByteOrder.LITTLE_ENDIAN)
+                    for (ch in 0 until img.channels) {
+                        val lo = range[2 * ch]
+                        val span = range[2 * ch + 1] - lo
+                        val k = if (span > 0) 65535f / span else 0f
+                        for (y in 0 until img.height) {
+                            row.clear()
+                            val base = ch * n + y * img.width
+                            for (x in 0 until img.width) {
+                                val v = img.data[base + x]
+                                val u = if (v.isFinite()) ((v - lo) * k).roundToInt().coerceIn(0, 65535) else 0
+                                row.putShort(u.toShort())
+                            }
+                            out.write(row.array())
+                        }
+                    }
+                }
+                Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)
+            } catch (e: Throwable) {
+                tmp.delete()
+                throw e
             }
-            files.add(target)
-            ranges.add(range)
+            synchronized(this) {
+                if (files.isEmpty()) {
+                    w = img.width; h = img.height; c = img.channels
+                }
+                files.add(target)
+                ranges.add(range)
+            }
+            nextIndex = index + 1
         }
     }
 
     /** Удалить все кадры. */
-    @Synchronized
     fun clear() {
-        for (f in files) f.delete()
-        dir.listFiles { f -> f.name.endsWith(".sgf.tmp") }?.forEach { it.delete() }
-        files.clear()
-        ranges.clear()
-        w = 0; h = 0; c = 0
+        synchronized(writeLock) {
+            synchronized(this) {
+                for (f in files) f.delete()
+                dir.listFiles { f -> f.name.endsWith(".sgf.tmp") }?.forEach { it.delete() }
+                files.clear()
+                ranges.clear()
+                w = 0; h = 0; c = 0
+            }
+            nextIndex = 0
+        }
     }
 
     override fun readRegion(index: Int, x0: Int, y0: Int, w: Int, h: Int): FloatImage {
@@ -187,7 +212,11 @@ class FileFrameStore(private val dir: File) : FrameStore {
         const val MAX_CHANNELS = 4
         private const val HEADER = 64
         private val MAGIC = "SGF1".toByteArray(Charsets.US_ASCII)
-        private val NAME = Regex("frame_\\d{5}\\.sgf")
+        private val NAME = Regex("frame_\\d{5,}\\.sgf")
+
+        private fun nameOf(index: Int) = "frame_%05d.sgf".format(java.util.Locale.ROOT, index)
+
+        private fun indexOf(f: File): Int = f.name.removePrefix("frame_").removeSuffix(".sgf").toIntOrNull() ?: -1
 
         private fun readFully(ch: java.nio.channels.FileChannel, buf: ByteBuffer, pos: Long) {
             buf.clear()
