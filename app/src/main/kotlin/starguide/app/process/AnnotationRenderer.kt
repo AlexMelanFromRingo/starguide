@@ -7,6 +7,8 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withRotation
 import starguide.core.solve.AnnoLabel
 import starguide.core.solve.AnnoLine
 import starguide.core.solve.Annotation
@@ -64,7 +66,7 @@ object AnnotationRenderer {
     fun render(bitmap: Bitmap, annotation: Annotation, red: Boolean): Bitmap {
         val w = bitmap.width
         val h = bitmap.height
-        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val out = createBitmap(w, h)
         val canvas = Canvas(out)
         val photo = Paint(Paint.FILTER_BITMAP_FLAG)
         if (red) photo.colorFilter = ColorMatrixColorFilter(RED_MATRIX)
@@ -97,11 +99,10 @@ object AnnotationRenderer {
         line.color = if (red) RED_INK else ACCENT
         val rect = RectF()
         for (e in annotation.ellipses) {
-            canvas.save()
-            canvas.rotate(e.angleDeg, e.x, e.y)
-            rect.set(e.x - e.rx, e.y - e.ry, e.x + e.rx, e.y + e.ry)
-            canvas.drawOval(rect, line)
-            canvas.restore()
+            canvas.withRotation(e.angleDeg, e.x, e.y) {
+                rect.set(e.x - e.rx, e.y - e.ry, e.x + e.rx, e.y + e.ry)
+                drawOval(rect, line)
+            }
             val r = max(e.rx, e.ry)
             drawLabel(canvas, e.label, e.x + r * 0.72f + 3 * u, e.y - r * 0.72f - 3 * u, 13f * u, if (red) RED_INK else ACCENT, Typeface.DEFAULT_BOLD, text, halo, w, h)
         }

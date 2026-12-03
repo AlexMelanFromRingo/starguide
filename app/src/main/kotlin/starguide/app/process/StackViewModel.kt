@@ -1,5 +1,6 @@
 package starguide.app.process
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -72,6 +73,7 @@ data class StackUi(
  * уникальной работы и наблюдение за ней. Id работы, выбранные ссылки и метод хранятся в [handle] — экран переживает
  * поворот и гибель процесса; вернувшись на экран во время сложения, пользователь снова видит прогресс.
  */
+@SuppressLint("StaticFieldLeak") // context — контекст приложения, не Activity
 class StackViewModel(
     private val container: AppContainer,
     private val context: Context,

@@ -1,5 +1,6 @@
 package starguide.app.process
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -7,6 +8,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import android.util.Half
 import androidx.annotation.StringRes
+import androidx.core.graphics.createBitmap
 import androidx.exifinterface.media.ExifInterface
 import kotlinx.serialization.json.Json
 import starguide.app.R
@@ -135,6 +137,7 @@ object FrameDecoders {
     }
 
     /** Bitmap → RGB 0..1 полосами строк (без копии всех пикселей сразу); RGBA_F16 — без потери точности. */
+    @SuppressLint("HalfFloat") // отсчёты RGBA_F16 читаются как short и переводятся Half.toFloat — так и задумано
     fun bitmapToFloat(bmp: Bitmap): FloatImage {
         val w = bmp.width
         val h = bmp.height
@@ -189,7 +192,7 @@ object FrameDecoders {
     fun floatToBitmap(img: FloatImage): Bitmap {
         val w = img.width
         val h = img.height
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val n = img.plane
         val d = img.data
         val rgb = img.channels >= 3
