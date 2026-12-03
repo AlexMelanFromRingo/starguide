@@ -160,6 +160,16 @@ object Night {
     }
 
     /** Дата вечера, к которому относится момент [now]: до местного полудня — вчерашний вечер. */
+    /**
+     * Вечер «ближайшей ночи» для планирования: до восхода (конца ночного окна) — текущая ночь,
+     * после него — наступающий вечер. В отличие от [eveningDateOf], днём это уже сегодняшний вечер.
+     */
+    fun tonightDate(loc: GeoLocation, now: Instant, zone: ZoneId): LocalDate {
+        val d = eveningDateOf(now, zone)
+        val end = bounds(loc, d, zone).windowEnd
+        return if (!now.isBefore(end)) d.plusDays(1) else d
+    }
+
     fun eveningDateOf(now: Instant, zone: ZoneId): LocalDate {
         val local = now.atZone(zone)
         return if (local.hour < 12) local.toLocalDate().minusDays(1) else local.toLocalDate()

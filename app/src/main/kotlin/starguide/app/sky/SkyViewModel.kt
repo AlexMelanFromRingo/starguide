@@ -116,6 +116,9 @@ class SkyViewModel(
     private var lastSpoken = 0L
     private var lastSpokenState: GuidanceState? = null
     private var correction: Mat3 = Mat3.IDENTITY
+
+    /** Поправка текущего включения датчика (для телефонов без компаса). */
+    private var sessionCorrection: Mat3 = Mat3.IDENTITY
     private var lastCalibration: Pair<Vec3, Vec3>? = null
     private var sensorJob: Job? = null
     private var targetEnu: Vec3? = null
@@ -132,11 +135,12 @@ class SkyViewModel(
             container.settings.settings.distinctUntilChangedBy { Triple(it.place, it.compassCorrection, it.fovScale) }.collect { s ->
                 val place = s.place
                 sky = place?.let { SkyModel(it.location) }
-                correction = Mat3.fromList(s.compassCorrection) ?: Mat3.IDENTITY
+                // без компаса «север» датчика произволен и меняется при каждом включении — сохранённая поправка не годится
+                correction = if (orientation.hasCompass) Mat3.fromList(s.compassCorrection) ?: Mat3.IDENTITY else sessionCorrection
                 val decl = place?.let {
                     GeomagneticField(it.location.latDeg.toFloat(), it.location.lonDeg.toFloat(), it.location.heightM.toFloat(), System.currentTimeMillis()).declination.toDouble()
                 } ?: 0.0
-                _ui.update { it.copy(needPlace = place == null, declinationDeg = decl, fovScale = s.fovScale, calibrated = s.compassCorrection.size == 9) }
+                _ui.update { it.copy(needPlace = place == null, declinationDeg = decl, fovScale = s.fovScale, calibrated = if (orientation.hasCompass) s.compassCorrection.size == 9 && Mat3.fromList(s.compassCorrection) != null else sessionCorrection != Mat3.IDENTITY) }
                 refreshSnapshot()
             }
         }
@@ -167,6 +171,12 @@ class SkyViewModel(
     /** Подписка на датчик — пока экран виден (вызывать из LifecycleStartEffect). */
     fun startSensors() {
         if (sensorJob != null || !orientation.available) return
+        if (!orientation.hasCompass) post {
+            sessionCorrection = Mat3.IDENTITY
+            correction = Mat3.IDENTITY
+            lastCalibration = null
+            _ui.update { it.copy(calibrated = false, calibrationSteps = 0) }
+        }
         sensorJob = viewModelScope.launch(compute) {
             orientation.samples().collect { s ->
                 rotation = smoother.update(s.rotation)
@@ -269,7 +279,8 @@ class SkyViewModel(
             if (aa.altDeg < 8) continue
             out += CalibrationCandidate("STAR:$i", name, v, aa.altDeg, aa.azDeg, fwd?.let { Angles.separationDeg(it, v) } ?: 0.0)
         }
-        return out.sortedBy { it.offsetDeg }
+        // у зенита азимут по звезде не определяется — такие кандидаты в конце списка
+        return out.sortedWith(compareBy<CalibrationCandidate> { it.altDeg > starguide.core.guide.Calibration.YAW_FULL_ALT_DEG }.thenBy { it.offsetDeg })
     }
 
     /**
@@ -292,8 +303,9 @@ class SkyViewModel(
             // пара (наблюдение, предсказание уже с новой поправкой) — для следующего шага TRIAD
             lastCalibration = c.enu to (delta * predicted)
             correction = next
+            if (!orientation.hasCompass) sessionCorrection = next
             _ui.update { it.copy(calibrated = true, calibrationSteps = it.calibrationSteps + 1) }
-            viewModelScope.launch { container.settings.update { it.copy(compassCorrection = next.toList()) } }
+            if (orientation.hasCompass) viewModelScope.launch { container.settings.update { it.copy(compassCorrection = next.toList()) } }
             recompute()
         }
         return true
@@ -302,6 +314,7 @@ class SkyViewModel(
     fun resetCalibration() = post {
         lastCalibration = null
         correction = Mat3.IDENTITY
+        sessionCorrection = Mat3.IDENTITY
         viewModelScope.launch { container.settings.update { it.copy(compassCorrection = emptyList()) } }
         _ui.update { it.copy(calibrated = false, calibrationSteps = 0) }
         recompute()

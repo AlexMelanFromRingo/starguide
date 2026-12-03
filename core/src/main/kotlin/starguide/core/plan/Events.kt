@@ -300,8 +300,10 @@ object EventFinder {
         var e = searchLocalSolarEclipse(from.toAeTime(), observer)
         while (e.peak.time.toInstant() <= to) {
             val visible = maxOf(e.partialBegin.altitude, e.peak.altitude, e.partialEnd.altitude) > 0.0
-            if (visible) {
-                val p = Scoring.pct(e.obscuration)
+            // если в максимум Солнце под горизонтом — считаем, сколько диска закрыто, пока Солнце ещё (уже) видно
+            val coverage = if (e.peak.altitude > 0.0) e.obscuration else visibleObscuration(observer, e.partialBegin.time.toInstant(), e.partialEnd.time.toInstant())
+            if (visible && coverage > 0.005) {
+                val p = Scoring.pct(coverage)
                 val title = when (e.kind) {
                     EclipseKind.Total -> tr("Total solar eclipse", "Полное солнечное затмение", "Повне сонячне затемнення")
                     EclipseKind.Annular -> tr("Annular solar eclipse", "Кольцеобразное солнечное затмение", "Кільцеподібне сонячне затемнення")
@@ -315,12 +317,51 @@ object EventFinder {
                         "Видно только часть: в максимум Солнце под горизонтом.",
                         "Видно лише частину: у максимумі Сонце під горизонтом.")
                 }
-                out += SkyEvent(EventKind.SOLAR_ECLIPSE, e.peak.time.toInstant(), title, detail, if (e.obscuration >= 0.2) 3 else 2, Body.SUN.id)
+                val importance = when {
+                    e.peak.altitude <= 0.0 -> if (coverage >= 0.2) 2 else 1
+                    coverage >= 0.2 -> 3
+                    else -> 2
+                }
+                out += SkyEvent(EventKind.SOLAR_ECLIPSE, e.peak.time.toInstant(), title, detail, importance, Body.SUN.id)
             }
             e = nextLocalSolarEclipse(e.peak.time, observer)
         }
         return out
     }
+
+    /** Наибольшая доля диска Солнца, закрытая Луной, пока верхний край Солнца над горизонтом (шаг 2 мин). */
+    private fun visibleObscuration(observer: Observer, from: Instant, to: Instant): Double {
+        var best = 0.0
+        var t = from
+        while (!t.isAfter(to)) {
+            val time = t.toAeTime()
+            val sun = equator(io.github.cosinekitty.astronomy.Body.Sun, time, observer, EquatorEpoch.OfDate, Aberration.Corrected)
+            val moon = equator(io.github.cosinekitty.astronomy.Body.Moon, time, observer, EquatorEpoch.OfDate, Aberration.Corrected)
+            val rs = asin(SUN_RADIUS_KM / (sun.dist * KM_PER_AU))
+            val rm = asin(MOON_RADIUS_KM / (moon.dist * KM_PER_AU))
+            val hor = io.github.cosinekitty.astronomy.horizon(time, observer, sun.ra, sun.dec, io.github.cosinekitty.astronomy.Refraction.Normal)
+            if (hor.altitude + Math.toDegrees(rs) > 0.0) {
+                val d = Math.toRadians(Spherical.separationDeg(sun.ra * 15.0, sun.dec, moon.ra * 15.0, moon.dec))
+                best = maxOf(best, diskOverlapFraction(rs, rm, d))
+            }
+            t = t.plusSeconds(120)
+        }
+        return best
+    }
+
+    /** Доля площади круга радиуса [r1], перекрытая кругом радиуса [r2] при расстоянии центров [d] (малые углы). */
+    internal fun diskOverlapFraction(r1: Double, r2: Double, d: Double): Double {
+        if (d >= r1 + r2) return 0.0
+        if (d <= abs(r1 - r2)) return if (r2 >= r1) 1.0 else (r2 * r2) / (r1 * r1)
+        val a1 = r1 * r1 * acos(((d * d + r1 * r1 - r2 * r2) / (2 * d * r1)).coerceIn(-1.0, 1.0))
+        val a2 = r2 * r2 * acos(((d * d + r2 * r2 - r1 * r1) / (2 * d * r2)).coerceIn(-1.0, 1.0))
+        val k = 0.5 * kotlin.math.sqrt(((-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2)).coerceAtLeast(0.0))
+        return ((a1 + a2 - k) / (Math.PI * r1 * r1)).coerceIn(0.0, 1.0)
+    }
+
+    private const val SUN_RADIUS_KM = 695_700.0
+    private const val MOON_RADIUS_KM = 1_737.4
+    private const val KM_PER_AU = 149_597_870.7
 
     // ----- Млечный Путь и сезоны -----
 
