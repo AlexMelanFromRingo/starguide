@@ -64,13 +64,12 @@ object SolvePipeline {
         if (focal35 != null && focal35.isFinite() && focal35 > 0) {
             return SolveHints(fovLongSideDeg = FrameDecoders.fovForEquiv35(focal35), fovTolerance = 0.2, timeoutMs = 15_000)
         }
-        val fovs = (lenses.map { maxOf(it.hFovDeg, it.vFovDeg) } + EXTRA_FOVS)
-            .filter { it.isFinite() && it in 1.0..150.0 }
-            .sortedDescending()
-        // близкие поля (±5 %) пробовать дважды незачем
+        // поля объективов — в приоритете; близкие (±5 %) типовые поля пробовать дважды незачем
         val distinct = ArrayList<Double>()
-        for (f in fovs) if (distinct.none { kotlin.math.abs(it / f - 1) < 0.05 }) distinct.add(f)
-        return SolveHints(fovLongSideDeg = null, candidateFovsDeg = distinct, timeoutMs = 25_000)
+        for (f in lenses.map { maxOf(it.hFovDeg, it.vFovDeg) } + EXTRA_FOVS) {
+            if (f.isFinite() && f in 1.0..150.0 && distinct.none { kotlin.math.abs(it / f - 1) < 0.05 }) distinct.add(f)
+        }
+        return SolveHints(fovLongSideDeg = null, candidateFovsDeg = distinct.sortedDescending(), timeoutMs = 25_000)
     }
 
     /** Луна и планеты (RA/Dec на дату) для подписей; без места или времени — пусто. */
