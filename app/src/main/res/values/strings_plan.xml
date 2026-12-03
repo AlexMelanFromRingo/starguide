@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_weather_err_generic">Could not load the weather forecast</string>
+    <string name="plan_weather_err_offline">No internet connection</string>
+    <string name="plan_weather_err_timeout">The weather service did not respond in time</string>
+    <string name="plan_weather_err_server">The weather service returned an error</string>
+    <string name="plan_weather_err_format">Unexpected answer from the weather service</string>
+</resources>
