@@ -21,7 +21,9 @@ import starguide.app.data.JournalRepository
 import starguide.app.data.LocationRepository
 import starguide.app.data.OrientationSource
 import starguide.app.data.SensorOrientationSource
+import starguide.app.data.OpenMeteoWeatherRepository
 import starguide.app.data.SettingsRepository
+import starguide.app.data.WeatherRepository
 import starguide.core.catalog.Catalog
 import java.io.File
 
@@ -46,6 +48,9 @@ interface AppContainer {
     suspend fun onCaptureFinished(info: CaptureSessionInfo) {}
 
     val journal: JournalRepository
+
+    /** Прогноз погоды (Open-Meteo) с кэшем в файле. */
+    val weather: WeatherRepository
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -64,4 +69,5 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override fun newManualCamera(): ManualCamera = Camera2ManualCamera(app)
     override val sessionsDir: java.io.File get() = java.io.File(app.noBackupFilesDir, "sessions")
     override val journal: JournalRepository by lazy { FileJournalRepository(File(app.filesDir, "journal.json"), appScope) }
+    override val weather: WeatherRepository by lazy { OpenMeteoWeatherRepository(File(app.filesDir, "forecast.json"), clock) }
 }

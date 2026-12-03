@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_weather_err_generic">Не вдалося завантажити прогноз погоди</string>
+    <string name="plan_weather_err_offline">Немає з\'єднання з інтернетом</string>
+    <string name="plan_weather_err_timeout">Сервіс погоди не відповів вчасно</string>
+    <string name="plan_weather_err_server">Сервіс погоди повернув помилку</string>
+    <string name="plan_weather_err_format">Незрозуміла відповідь сервісу погоди</string>
+</resources>

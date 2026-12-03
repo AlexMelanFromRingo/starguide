@@ -27,6 +27,7 @@ import starguide.app.data.Place
 import starguide.app.data.PlaceSource
 import starguide.app.data.Settings
 import starguide.app.data.SettingsRepository
+import starguide.app.data.WeatherRepository
 import starguide.core.catalog.Catalog
 import starguide.core.sky.GeoLocation
 import java.io.File
@@ -53,6 +54,7 @@ class FakeAppContainer(
     override val exposureTester: ExposureTester = FailingExposureTester,
     override val catalog: Catalog = Catalog.default,
     override val orientation: OrientationSource = NoOrientationSource,
+    override val weather: WeatherRepository = FakeWeatherRepository(),
 ) : AppContainer {
     override val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     override fun newManualCamera(): ManualCamera = NoManualCamera()
