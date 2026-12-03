@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cap_title">Capture</string>
+    <string name="cap_lens">Lens</string>
+    <string name="cap_lens_no_manual">no manual mode for apps</string>
+    <string name="cap_target">Target: %1$s</string>
+    <string name="cap_exposure">Exposure: %1$s</string>
+    <string name="cap_exposure_limited">The camera allows at most %1$s — take more frames instead.</string>
+    <string name="cap_iso">ISO</string>
+    <string name="cap_frames">Frames: %1$d (total %2$s)</string>
+    <string name="cap_interval">Pause between frames: %1$s</string>
+    <string name="cap_delay">Start delay</string>
+    <string name="cap_format">Format</string>
+    <string name="cap_format_raw">RAW (DNG)</string>
+    <string name="cap_format_jpeg">JPEG</string>
+    <string name="cap_format_both">RAW + JPEG</string>
+    <string name="cap_darks">Dark frames (lens covered): %1$d</string>
+    <string name="cap_focus_inf">Focus at infinity</string>
+    <string name="cap_focus_manual">Manual focus: %1$s</string>
+    <string name="cap_recommend">Suggest settings</string>
+    <string name="cap_recommend_done">NPF %1$s for this target and lens; %2$s</string>
+    <string name="cap_start">Start series</string>
+    <string name="cap_cancel">Stop</string>
+    <string name="cap_phase_delay">Starting in %1$d s — don’t touch the phone</string>
+    <string name="cap_phase_exposing">Frame %1$d of %2$d · exposing</string>
+    <string name="cap_phase_saving">Frame %1$d of %2$d · saving</string>
+    <string name="cap_phase_waiting">Frame %1$d of %2$d · pause</string>
+    <string name="cap_dark_label">Dark frames</string>
+    <string name="cap_cover_title">Cover the lens</string>
+    <string name="cap_cover_text">Cover the lens completely (a cap or your palm and a dark cloth) without moving the settings, then continue. Dark frames remove sensor noise and hot pixels.</string>
+    <string name="cap_continue">Continue</string>
+    <string name="cap_skip_darks">Skip dark frames</string>
+    <string name="cap_done">Series saved: %1$d frames in Pictures/StarGuide</string>
+    <string name="cap_cancelled">Series stopped: %1$d frames saved</string>
+    <string name="cap_error">Camera error: %1$s</string>
+    <string name="cap_stack">Stack frames</string>
+    <string name="cap_solve">Recognise the sky</string>
+    <string name="cap_alt_title">Shooting in the stock camera</string>
+    <string name="cap_alt_text">If this phone limits manual exposure for apps, shoot a series in Expert RAW (astro mode) or Pro, then stack and recognise it here.</string>
+    <string name="cap_stack_gallery">Stack from gallery</string>
+    <string name="cap_solve_gallery">Recognise a photo</string>
+    <string name="cap_need_camera">Allow camera access to shoot.</string>
+    <string name="cap_opening">Opening the camera…</string>
+    <string name="cap_zoom_fallback">This lens is not available to apps directly — using the main camera with digital zoom.</string>
+    <string name="cap_space_low">Low storage: %1$s free. A long RAW series may not fit.</string>
+    <string name="cap_tripod">Phone on a tripod, screen dims during the series.</string>
+</resources>

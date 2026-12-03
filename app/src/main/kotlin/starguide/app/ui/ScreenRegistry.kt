@@ -22,7 +22,7 @@ object ScreenRegistry {
         b.composable<PlanRoute> { Pending("Plan") }
         b.composable<AtlasRoute> { Pending("Atlas") }
         b.composable<SkyRoute> { e -> starguide.app.sky.SkyScreen(nav, e.toRoute<SkyRoute>().targetId, onPlace) }
-        b.composable<CaptureRoute> { CaptureIntro(nav) }
+        b.composable<CaptureRoute> { e -> starguide.app.camera.CaptureScreen(nav, e.toRoute<CaptureRoute>().targetId) }
         b.composable<JournalRoute> { Pending("Journal") }
     }
 }

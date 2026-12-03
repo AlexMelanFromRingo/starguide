@@ -1,5 +1,7 @@
 package starguide.core.guide
 
+import starguide.core.optics.CameraLens
+
 import starguide.core.math.Vec3
 import kotlin.math.max
 import kotlin.math.min
@@ -65,4 +67,8 @@ object Projection {
         // ширина кадра на экране — короткая сторона матрицы, высота — длинная; масштаб FILL_CENTER — больший из двух
         return max(viewW / (2 * tanShort), viewH / (2 * tanLong)).toFloat()
     }
+
+    /** То же по характеристикам объектива. */
+    fun focalPxForView(lens: CameraLens, viewW: Float, viewH: Float, zoom: Double = 1.0, fovScale: Double = 1.0): Float =
+        focalPxForView(lens.hFovDeg, lens.vFovDeg, viewW, viewH, zoom, fovScale)
 }

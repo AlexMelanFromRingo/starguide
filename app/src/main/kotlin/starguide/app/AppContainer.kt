@@ -6,7 +6,10 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import starguide.app.camera.Camera2ManualCamera
+import starguide.app.camera.CaptureSessionInfo
 import starguide.app.camera.ExposureProbe
+import starguide.app.camera.ManualCamera
 import starguide.app.camera.ExposureTester
 import starguide.app.data.AndroidLocationRepository
 import starguide.app.data.CameraHardwareReader
@@ -29,6 +32,15 @@ interface AppContainer {
     val cameraHardware: CameraHardwareSource
     val exposureTester: ExposureTester
     val orientation: OrientationSource
+
+    /** Новый экземпляр движка ручной съёмки (на экран съёмки). */
+    fun newManualCamera(): ManualCamera
+
+    /** Папка сессий съёмки (копии RAW для сложения), вне резервной копии. */
+    val sessionsDir: java.io.File
+
+    /** Вызывается по окончании серии (запись в журнал). */
+    suspend fun onCaptureFinished(info: CaptureSessionInfo) {}
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -44,4 +56,6 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val cameraHardware: CameraHardwareSource = CameraHardwareReader(app)
     override val exposureTester: ExposureTester = ExposureProbe(app)
     override val orientation: OrientationSource = SensorOrientationSource(app)
+    override fun newManualCamera(): ManualCamera = Camera2ManualCamera(app)
+    override val sessionsDir: java.io.File get() = java.io.File(app.noBackupFilesDir, "sessions")
 }
