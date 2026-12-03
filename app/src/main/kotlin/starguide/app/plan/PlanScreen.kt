@@ -31,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -223,12 +224,20 @@ private fun TonightPanel(ui: PlanUi, fmt: Fmt, onOpen: (LocalDate) -> Unit) {
     val c = LocalNightColors.current
     val n = ui.tonight
     val date = n?.night?.eveningDate ?: ui.tonightDate
-    Panel(Modifier.then(if (date != null) Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.plan_open_night)) { onOpen(date) } else Modifier)) {
-        Text(
-            if (date != null) nightTitle(date) else stringResource(R.string.plan_tonight),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() }.testTag("nightTitle"),
-        )
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (date != null) nightTitle(date) else stringResource(R.string.plan_tonight),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f).semantics { heading() }.testTag("nightTitle"),
+            )
+            if (date != null) {
+                TextButton(onClick = { onOpen(date) }, modifier = Modifier.heightIn(min = 48.dp).testTag("openTonight")) {
+                    Text(stringResource(R.string.plan_details), color = c.accent)
+                    Icon(AppIcons.Chevron, null, Modifier.size(18.dp), tint = c.accent)
+                }
+            }
+        }
         if (n == null) {
             Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(20.dp), color = c.accent, strokeWidth = 2.dp)

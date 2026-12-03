@@ -128,4 +128,5 @@
     <string name="plan_notify_tomorrow">Clear night tomorrow · score %1$d</string>
     <string name="plan_notify_text">Clear and dark %1$s–%2$s · clouds %3$s</string>
     <string name="plan_notify_targets">shoot %1$s</string>
+    <string name="plan_details">Details</string>
 </resources>
