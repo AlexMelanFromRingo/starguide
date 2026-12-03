@@ -151,6 +151,22 @@ class NightTest {
         assertEquals(nb.windowEnd, nb.darkEnd)
         val sky = SkyModel(GeoLocation(-89.0, 0.0))
         assertTrue(sky.body(starguide.core.sky.Body.SUN, nb.windowStart, refraction = false).altDeg < -18.0)
+        // Солнце не восходит: тёмные — все сутки, а не 12 часов «18:00–06:00»
+        val hours = Duration.between(nb.darkStart, nb.darkEnd).toMinutes() / 60.0
+        assertTrue(abs(hours - 24.0) < 0.5, "тёмных часов $hours")
+        assertEquals(nb.windowStart to nb.windowEnd, nb.astroDark)
+        // соседние ночи стыкуются без пропусков и наложений
+        val next = Night.bounds(GeoLocation(-89.0, 0.0), LocalDate.of(2027, 6, 22), ZoneOffset.UTC)
+        assertTrue(Duration.between(nb.windowEnd, next.windowStart).abs() < Duration.ofMinutes(1))
+    }
+
+    @Test
+    fun placeInItsOwnZoneKeepsTheEveningDate() {
+        // пояс далеко от солнечного времени (Тонга: UTC+13 при долготе −175°) — ночь по-прежнему у вечера этой даты
+        val tonga = ZoneId.of("Pacific/Tongatapu")
+        val nb = Night.bounds(GeoLocation(-21.14, -175.2), LocalDate.of(2026, 12, 14), tonga)
+        assertEquals(LocalDate.of(2026, 12, 14), nb.sunset!!.atZone(tonga).toLocalDate())
+        assertEquals(LocalDate.of(2026, 12, 15), nb.sunrise!!.atZone(tonga).toLocalDate())
     }
 
     @Test

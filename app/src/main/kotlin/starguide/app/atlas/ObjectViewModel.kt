@@ -283,9 +283,8 @@ object BestNights {
     }
 
     internal fun night(sky: SkyModel, target: Target, night: NightBounds, minAltDeg: Double): BestNight? {
-        val dusk = night.astroDusk ?: return null
-        val dawn = night.astroDawn ?: return null
-        if (dawn <= dusk) return null
+        // настоящая астрономическая темнота, в т. ч. круглосуточная в полярную ночь (сумерек там нет)
+        val (dusk, dawn) = night.astroDark ?: return null
         val vis = runCatching { VisibilityCalc.compute(sky, target, night, minAltDeg, 10) }.getOrNull() ?: return null
         val illum = sky.moonIllumination(dusk.plus(Duration.between(dusk, dawn).dividedBy(2)))
         val moonFree: (Instant) -> Boolean = if (illum < DARK_MOON_ILLUMINATION) { _ -> true } else { t -> sky.body(Body.MOON, t).altDeg < 0.0 }
