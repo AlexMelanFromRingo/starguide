@@ -171,7 +171,7 @@ fun AtlasScreen(nav: Nav, onPlace: () -> Unit) {
                     )
                 }
             }
-            items(ui.rows, key = { it.item.id }) { row ->
+            items(ui.rows, key = { "row:" + it.item.id }) { row ->
                 AtlasRowView(row, fmt, hasPlace, directions) { nav.to(ObjectRoute(row.item.id)) }
             }
         } else {

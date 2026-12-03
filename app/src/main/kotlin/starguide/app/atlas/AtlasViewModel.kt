@@ -104,6 +104,8 @@ class AtlasViewModel(
 
     private class ItemsState(val items: List<AtlasItem>, val searching: Boolean)
 
+    private class Pos(val altDeg: Double?, val azDeg: Double?, val mag: Double?)
+
     private class NightCtx(val key: String, val sky: SkyModel, val night: NightBounds)
 
     private val place: Flow<Place?> = settings.map { it.place }.distinctUntilChanged()
@@ -132,20 +134,20 @@ class AtlasViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** Положение объектов списка сейчас и блеск планет. */
-    private val positions: StateFlow<Map<String, Triple<Double, Double, Double?>>> = combine(items, place, now) { i, p, t -> Triple(i, p, t) }
+    /** Положение объектов списка сейчас (если место задано) и блеск планет (всегда). */
+    private val positions: StateFlow<Map<String, Pos>> = combine(items, place, now) { i, p, t -> Triple(i, p, t) }
         .mapLatest { (state, p, t) ->
-            if (state == null || p == null) {
+            if (state == null) {
                 emptyMap()
             } else {
                 withContext(compute) {
-                    val sky = SkyModel(p.location)
-                    val frame = sky.frame(t)
-                    state.items.associate { item ->
-                        val (alt, az) = AtlasSky.altAz(sky, item, t, frame)
+                    val sky = p?.let { SkyModel(it.location) }
+                    val frame = sky?.frame(t)
+                    state.items.mapNotNull { item ->
+                        val aa = if (sky != null && frame != null) AtlasSky.altAz(sky, item, t, frame) else null
                         val mag = item.body?.let { AtlasSky.bodyLight(it, t)?.first }
-                        item.id to Triple(alt, az, mag)
-                    }
+                        if (aa == null && mag == null) null else item.id to Pos(aa?.first, aa?.second, mag)
+                    }.toMap()
                 }
             }
         }
@@ -235,7 +237,7 @@ class AtlasViewModel(
         f: AtlasFilters,
         cat: AtlasCategory,
         vis: Map<String, Visibility>,
-        pos: Map<String, Triple<Double, Double, Double?>>,
+        pos: Map<String, Pos>,
         shot: Set<String>,
         lens: CameraLens?,
         place: Place?,
@@ -251,7 +253,7 @@ class AtlasViewModel(
             if (f.visibleTonight && hasPlace && v?.windowStart == null) continue
             if (f.fitsFrame && lens != null && !AtlasSky.fits(catalog, lens, item)) continue
             val p = pos[item.id]
-            rows += AtlasRow(item, p?.first, p?.second, p?.third ?: item.catalogMag, v, item.id in shot)
+            rows += AtlasRow(item, p?.altDeg, p?.azDeg, p?.mag ?: item.catalogMag, v, item.id in shot)
         }
         return AtlasUi(
             loaded = true, category = cat, searching = state.searching, filters = f, rows = rows, total = state.items.size,
