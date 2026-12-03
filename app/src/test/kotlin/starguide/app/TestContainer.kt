@@ -72,6 +72,7 @@ open class TestContainer(
         override fun close() {}
     }
     override val sessionsDir: File = File(tmp, "sessions")
+    override val sessions = starguide.app.data.SessionStore(sessionsDir)
     override val journal = InMemoryJournal()
     val savedMedia = java.util.concurrent.CopyOnWriteArrayList<String>()
     override val media: starguide.app.data.MediaSink = object : starguide.app.data.MediaSink {

@@ -139,7 +139,12 @@ fun CaptureScreen(nav: Nav, targetId: String?) {
                 }
                 if ((cam as? CamState.Ready)?.zoomFallback == true) Muted(stringResource(R.string.cap_zoom_fallback), Modifier.padding(top = 6.dp))
                 Settings(vm, ui)
-                ui.freeBytes.takeIf { it < 2_000_000_000L }?.let { Text(stringResource(R.string.cap_space_low, Formatter.formatShortFileSize(context, it)), color = c.mid, modifier = Modifier.padding(top = 8.dp)) }
+                val lowSpace = ui.freeBytes < 2_000_000_000L
+                if (lowSpace) Text(stringResource(R.string.cap_space_low, Formatter.formatShortFileSize(context, ui.freeBytes)), color = c.mid, modifier = Modifier.padding(top = 8.dp))
+                // копии RAW прошлых серий: при нехватке места или больше 500 МБ — предложить удалить
+                if (ui.rawCopiesBytes > starguide.app.data.SessionStore.WARN_BYTES || (lowSpace && ui.rawCopiesBytes > 0)) {
+                    starguide.app.ui.components.RawCopiesRow(ui.rawCopiesBytes, vm::deleteRawCopies, Modifier.padding(top = 6.dp))
+                }
                 Muted(stringResource(R.string.cap_tripod), Modifier.padding(top = 8.dp))
                 val isLive = ui.settings?.mode == CaptureMode.LIVE
                 PrimaryButton(

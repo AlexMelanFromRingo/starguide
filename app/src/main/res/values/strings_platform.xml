@@ -5,4 +5,11 @@
     <string name="plat_keep_shooting">Keep shooting</string>
     <string name="plat_live_stop_title">Save the stack?</string>
     <string name="plat_live_stop_text">Live stacking will stop. Save the result to the gallery or discard it.</string>
+    <string name="plat_storage">Storage</string>
+    <string name="plat_raw_copies">Temporary RAW copies: %1$s</string>
+    <string name="plat_raw_none">No temporary RAW copies</string>
+    <string name="plat_raw_copies_hint">Kept inside the app only for stacking. The photos themselves stay in the gallery.</string>
+    <string name="plat_raw_auto">Copies older than 14 days are deleted automatically once the series is in the gallery or has been stacked.</string>
+    <string name="plat_raw_delete_title">Delete temporary RAW copies?</string>
+    <string name="plat_raw_delete_text">Series you have shot can then be stacked only from the gallery (JPEG or DNG). Photos in the gallery are not affected.</string>
 </resources>

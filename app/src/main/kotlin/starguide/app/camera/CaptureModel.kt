@@ -59,6 +59,8 @@ data class CaptureSessionInfo(
     val completed: Boolean = false,
     val cancelled: Boolean = false,
     val error: String? = null,
+    /** Сложение этой серии закончено, копии RAW удалены (см. [starguide.app.data.SessionStore.onStacked]). */
+    val stacked: Boolean = false,
 )
 
 /** Состояние камеры для экрана. */

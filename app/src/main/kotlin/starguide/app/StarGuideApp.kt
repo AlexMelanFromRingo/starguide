@@ -1,6 +1,7 @@
 package starguide.app
 
 import android.app.Application
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -22,6 +23,8 @@ class StarGuideApp : Application() {
         syncCoreLanguage(this)
         // Каталог (5000 звёзд) грузим заранее в фоне, чтобы первый экран не ждал.
         container.appScope.launch { Catalog.default }
+        // Временные копии RAW старше 14 дней, уже сохранённые в галерее или сложенные, — удалить.
+        container.appScope.launch(Dispatchers.IO) { runCatching { container.sessions.autoClean(System.currentTimeMillis()) } }
         // Уведомления о ясных ночах: периодическая проверка включается и выключается вместе с настройкой.
         val c = container
         c.appScope.launch {
