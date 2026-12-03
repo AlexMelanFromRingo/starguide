@@ -20,6 +20,8 @@ import org.junit.Before
 import org.junit.Test
 import starguide.app.atlas.AtlasCategory
 import starguide.app.atlas.AtlasViewModel
+import starguide.app.atlas.BestNights
+import starguide.app.atlas.ObjectViewModel
 import starguide.app.data.Clock
 import starguide.app.data.Place
 import starguide.app.data.PlaceSource
@@ -31,6 +33,7 @@ import starguide.core.journal.JournalEntry
 import starguide.core.optics.CameraLens
 import starguide.core.sky.Body
 import starguide.core.sky.GeoLocation
+import starguide.core.sky.SkyModel
 import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -181,6 +184,94 @@ class AtlasViewModelTest {
         val ids = vm.ids()
         assertTrue("M42" in ids)
         assertFalse("M7" in ids)
+    }
+
+    private fun TestScope.objectVm(id: String, place: Place? = kyiv, journal: List<JournalEntry> = emptyList()) = ObjectViewModel(
+        id = id,
+        catalog = catalog,
+        settings = MutableStateFlow(Settings(loaded = true, place = place)),
+        journal = MutableStateFlow(journal),
+        clock = Clock { now },
+        lenses = { CameraLens.FALLBACK },
+        compute = StandardTestDispatcher(testScheduler),
+    )
+
+    @Test
+    fun `object card for M42 has tonight's curve with Moon and Sun, lens advice and journal entries`() = runTest(dispatcher) {
+        val vm = objectVm("NGC1976", journal = listOf(entry("a", "M42"), entry("b", "M31")))
+        advanceUntilIdle()
+        val ui = vm.ui.value
+        assertEquals("M42", ui.item?.id)
+        val t = ui.tonight!!
+        assertNotNull(t.vis.windowStart)
+        assertNotNull(t.vis.transit)
+        assertEquals(t.vis.curve.size, t.moonCurve.size)
+        assertEquals(t.vis.curve.size, t.sunCurve.size)
+        assertTrue("ночью Солнце ниже −18°", t.sunCurve.any { it.second < -18 })
+        assertEquals(listOf("a"), ui.entries.map { it.id })
+        val lens = ui.lens!!
+        assertNotNull(lens.plan)
+        assertTrue(lens.framing!!.fits)
+        assertNotNull(ui.position?.altDeg)
+    }
+
+    @Test
+    fun `best nights are moonless, dark, high and at least an hour long`() = runTest(dispatcher) {
+        val vm = objectVm("M42")
+        advanceUntilIdle()
+        val result = vm.ui.value.bestNights!!
+        // M42 (δ −5,4°) в Киеве поднимается лишь до ~34°: порог снижен до кульминации − 5°
+        assertEquals(34.1, result.culminationDeg, 0.2)
+        assertTrue(result.lowered)
+        assertEquals(result.culminationDeg - 5.0, result.minAltDeg, 1e-9)
+        val nights = result.nights
+        assertTrue("за 30 дней с 14 декабря есть безлунные ночи", nights.isNotEmpty())
+        assertTrue(nights.size <= 5)
+        assertEquals(nights.sortedBy { it.evening }, nights)
+        val sky = SkyModel(kyiv.location)
+        for (n in nights) {
+            assertTrue(n.duration >= BestNights.MIN_DURATION)
+            assertTrue(n.maxAltDeg >= result.minAltDeg)
+            val mid = n.start.plus(n.duration.dividedBy(2))
+            assertTrue("Солнце ниже −18°", sky.sunAltDeg(mid) < -17.5)
+            assertTrue("Луна не мешает", sky.body(Body.MOON, mid).altDeg < 0.5 || sky.moonIllumination(mid) < BestNights.DARK_MOON_ILLUMINATION)
+        }
+    }
+
+    @Test
+    fun `best nights keep the 40 degree threshold for high objects`() = runTest(dispatcher) {
+        val vm = objectVm("M31")
+        advanceUntilIdle()
+        val result = vm.ui.value.bestNights!!
+        assertEquals(BestNights.MIN_ALT_DEG, result.minAltDeg, 1e-9)
+        assertFalse(result.lowered)
+        assertTrue(result.nights.all { it.maxAltDeg >= 40.0 && it.duration >= BestNights.MIN_DURATION })
+    }
+
+    @Test
+    fun `constellation card lists its objects and stars, unknown id is reported`() = runTest(dispatcher) {
+        val vm = objectVm("CON:Ori", place = null)
+        advanceUntilIdle()
+        val ui = vm.ui.value
+        assertTrue("M42" in ui.conDsos.map { it.id })
+        assertTrue(ui.conStars.isNotEmpty())
+        assertTrue(ui.conStars.zipWithNext().all { (a, b) -> a.star!!.mag <= b.star!!.mag })
+        assertTrue("Орион ~ 20–30°", ui.extentDeg!! in 15.0..40.0)
+        assertNull("без места видимость не считается", ui.tonight)
+
+        val unknown = objectVm("XYZ123")
+        advanceUntilIdle()
+        assertNull(unknown.ui.value.item)
+    }
+
+    @Test
+    fun `planet card has magnitude and illumination`() = runTest(dispatcher) {
+        val vm = objectVm("BODY:JUPITER")
+        advanceUntilIdle()
+        val pos = vm.ui.value.position!!
+        assertTrue("Юпитер ярче −1,5m", pos.mag!! < -1.5)
+        assertTrue(pos.illumination!! > 0.9)
+        assertNotNull(vm.ui.value.lens?.plan)
     }
 
     @Test

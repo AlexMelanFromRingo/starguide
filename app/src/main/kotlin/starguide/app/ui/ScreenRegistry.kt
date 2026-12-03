@@ -13,6 +13,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import starguide.app.atlas.AtlasScreen
+import starguide.app.atlas.ObjectScreen
 import starguide.app.journal.EntryScreen
 import starguide.app.journal.JournalScreen
 import starguide.app.journal.NewEntryScreen
@@ -25,6 +26,7 @@ object ScreenRegistry {
     fun register(b: NavGraphBuilder, nav: Nav, onPlace: () -> Unit) {
         b.composable<PlanRoute> { Pending("Plan") }
         b.composable<AtlasRoute> { AtlasScreen(nav, onPlace) }
+        b.composable<ObjectRoute> { ObjectScreen(nav, it.toRoute<ObjectRoute>().id, onPlace) }
         b.composable<SkyRoute> { e -> starguide.app.sky.SkyScreen(nav, e.toRoute<SkyRoute>().targetId, onPlace) }
         b.composable<CaptureRoute> { e -> starguide.app.camera.CaptureScreen(nav, e.toRoute<CaptureRoute>().targetId) }
         b.composable<JournalRoute> { JournalScreen(nav) }
