@@ -109,16 +109,25 @@ class AnnotatorTest {
     }
 
     @Test
-    fun segmentsBehindTangentPlaneAreSkipped() {
-        // крошечный каталог: линия от звезды в кадре к звезде за спиной наблюдателя и линия внутри кадра
+    fun segmentsAreClippedAtTangentPlane() {
+        // крошечный каталог (центр кадра — звезда 1):
+        // 1–2: вторая звезда почти напротив (180°) — дуга не определена, не рисуется;
+        // 1–3: обе в кадре; 1–4: звезда 4 за касательной плоскостью (100° от центра) — видимая часть до края кадра;
+        // 5–6: обе за плоскостью — не рисуется
         fun star(hip: Int, ra: Double, dec: Double) = Star(hip, ra, dec, 1.0, null, "Tst", null, null, null)
-        val stars = listOf(star(1, 10.0, 0.0), star(2, 190.0, 0.0), star(3, 12.0, 2.0))
-        val con = Constellation("Tst", "Test", "Тест", 11.0, 1.0, listOf(intArrayOf(1, 2), intArrayOf(1, 3)))
+        val stars = listOf(star(1, 10.0, 0.0), star(2, 190.0, 0.0), star(3, 12.0, 2.0), star(4, 110.0, 0.0), star(5, 200.0, 10.0), star(6, 220.0, -10.0))
+        val con = Constellation("Tst", "Test", "Тест", 11.0, 1.0, listOf(intArrayOf(1, 2), intArrayOf(1, 3), intArrayOf(1, 4), intArrayOf(5, 6)))
         val cat = Catalog(stars, listOf(con), emptyList())
         val wcs = SyntheticSky.truthWcs(10.0, 0.0, 0.0, 120.0, 1000, 800, distortionK1 = -0.05)
         val a = Annotator.annotate(wcs, cat)
-        assertEquals(1, a.lines.size, a.lines.toString())
         assertInsideFrame(a, wcs)
+        val center = wcs.skyToPixel(10.0, 0.0)!!
+        // 1–3 — один короткий отрезок у центра; 1–4 — от центра до края кадра (радиальная линия прямая и при дисторсии)
+        val fromCenter = a.lines.filter { hypot(it.x1 - center.first, it.y1 - center.second) < 0.01 }
+        assertEquals(2, fromCenter.size, a.lines.toString())
+        val toEdge = fromCenter.maxBy { hypot((it.x2 - it.x1).toDouble(), (it.y2 - it.y1).toDouble()) }
+        assertTrue(abs(toEdge.x2 + 0.5) < 1e-3 || abs(toEdge.x2 - 999.5) < 1e-3, "линия 1–4 не доходит до края: $toEdge")
+        assertEquals(2, a.lines.size, a.lines.toString())
         assertEquals(listOf("CON:Tst"), a.objectIds)
     }
 

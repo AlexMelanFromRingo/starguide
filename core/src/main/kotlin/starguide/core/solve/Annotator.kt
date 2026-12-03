@@ -36,8 +36,8 @@ data class AnnoEllipse(val x: Float, val y: Float, val rx: Float, val ry: Float,
 data class Annotation(val lines: List<AnnoLine>, val labels: List<AnnoLabel>, val ellipses: List<AnnoEllipse>, val objectIds: List<String>)
 
 /**
- * Подписи для решённого снимка: линии созвездий (обрезанные по кадру, с учётом дисторсии — длинные отрезки
- * разбиваются на короткие хорды), названия ярких звёзд, эллипсы DSO по каталожному размеру (позиционный угол
+ * Подписи для решённого снимка: линии созвездий (обрезанные по кадру и по касательной плоскости проекции, с учётом
+ * дисторсии — длинные отрезки разбиваются на короткие хорды), названия ярких звёзд, эллипсы DSO по каталожному размеру (позиционный угол
  * неизвестен — большая ось на север), планеты, при [grid] — сетка RA/Dec. Тексты — на текущем языке.
  *
  * [planets] — (RA, Dec) в градусах; WCS и каталог в J2000, но координаты «на дату» из `SkyModel.body` тоже годятся:
@@ -134,6 +134,9 @@ object Annotator {
     }
 
     private const val DEFAULT_SIZE_ARCMIN = 5.0
+
+    /** Косинус угла от центра проекции, до которого рисуются дуги (≈ 88.9°). */
+    private const val PLANE_EPS = 0.02
     private const val MIN_RADIUS_PX = 3.0
 
     private fun tangent(c: Vec3): Pair<Vec3, Vec3> {
@@ -217,8 +220,30 @@ object Annotator {
 
         fun inside(x: Double, y: Double) = x >= x0 && x <= x1 && y >= y0 && y <= y1
 
-        fun segment(a: Vec3, b: Vec3, kind: AnnoLine.Kind, out: MutableList<AnnoLine>) {
-            // концы за касательной плоскостью — отрезок пропускается
+        private val center = Spherical.eqj(wcs.crvalRaDeg, wcs.crvalDecDeg)
+
+        fun segment(a0: Vec3, b0: Vec3, kind: AnnoLine.Kind, out: MutableList<AnnoLine>) {
+            // дуга обрезается касательной плоскостью: конец за ней заменяется точкой дуги чуть перед плоскостью
+            // (≈ 89° от центра проекции); если за плоскостью оба конца или они почти противоположны — дуги не видно
+            var a = a0
+            var b = b0
+            val da = a.dot(center)
+            val db = b.dot(center)
+            if (da <= PLANE_EPS && db <= PLANE_EPS) return
+            if (da <= PLANE_EPS || db <= PLANE_EPS) {
+                if (a.dot(b) < -0.999) return
+                val front = if (da > PLANE_EPS) a else b
+                val back = if (da > PLANE_EPS) b else a
+                // точки малой дуги — нормированные (1 − t)·front + t·back; ищем t, где dot(центр) = PLANE_EPS
+                var lo = 0.0
+                var hi = 1.0
+                repeat(40) {
+                    val mid = (lo + hi) / 2
+                    if ((front * (1 - mid) + back * mid).normalized().dot(center) > PLANE_EPS) lo = mid else hi = mid
+                }
+                val cut = (front * (1 - lo) + back * lo).normalized()
+                if (da > PLANE_EPS) b = cut else a = cut
+            }
             val ua = wcs.vectorToUndistorted(a) ?: return
             val ub = wcs.vectorToUndistorted(b) ?: return
             val t = liangBarsky(ua.first, ua.second, ub.first, ub.second, box[0], box[1], box[2], box[3]) ?: return
