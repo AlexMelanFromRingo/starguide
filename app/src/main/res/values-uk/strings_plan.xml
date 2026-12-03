@@ -21,7 +21,6 @@
     <string name="plan_score_astro">без прогнозу</string>
     <string name="plan_calculating">Рахую…</string>
     <string name="plan_calc_failed">Не вдалося розрахувати план для цього місця</string>
-    <string name="plan_open_night">відкрити картку ночі</string>
     <string name="plan_choose_place">Вибрати місце</string>
     <string name="plan_weather_loading">Завантажую прогноз погоди…</string>
     <string name="plan_weather_updated">Прогноз оновлено %1$s</string>
@@ -70,7 +69,7 @@
     <string name="plan_cal_prev">Попередні шість тижнів</string>
     <string name="plan_cal_next">Наступні шість тижнів</string>
     <string name="plan_cell_score">оцінка %1$d</string>
-    <string name="plan_cell_score_astro">оцінка %1$d без прогнозу погоди</string>
+    <string name="plan_cell_score_astro">оцінка %1$d (прогнозу погоди немає)</string>
     <plurals name="plan_events_n">
         <item quantity="one">%d подія</item>
         <item quantity="few">%d події</item>

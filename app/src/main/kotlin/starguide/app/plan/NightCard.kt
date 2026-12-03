@@ -1,6 +1,5 @@
 package starguide.app.plan
 
-import android.content.ActivityNotFoundException
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,7 +85,7 @@ private fun NightContent(nav: Nav, day: LocalDate, onPlace: () -> Unit) {
     val c = LocalNightColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var message by remember { mutableStateOf<String?>(null) }
+    var exportResult by remember { mutableStateOf<ExportResult?>(null) }
     SyncLanguage(vm::setLanguage)
 
     val n = ui.night
@@ -110,31 +109,17 @@ private fun NightContent(nav: Nav, day: LocalDate, onPlace: () -> Unit) {
                     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PrimaryButton(
                             stringResource(R.string.plan_add_calendar),
-                            { message = if (CalendarExport.addToCalendar(context, n, ui.zone)) null else context.getString(R.string.plan_no_calendar) },
+                            { exportResult = CalendarExport.addToCalendar(context, n, ui.zone) },
                             Modifier.weight(1f).heightIn(min = 48.dp).testTag("addCalendar"),
                         )
                         SecondaryButton(
                             stringResource(R.string.plan_share_ics),
-                            {
-                                scope.launch {
-                                    val ex = vm.icsExport()
-                                    message = when {
-                                        ex == null -> null
-                                        ex.nights == 0 -> context.getString(R.string.plan_ics_none, ui.minScore)
-                                        else -> try {
-                                            context.startActivity(CalendarExport.shareIntent(context, CalendarExport.icsUri(context, ex.text)))
-                                            null
-                                        } catch (e: ActivityNotFoundException) {
-                                            context.getString(R.string.plan_no_app)
-                                        }
-                                    }
-                                }
-                            },
+                            { scope.launch { exportResult = CalendarExport.shareIcs(context, vm.icsExport()) } },
                             Modifier.weight(1f).heightIn(min = 48.dp).testTag("shareIcsNight"),
                         )
                     }
                     Muted(stringResource(R.string.plan_share_ics_hint, ui.minScore), Modifier.padding(top = 6.dp))
-                    message?.let { Text(it, color = c.mid, modifier = Modifier.padding(top = 4.dp)) }
+                    ExportMessage(exportResult, ui.minScore, Modifier.padding(top = 4.dp))
                 }
                 item("twilight") {
                     SectionTitle(stringResource(R.string.plan_twilight_title))
