@@ -1,0 +1,5387 @@
+[
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-01T04:17:17Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-01T15:16:08Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-01T15:55:25Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-02T03:39:04Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-02T04:18:26Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-02T15:15:45Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-02T15:55:06Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-03T03:40:09Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-03T04:19:34Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-03T15:15:25Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-03T15:54:48Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-04T03:41:13Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-04T04:20:40Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-04T15:15:07Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-04T15:54:34Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-05T03:42:15Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-05T04:21:45Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-05T15:14:53Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-05T15:54:22Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-06T03:43:16Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-06T04:22:48Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-06T15:14:41Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-06T15:54:12Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-07T03:44:15Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-07T04:23:50Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-07T15:14:32Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-07T15:54:06Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-08T03:45:13Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-08T04:24:50Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-08T15:14:25Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-08T15:54:01Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-09T03:46:09Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-09T04:25:48Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-09T15:14:21Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-09T15:54:00Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-10T03:47:03Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-10T04:26:44Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-10T15:14:20Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-10T15:54:01Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-11T03:47:56Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-11T04:27:38Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-11T15:14:22Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-11T15:54:04Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-12T03:48:46Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-12T04:28:31Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-12T15:14:27Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-12T15:54:11Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-13T03:49:35Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-13T04:29:21Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-13T15:14:34Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-13T15:54:19Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-14T03:50:22Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-14T04:30:09Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-14T15:14:44Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-14T15:54:30Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-15T03:51:07Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-15T04:30:56Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-15T15:14:56Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-15T15:54:44Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-16T03:51:50Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-16T04:31:40Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-16T15:15:11Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-16T15:55:00Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-17T03:52:31Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-17T04:32:22Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-17T15:15:29Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-17T15:55:19Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-18T03:53:10Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-18T04:33:01Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-18T15:15:49Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-18T15:55:40Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-19T03:53:47Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-19T04:33:38Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-19T15:16:12Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-19T15:56:03Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-20T03:54:22Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-20T04:34:13Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-20T15:16:37Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-20T15:56:29Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-21T03:54:54Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-21T04:34:46Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-21T15:17:05Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-21T15:56:57Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-22T03:55:24Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-22T04:35:16Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-22T15:17:36Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-22T15:57:28Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-23T03:55:52Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-23T04:35:44Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-23T15:18:09Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-23T15:58:00Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-24T03:56:18Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-24T04:36:09Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-24T15:18:44Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-24T15:58:35Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-25T03:56:41Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-25T04:36:32Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-25T15:19:22Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-25T15:59:12Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-26T03:57:02Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-26T04:36:52Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-26T15:20:02Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-26T15:59:52Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-27T03:57:21Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-27T04:37:10Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-27T15:20:44Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-27T16:00:33Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-28T03:57:37Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-28T04:37:25Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-28T15:21:29Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-28T16:01:17Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-29T03:57:51Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-29T04:37:38Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-29T15:22:15Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-29T16:02:03Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-30T03:58:02Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-30T04:37:48Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-30T15:23:05Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-30T16:02:50Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2026-12-31T03:58:11Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2026-12-31T04:37:55Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2026-12-31T15:23:56Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2026-12-31T16:03:40Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2027-01-01T03:58:18Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2027-01-01T04:38:00Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2027-01-01T15:24:49Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2027-01-01T16:04:32Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2027-01-02T03:58:22Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2027-01-02T04:38:02Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2027-01-02T15:25:44Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2027-01-02T16:05:25Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2027-01-03T03:58:23Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2027-01-03T04:38:01Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2027-01-03T15:26:42Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2027-01-03T16:06:21Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2027-01-04T03:58:22Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2027-01-04T04:37:58Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2027-01-04T15:27:41Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2027-01-04T16:07:18Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2027-01-05T03:58:18Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2027-01-05T04:37:52Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2027-01-05T15:28:42Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2027-01-05T16:08:17Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2027-01-06T03:58:12Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2027-01-06T04:37:43Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2027-01-06T15:29:45Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2027-01-06T16:09:17Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2027-01-07T03:58:03Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2027-01-07T04:37:32Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2027-01-07T15:30:50Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2027-01-07T16:10:20Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2027-01-08T03:57:52Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2027-01-08T04:37:18Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2027-01-08T15:31:57Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2027-01-08T16:11:24Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2027-01-09T03:57:38Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2027-01-09T04:37:02Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2027-01-09T15:33:05Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2027-01-09T16:12:29Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2027-01-10T03:57:22Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2027-01-10T04:36:42Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2027-01-10T15:34:15Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2027-01-10T16:13:36Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2027-01-11T03:57:03Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2027-01-11T04:36:20Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2027-01-11T15:35:26Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2027-01-11T16:14:44Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2027-01-12T03:56:41Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2027-01-12T04:35:55Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2027-01-12T15:36:39Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2027-01-12T16:15:54Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2027-01-13T03:56:17Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2027-01-13T04:35:28Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2027-01-13T15:37:53Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2027-01-13T16:17:05Z"
+},
+{
+"place": "kyiv",
+"event": "astroDawn",
+"time": "2027-01-14T03:55:50Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDawn",
+"time": "2027-01-14T04:34:58Z"
+},
+{
+"place": "kyiv",
+"event": "nauticalDusk",
+"time": "2027-01-14T15:39:08Z"
+},
+{
+"place": "kyiv",
+"event": "astroDusk",
+"time": "2027-01-14T16:18:17Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-01T05:36:20Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-01T13:57:06Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-02T05:37:40Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-02T13:56:32Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-03T05:38:58Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-03T13:56:01Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-04T05:40:15Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-04T13:55:34Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-05T05:41:29Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-05T13:55:10Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-06T05:42:42Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-06T13:54:48Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-07T05:43:52Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-07T13:54:30Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-08T05:45:00Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-08T13:54:16Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-09T05:46:06Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-09T13:54:04Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-10T05:47:10Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-10T13:53:56Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-11T05:48:11Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-11T13:53:51Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-12T05:49:09Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-12T13:53:49Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-13T05:50:05Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-13T13:53:50Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-14T05:50:59Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-14T13:53:55Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-15T05:51:49Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-15T13:54:03Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-16T05:52:37Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-16T13:54:14Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-17T05:53:22Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-17T13:54:29Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-18T05:54:04Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-18T13:54:46Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-19T05:54:43Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-19T13:55:07Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-20T05:55:19Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-20T13:55:31Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-21T05:55:53Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-21T13:55:59Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-22T05:56:23Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-22T13:56:29Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-23T05:56:50Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-23T13:57:03Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-24T05:57:14Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-24T13:57:39Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-25T05:57:34Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-25T13:58:19Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-26T05:57:52Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-26T13:59:01Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-27T05:58:06Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-27T13:59:47Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-28T05:58:18Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-28T14:00:35Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-29T05:58:26Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-29T14:01:27Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-30T05:58:31Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-30T14:02:21Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2026-12-31T05:58:32Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2026-12-31T14:03:18Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2027-01-01T05:58:31Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2027-01-01T14:04:17Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2027-01-02T05:58:26Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2027-01-02T14:05:20Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2027-01-03T05:58:18Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2027-01-03T14:06:24Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2027-01-04T05:58:07Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2027-01-04T14:07:32Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2027-01-05T05:57:52Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2027-01-05T14:08:41Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2027-01-06T05:57:35Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2027-01-06T14:09:53Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2027-01-07T05:57:14Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2027-01-07T14:11:07Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2027-01-08T05:56:50Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2027-01-08T14:12:23Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2027-01-09T05:56:24Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2027-01-09T14:13:42Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2027-01-10T05:55:54Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2027-01-10T14:15:02Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2027-01-11T05:55:21Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2027-01-11T14:16:24Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2027-01-12T05:54:45Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2027-01-12T14:17:48Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2027-01-13T05:54:06Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2027-01-13T14:19:14Z"
+},
+{
+"place": "kyiv",
+"event": "sunrise",
+"time": "2027-01-14T05:53:24Z"
+},
+{
+"place": "kyiv",
+"event": "sunset",
+"time": "2027-01-14T14:20:41Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-01T09:54:28Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-01T10:32:21Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-01T16:55:49Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-01T17:33:42Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-02T09:55:29Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-02T10:33:29Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-02T16:55:27Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-02T17:33:27Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-03T09:56:29Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-03T10:34:37Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-03T16:55:07Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-03T17:33:14Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-04T09:57:28Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-04T10:35:43Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-04T16:54:49Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-04T17:33:04Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-05T09:58:26Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-05T10:36:48Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-05T16:54:35Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-05T17:32:56Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-06T09:59:22Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-06T10:37:51Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-06T16:54:23Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-06T17:32:51Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-07T10:00:18Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-07T10:38:52Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-07T16:54:13Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-07T17:32:48Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-08T10:01:12Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-08T10:39:52Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-08T16:54:06Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-08T17:32:47Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-09T10:02:05Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-09T10:40:51Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-09T16:54:02Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-09T17:32:48Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-10T10:02:56Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-10T10:41:47Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-10T16:54:01Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-10T17:32:52Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-11T10:03:46Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-11T10:42:41Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-11T16:54:02Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-11T17:32:58Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-12T10:04:34Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-12T10:43:34Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-12T16:54:06Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-12T17:33:06Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-13T10:05:20Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-13T10:44:25Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-13T16:54:12Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-13T17:33:17Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-14T10:06:05Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-14T10:45:13Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-14T16:54:22Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-14T17:33:30Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-15T10:06:48Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-15T10:45:59Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-15T16:54:34Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-15T17:33:45Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-16T10:07:30Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-16T10:46:43Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-16T16:54:49Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-16T17:34:02Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-17T10:08:09Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-17T10:47:25Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-17T16:55:06Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-17T17:34:22Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-18T10:08:47Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-18T10:48:04Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-18T16:55:26Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-18T17:34:44Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-19T10:09:22Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-19T10:48:41Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-19T16:55:49Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-19T17:35:08Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-20T10:09:56Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-20T10:49:16Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-20T16:56:14Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-20T17:35:34Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-21T10:10:28Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-21T10:49:48Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-21T16:56:42Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-21T17:36:02Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-22T10:10:57Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-22T10:50:17Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-22T16:57:13Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-22T17:36:33Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-23T10:11:25Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-23T10:50:44Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-23T16:57:46Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-23T17:37:06Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-24T10:11:50Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-24T10:51:09Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-24T16:58:22Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-24T17:37:40Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-25T10:12:14Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-25T10:51:30Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-25T16:59:00Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-25T17:38:17Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-26T10:12:35Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-26T10:51:50Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-26T16:59:41Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-26T17:38:55Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-27T10:12:54Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-27T10:52:06Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-27T17:00:24Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-27T17:39:36Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-28T10:13:11Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-28T10:52:20Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-28T17:01:09Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-28T17:40:19Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-29T10:13:25Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-29T10:52:32Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-29T17:01:57Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-29T17:41:03Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-30T10:13:38Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-30T10:52:40Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-30T17:02:46Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-30T17:41:49Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2026-12-31T10:13:48Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2026-12-31T10:52:46Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2026-12-31T17:03:39Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2026-12-31T17:42:37Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2027-01-01T10:13:56Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2027-01-01T10:52:50Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2027-01-01T17:04:33Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2027-01-01T17:43:27Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2027-01-02T10:14:01Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2027-01-02T10:52:50Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2027-01-02T17:05:29Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2027-01-02T17:44:18Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2027-01-03T10:14:05Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2027-01-03T10:52:48Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2027-01-03T17:06:27Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2027-01-03T17:45:11Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2027-01-04T10:14:06Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2027-01-04T10:52:44Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2027-01-04T17:07:27Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2027-01-04T17:46:05Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2027-01-05T10:14:05Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2027-01-05T10:52:37Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2027-01-05T17:08:29Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2027-01-05T17:47:01Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2027-01-06T10:14:01Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2027-01-06T10:52:27Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2027-01-06T17:09:33Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2027-01-06T17:47:58Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2027-01-07T10:13:56Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2027-01-07T10:52:15Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2027-01-07T17:10:38Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2027-01-07T17:48:57Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2027-01-08T10:13:48Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2027-01-08T10:52:00Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2027-01-08T17:11:45Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2027-01-08T17:49:56Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2027-01-09T10:13:38Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2027-01-09T10:51:42Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2027-01-09T17:12:53Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2027-01-09T17:50:57Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2027-01-10T10:13:26Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2027-01-10T10:51:22Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2027-01-10T17:14:03Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2027-01-10T17:51:59Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2027-01-11T10:13:11Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2027-01-11T10:51:00Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2027-01-11T17:15:14Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2027-01-11T17:53:02Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2027-01-12T10:12:54Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2027-01-12T10:50:35Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2027-01-12T17:16:26Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2027-01-12T17:54:06Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2027-01-13T10:12:36Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2027-01-13T10:50:08Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2027-01-13T17:17:39Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2027-01-13T17:55:11Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDusk",
+"time": "2027-01-14T10:12:14Z"
+},
+{
+"place": "sydney",
+"event": "astroDusk",
+"time": "2027-01-14T10:49:38Z"
+},
+{
+"place": "sydney",
+"event": "astroDawn",
+"time": "2027-01-14T17:18:53Z"
+},
+{
+"place": "sydney",
+"event": "nauticalDawn",
+"time": "2027-01-14T17:56:17Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-01T08:50:58Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-01T18:37:12Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-02T08:51:50Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-02T18:37:06Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-03T08:52:42Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-03T18:37:01Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-04T08:53:33Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-04T18:36:59Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-05T08:54:24Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-05T18:36:59Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-06T08:55:13Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-06T18:37:00Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-07T08:56:02Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-07T18:37:04Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-08T08:56:50Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-08T18:37:09Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-09T08:57:36Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-09T18:37:16Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-10T08:58:22Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-10T18:37:25Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-11T08:59:07Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-11T18:37:36Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-12T08:59:50Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-12T18:37:49Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-13T09:00:33Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-13T18:38:04Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-14T09:01:14Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-14T18:38:21Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-15T09:01:54Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-15T18:38:39Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-16T09:02:32Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-16T18:39:00Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-17T09:03:09Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-17T18:39:22Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-18T09:03:45Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-18T18:39:45Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-19T09:04:19Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-19T18:40:11Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-20T09:04:52Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-20T18:40:38Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-21T09:05:23Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-21T18:41:07Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-22T09:05:53Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-22T18:41:37Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-23T09:06:21Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-23T18:42:09Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-24T09:06:48Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-24T18:42:43Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-25T09:07:13Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-25T18:43:18Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-26T09:07:36Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-26T18:43:54Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-27T09:07:57Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-27T18:44:32Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-28T09:08:17Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-28T18:45:12Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-29T09:08:35Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-29T18:45:53Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-30T09:08:52Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-30T18:46:35Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2026-12-31T09:09:06Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2026-12-31T18:47:18Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2027-01-01T09:09:19Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2027-01-01T18:48:03Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2027-01-02T09:09:30Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2027-01-02T18:48:49Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2027-01-03T09:09:39Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2027-01-03T18:49:36Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2027-01-04T09:09:46Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2027-01-04T18:50:24Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2027-01-05T09:09:52Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2027-01-05T18:51:14Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2027-01-06T09:09:55Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2027-01-06T18:52:04Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2027-01-07T09:09:57Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2027-01-07T18:52:55Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2027-01-08T09:09:57Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2027-01-08T18:53:47Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2027-01-09T09:09:55Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2027-01-09T18:54:40Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2027-01-10T09:09:51Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2027-01-10T18:55:34Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2027-01-11T09:09:45Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2027-01-11T18:56:29Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2027-01-12T09:09:37Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2027-01-12T18:57:24Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2027-01-13T09:09:27Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2027-01-13T18:58:20Z"
+},
+{
+"place": "sydney",
+"event": "sunset",
+"time": "2027-01-14T09:09:16Z"
+},
+{
+"place": "sydney",
+"event": "sunrise",
+"time": "2027-01-14T18:59:16Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-01T01:41:50Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-01T02:12:03Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-01T13:11:55Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-01T13:42:09Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-02T01:41:48Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-02T02:12:02Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-02T13:12:40Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-02T13:42:56Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-03T01:41:48Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-03T02:12:03Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-03T13:13:25Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-03T13:43:43Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-04T01:41:49Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-04T02:12:06Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-04T13:14:10Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-04T13:44:29Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-05T01:41:52Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-05T02:12:11Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-05T13:14:54Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-05T13:45:14Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-06T01:41:56Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-06T02:12:17Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-06T13:15:38Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-06T13:45:59Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-07T01:42:03Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-07T02:12:25Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-07T13:16:20Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-07T13:46:44Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-08T01:42:11Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-08T02:12:34Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-08T13:17:03Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-08T13:47:27Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-09T01:42:21Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-09T02:12:45Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-09T13:17:44Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-09T13:48:10Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-10T01:42:32Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-10T02:12:58Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-10T13:18:25Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-10T13:48:52Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-11T01:42:45Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-11T02:13:12Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-11T13:19:06Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-11T13:49:34Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-12T01:43:00Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-12T02:13:28Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-12T13:19:45Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-12T13:50:14Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-13T01:43:16Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-13T02:13:45Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-13T13:20:24Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-13T13:50:54Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-14T01:43:34Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-14T02:14:04Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-14T13:21:02Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-14T13:51:32Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-15T01:43:53Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-15T02:14:24Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-15T13:21:38Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-15T13:52:10Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-16T01:44:14Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-16T02:14:45Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-16T13:22:14Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-16T13:52:46Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-17T01:44:36Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-17T02:15:08Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-17T13:22:49Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-17T13:53:21Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-18T01:45:00Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-18T02:15:32Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-18T13:23:23Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-18T13:53:56Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-19T01:45:26Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-19T02:15:58Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-19T13:23:56Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-19T13:54:29Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-20T01:45:52Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-20T02:16:25Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-20T13:24:28Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-20T13:55:01Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-21T01:46:20Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-21T02:16:53Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-21T13:24:59Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-21T13:55:32Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-22T01:46:50Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-22T02:17:23Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-22T13:25:28Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-22T13:56:01Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-23T01:47:20Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-23T02:17:53Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-23T13:25:56Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-23T13:56:29Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-24T01:47:52Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-24T02:18:25Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-24T13:26:24Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-24T13:56:56Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-25T01:48:25Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-25T02:18:58Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-25T13:26:49Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-25T13:57:22Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-26T01:49:00Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-26T02:19:32Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-26T13:27:14Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-26T13:57:46Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-27T01:49:35Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-27T02:20:07Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-27T13:27:37Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-27T13:58:09Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-28T01:50:12Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-28T02:20:43Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-28T13:27:59Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-28T13:58:30Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-29T01:50:50Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-29T02:21:20Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-29T13:28:20Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-29T13:58:50Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-30T01:51:29Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-30T02:21:59Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-30T13:28:39Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-30T13:59:08Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2026-12-31T01:52:09Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2026-12-31T02:22:38Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2026-12-31T13:28:57Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2026-12-31T13:59:25Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2027-01-01T01:52:50Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2027-01-01T02:23:18Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2027-01-01T13:29:14Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2027-01-01T13:59:41Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2027-01-02T01:53:32Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2027-01-02T02:23:59Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2027-01-02T13:29:29Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2027-01-02T13:59:55Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2027-01-03T01:54:15Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2027-01-03T02:24:41Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2027-01-03T13:29:42Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2027-01-03T14:00:07Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2027-01-04T01:54:58Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2027-01-04T02:25:23Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2027-01-04T13:29:54Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2027-01-04T14:00:18Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2027-01-05T01:55:43Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2027-01-05T02:26:06Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2027-01-05T13:30:05Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2027-01-05T14:00:27Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2027-01-06T01:56:28Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2027-01-06T02:26:50Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2027-01-06T13:30:14Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2027-01-06T14:00:34Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2027-01-07T01:57:15Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2027-01-07T02:27:35Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2027-01-07T13:30:21Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2027-01-07T14:00:40Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2027-01-08T01:58:01Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2027-01-08T02:28:21Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2027-01-08T13:30:27Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2027-01-08T14:00:44Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2027-01-09T01:58:49Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2027-01-09T02:29:06Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2027-01-09T13:30:31Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2027-01-09T14:00:47Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2027-01-10T01:59:37Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2027-01-10T02:29:53Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2027-01-10T13:30:33Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2027-01-10T14:00:47Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2027-01-11T02:00:26Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2027-01-11T02:30:40Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2027-01-11T13:30:34Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2027-01-11T14:00:46Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2027-01-12T02:01:15Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2027-01-12T02:31:27Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2027-01-12T13:30:33Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2027-01-12T14:00:44Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2027-01-13T02:02:05Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2027-01-13T02:32:15Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2027-01-13T13:30:31Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2027-01-13T14:00:39Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDusk",
+"time": "2027-01-14T02:02:55Z"
+},
+{
+"place": "losangeles",
+"event": "astroDusk",
+"time": "2027-01-14T02:33:04Z"
+},
+{
+"place": "losangeles",
+"event": "astroDawn",
+"time": "2027-01-14T13:30:27Z"
+},
+{
+"place": "losangeles",
+"event": "nauticalDawn",
+"time": "2027-01-14T14:00:33Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-01T00:43:38Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-01T14:40:27Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-02T00:43:30Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-02T14:41:18Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-03T00:43:25Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-03T14:42:09Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-04T00:43:22Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-04T14:43:00Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-05T00:43:21Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-05T14:43:49Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-06T00:43:21Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-06T14:44:38Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-07T00:43:24Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-07T14:45:26Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-08T00:43:29Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-08T14:46:13Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-09T00:43:35Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-09T14:46:59Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-10T00:43:43Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-10T14:47:44Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-11T00:43:53Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-11T14:48:28Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-12T00:44:05Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-12T14:49:11Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-13T00:44:19Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-13T14:49:53Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-14T00:44:35Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-14T14:50:33Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-15T00:44:52Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-15T14:51:12Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-16T00:45:11Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-16T14:51:50Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-17T00:45:32Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-17T14:52:27Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-18T00:45:55Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-18T14:53:02Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-19T00:46:19Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-19T14:53:36Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-20T00:46:45Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-20T14:54:08Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-21T00:47:13Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-21T14:54:39Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-22T00:47:42Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-22T14:55:09Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-23T00:48:13Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-23T14:55:36Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-24T00:48:45Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-24T14:56:03Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-25T00:49:19Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-25T14:56:27Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-26T00:49:54Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-26T14:56:50Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-27T00:50:31Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-27T14:57:12Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-28T00:51:09Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-28T14:57:31Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-29T00:51:49Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-29T14:57:49Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-30T00:52:29Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-30T14:58:05Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2026-12-31T00:53:12Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2026-12-31T14:58:20Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2027-01-01T00:53:55Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2027-01-01T14:58:33Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2027-01-02T00:54:40Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2027-01-02T14:58:44Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2027-01-03T00:55:26Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2027-01-03T14:58:53Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2027-01-04T00:56:13Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2027-01-04T14:59:00Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2027-01-05T00:57:01Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2027-01-05T14:59:06Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2027-01-06T00:57:50Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2027-01-06T14:59:09Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2027-01-07T00:58:39Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2027-01-07T14:59:11Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2027-01-08T00:59:30Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2027-01-08T14:59:11Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2027-01-09T01:00:22Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2027-01-09T14:59:09Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2027-01-10T01:01:15Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2027-01-10T14:59:05Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2027-01-11T01:02:08Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2027-01-11T14:59:00Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2027-01-12T01:03:02Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2027-01-12T14:58:52Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2027-01-13T01:03:56Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2027-01-13T14:58:42Z"
+},
+{
+"place": "losangeles",
+"event": "sunset",
+"time": "2027-01-14T01:04:52Z"
+},
+{
+"place": "losangeles",
+"event": "sunrise",
+"time": "2027-01-14T14:58:31Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-01T09:44:46Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-01T10:10:48Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-01T23:55:09Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-02T00:21:12Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-02T09:45:04Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-02T10:11:07Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-02T23:55:36Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-03T00:21:40Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-03T09:45:22Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-03T10:11:27Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-03T23:56:03Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-04T00:22:09Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-04T09:45:41Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-04T10:11:48Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-04T23:56:30Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-05T00:22:38Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-05T09:46:01Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-05T10:12:09Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-05T23:56:58Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-06T00:23:07Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-06T09:46:22Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-06T10:12:31Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-06T23:57:26Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-07T00:23:37Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-07T09:46:43Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-07T10:12:54Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-07T23:57:55Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-08T00:24:07Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-08T09:47:06Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-08T10:13:18Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-08T23:58:24Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-09T00:24:37Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-09T09:47:29Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-09T10:13:42Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-09T23:58:53Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-10T00:25:08Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-10T09:47:52Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-10T10:14:07Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-10T23:59:23Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-11T00:25:38Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-11T09:48:17Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-11T10:14:33Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-11T23:59:52Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-12T00:26:09Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-12T09:48:42Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-12T10:14:59Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-13T00:00:22Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-13T00:26:40Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-13T09:49:07Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-13T10:15:25Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-14T00:00:52Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-14T00:27:11Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-14T09:49:33Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-14T10:15:52Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-15T00:01:23Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-15T00:27:42Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-15T09:50:00Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-15T10:16:19Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-16T00:01:53Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-16T00:28:13Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-16T09:50:27Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-16T10:16:47Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-17T00:02:23Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-17T00:28:43Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-17T09:50:55Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-17T10:17:16Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-18T00:02:53Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-18T00:29:14Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-18T09:51:23Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-18T10:17:44Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-19T00:03:23Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-19T00:29:44Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-19T09:51:52Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-19T10:18:13Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-20T00:03:53Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-20T00:30:15Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-20T09:52:21Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-20T10:18:42Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-21T00:04:23Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-21T00:30:45Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-21T09:52:50Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-21T10:19:12Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-22T00:04:53Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-22T00:31:15Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-22T09:53:20Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-22T10:19:42Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-23T00:05:23Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-23T00:31:44Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-23T09:53:50Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-23T10:20:12Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-24T00:05:52Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-24T00:32:13Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-24T09:54:21Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-24T10:20:42Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-25T00:06:21Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-25T00:32:42Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-25T09:54:51Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-25T10:21:12Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-26T00:06:50Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-26T00:33:11Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-26T09:55:22Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-26T10:21:42Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-27T00:07:19Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-27T00:33:39Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-27T09:55:53Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-27T10:22:13Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-28T00:07:47Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-28T00:34:07Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-28T09:56:24Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-28T10:22:44Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-29T00:08:15Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-29T00:34:34Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-29T09:56:55Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-29T10:23:14Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-30T00:08:43Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-30T00:35:01Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-30T09:57:27Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-30T10:23:45Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2026-12-31T00:09:10Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2026-12-31T00:35:27Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2026-12-31T09:57:58Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2026-12-31T10:24:15Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2027-01-01T00:09:37Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2027-01-01T00:35:53Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2027-01-01T09:58:30Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2027-01-01T10:24:46Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2027-01-02T00:10:03Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2027-01-02T00:36:18Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2027-01-02T09:59:01Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2027-01-02T10:25:16Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2027-01-03T00:10:29Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2027-01-03T00:36:43Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2027-01-03T09:59:32Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2027-01-03T10:25:46Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2027-01-04T00:10:54Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2027-01-04T00:37:07Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2027-01-04T10:00:04Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2027-01-04T10:26:16Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2027-01-05T00:11:19Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2027-01-05T00:37:30Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2027-01-05T10:00:35Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2027-01-05T10:26:46Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2027-01-06T00:11:43Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2027-01-06T00:37:53Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2027-01-06T10:01:06Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2027-01-06T10:27:15Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2027-01-07T00:12:06Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2027-01-07T00:38:15Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2027-01-07T10:01:36Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2027-01-07T10:27:44Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2027-01-08T00:12:29Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2027-01-08T00:38:36Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2027-01-08T10:02:07Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2027-01-08T10:28:13Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2027-01-09T00:12:52Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2027-01-09T00:38:57Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2027-01-09T10:02:37Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2027-01-09T10:28:42Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2027-01-10T00:13:13Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2027-01-10T00:39:17Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2027-01-10T10:03:07Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2027-01-10T10:29:10Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2027-01-11T00:13:34Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2027-01-11T00:39:36Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2027-01-11T10:03:36Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2027-01-11T10:29:37Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2027-01-12T00:13:54Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2027-01-12T00:39:54Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2027-01-12T10:04:05Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2027-01-12T10:30:04Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2027-01-13T00:14:14Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2027-01-13T00:40:12Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2027-01-13T10:04:34Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2027-01-13T10:30:31Z"
+},
+{
+"place": "quito",
+"event": "nauticalDusk",
+"time": "2027-01-14T00:14:32Z"
+},
+{
+"place": "quito",
+"event": "astroDusk",
+"time": "2027-01-14T00:40:28Z"
+},
+{
+"place": "quito",
+"event": "astroDawn",
+"time": "2027-01-14T10:05:02Z"
+},
+{
+"place": "quito",
+"event": "nauticalDawn",
+"time": "2027-01-14T10:30:57Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-01T10:59:00Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-01T23:06:55Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-02T10:59:22Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-02T23:07:19Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-03T10:59:45Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-03T23:07:43Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-04T11:00:09Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-04T23:08:08Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-05T11:00:33Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-05T23:08:33Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-06T11:00:58Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-06T23:08:59Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-07T11:01:23Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-07T23:09:25Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-08T11:01:49Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-08T23:09:51Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-09T11:02:16Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-09T23:10:19Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-10T11:02:43Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-10T23:10:46Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-11T11:03:10Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-11T23:11:14Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-12T11:03:38Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-12T23:11:42Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-13T11:04:06Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-13T23:12:11Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-14T11:04:34Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-14T23:12:40Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-15T11:05:03Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-15T23:13:09Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-16T11:05:32Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-16T23:13:38Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-17T11:06:01Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-17T23:14:07Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-18T11:06:30Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-18T23:14:37Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-19T11:07:00Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-19T23:15:07Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-20T11:07:29Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-20T23:15:36Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-21T11:07:59Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-21T23:16:06Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-22T11:08:29Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-22T23:16:36Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-23T11:08:58Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-23T23:17:05Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-24T11:09:28Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-24T23:17:35Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-25T11:09:58Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-25T23:18:05Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-26T11:10:28Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-26T23:18:34Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-27T11:10:57Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-27T23:19:03Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-28T11:11:27Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-28T23:19:33Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-29T11:11:56Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-29T23:20:02Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-30T11:12:25Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-30T23:20:30Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2026-12-31T11:12:54Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2026-12-31T23:20:59Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2027-01-01T11:13:23Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2027-01-01T23:21:27Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2027-01-02T11:13:51Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2027-01-02T23:21:55Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2027-01-03T11:14:19Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2027-01-03T23:22:22Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2027-01-04T11:14:47Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2027-01-04T23:22:49Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2027-01-05T11:15:14Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2027-01-05T23:23:16Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2027-01-06T11:15:41Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2027-01-06T23:23:42Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2027-01-07T11:16:08Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2027-01-07T23:24:08Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2027-01-08T11:16:34Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2027-01-08T23:24:33Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2027-01-09T11:16:59Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2027-01-09T23:24:57Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2027-01-10T11:17:24Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2027-01-10T23:25:21Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2027-01-11T11:17:49Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2027-01-11T23:25:45Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2027-01-12T11:18:13Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2027-01-12T23:26:07Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2027-01-13T11:18:36Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2027-01-13T23:26:30Z"
+},
+{
+"place": "quito",
+"event": "sunrise",
+"time": "2027-01-14T11:18:59Z"
+},
+{
+"place": "quito",
+"event": "sunset",
+"time": "2027-01-14T23:26:51Z"
+}
+]
