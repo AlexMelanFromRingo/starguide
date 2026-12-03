@@ -2,7 +2,6 @@ package starguide.app.process
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.annotation.StringRes
@@ -104,9 +103,11 @@ class SolveViewModel(
         }
     }
 
-    /** Выбрано фото в Photo Picker. */
+    /**
+     * Выбрано фото в Photo Picker. Постоянное право не берётся: распознавание идёт, пока приложение живо, — хватает
+     * временного; если снимок попадёт в журнал, право возьмёт журнал.
+     */
     fun pick(uri: Uri) {
-        runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         start(uri.toString())
     }
 

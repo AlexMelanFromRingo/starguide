@@ -23,7 +23,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -33,6 +35,7 @@ import starguide.app.R
 import starguide.app.StarGuideApp
 import starguide.app.camera.CaptureSessionInfo
 import starguide.app.camera.MediaSaver
+import starguide.app.data.releaseUnused
 import starguide.app.syncCoreLanguage
 import starguide.core.image.FloatImage
 import starguide.core.image.Stretch
@@ -111,6 +114,7 @@ class StackWorker(appContext: Context, params: WorkerParameters) : CoroutineWork
         when (startDecision(runAttemptCount, foregroundOk)) {
             StackStart.GIVE_UP -> {
                 reqFile.delete()
+                releaseInputs(container, request)
                 val msg = ctx.getString(R.string.plat_stack_gave_up)
                 notifyUser(ctx, msg)
                 return fail(msg)
@@ -133,17 +137,21 @@ class StackWorker(appContext: Context, params: WorkerParameters) : CoroutineWork
                 container.sessions.unpin(sid)
                 withContext(Dispatchers.IO) { runCatching { container.sessions.onStacked(sid, out.getString(KEY_ENTRY) != null) } }
             }
+            releaseInputs(container, request)
             Result.success(out)
         } catch (e: CancellationException) {
             throw e
         } catch (e: FrameDecodeException) {
             reqFile.delete()
+            releaseInputs(container, request)
             fail(e.userMessage(ctx))
         } catch (e: OutOfMemoryError) {
             reqFile.delete()
+            releaseInputs(container, request)
             fail(ctx.getString(R.string.proc_err_stack_memory))
         } catch (e: Exception) {
             reqFile.delete()
+            releaseInputs(container, request)
             fail(e.message ?: e.javaClass.simpleName)
         } finally {
             request.sessionId?.let(container.sessions::unpin)
@@ -152,6 +160,19 @@ class StackWorker(appContext: Context, params: WorkerParameters) : CoroutineWork
     }
 
     private fun fail(message: String) = Result.failure(workDataOf(KEY_ERROR to message))
+
+    /**
+     * Сложение закончено (готово или окончательно не удалось): постоянные права на входные снимки больше не нужны —
+     * кроме тех, что держит журнал. Результат — свой снимок в MediaStore, права на него не нужны. Пока журнал не
+     * прочитан (5 с), ничего не отдаётся.
+     */
+    private suspend fun releaseInputs(container: AppContainer, request: StackRequest) {
+        val uris = request.lights + request.darks
+        if (uris.isEmpty()) return
+        withTimeoutOrNull(5_000) { container.journal.loaded.first { it } } ?: return
+        val keep = starguide.app.data.journalUris(container.journal.entries.value)
+        withContext(Dispatchers.IO) { container.uriGrants.releaseUnused(uris, keep) }
+    }
 
     /** Уведомление для пользователя (не прогресс): «откройте приложение» или почему сложение не сделано. */
     @SuppressLint("MissingPermission") // проверено в canNotify

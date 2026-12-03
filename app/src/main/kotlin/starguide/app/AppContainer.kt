@@ -49,6 +49,9 @@ interface AppContainer {
     /** Временные копии RAW в [sessionsDir]: размер, удаление, уборка. Один экземпляр на процесс (закрепления). */
     val sessions: starguide.app.data.SessionStore
 
+    /** Постоянные права чтения на чужие снимки (сложение, журнал) и решение, можно ли передать право просмотрщику. */
+    val uriGrants: starguide.app.data.UriGrants
+
     val journal: JournalRepository
 
     /** Сохранение результатов (сложение, подписанные снимки) в галерею. */
@@ -111,7 +114,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val sessionsDir: java.io.File get() = java.io.File(app.noBackupFilesDir, "sessions")
     override val sessions = starguide.app.data.SessionStore(java.io.File(app.noBackupFilesDir, "sessions"))
     override val media: starguide.app.data.MediaSink = starguide.app.data.GalleryMediaSink(app)
-    override val journal: JournalRepository by lazy { FileJournalRepository(File(app.filesDir, "journal.json"), appScope) }
+    override val uriGrants: starguide.app.data.UriGrants = starguide.app.data.AndroidUriGrants(app)
+    override val journal: JournalRepository by lazy { FileJournalRepository(File(app.filesDir, "journal.json"), appScope, grants = uriGrants) }
     override val weather: WeatherRepository by lazy { OpenMeteoWeatherRepository(File(app.filesDir, "forecast.json"), clock) }
     override val uiBusy = MutableStateFlow(false)
 }

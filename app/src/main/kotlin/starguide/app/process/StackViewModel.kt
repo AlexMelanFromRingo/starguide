@@ -2,7 +2,6 @@ package starguide.app.process
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.ImageBitmap
@@ -28,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import starguide.app.AppContainer
 import starguide.app.R
+import starguide.app.data.releaseUnused
 import starguide.core.stack.StackMethod
 import java.io.File
 import java.util.UUID
@@ -103,6 +103,9 @@ class StackViewModel(
     private var observeJob: Job? = null
     private var previewFor: String? = null
 
+    /** Ссылки последнего запущенного сложения: их права отдаёт StackWorker, когда закончит. */
+    private var startedWith: Set<String> = emptySet()
+
     init {
         if (sessionId != null) {
             viewModelScope.launch {
@@ -145,13 +148,32 @@ class StackViewModel(
     }
 
     fun clearLights() {
+        val old = _ui.value.lights
         handle[KEY_LIGHTS] = ArrayList<String>()
         _ui.update { it.copy(lights = emptyList()) }
+        releaseUnused(old)
     }
 
     fun clearDarks() {
+        val old = _ui.value.darks
         handle[KEY_DARKS] = ArrayList<String>()
         _ui.update { it.copy(darks = emptyList()) }
+        releaseUnused(old)
+    }
+
+    /**
+     * Отдать постоянные права на снятые с выбора ссылки, если они не нужны ни выбору, ни запущенному сложению, ни
+     * журналу. Пока журнал не прочитан, ничего не отдаётся.
+     */
+    private fun releaseUnused(uris: Collection<String>) {
+        if (uris.isEmpty() || !container.journal.loaded.value) return
+        val keep = startedWith + _ui.value.lights + _ui.value.darks + starguide.app.data.journalUris(container.journal.entries.value)
+        container.appScope.launch(io) { container.uriGrants.releaseUnused(uris, keep) }
+    }
+
+    override fun onCleared() {
+        // экран закрыт: выбор пропал — права на не отданные в сложение ссылки больше не нужны
+        releaseUnused(_ui.value.lights + _ui.value.darks)
     }
 
     fun setMethod(m: StackMethod) {
@@ -178,7 +200,14 @@ class StackViewModel(
             } else {
                 StackRequest(lights = st.lights, darks = st.darks, method = st.method.name)
             }
-            val input = withContext(io) { StackWorker.inputFor(context, request) }
+            // сложение может идти после гибели процесса: постоянные права (повторный запуск — взять снова: прошлое
+            // сложение их отдало); отдаст их StackWorker, когда закончит
+            val inputs = request.lights + request.darks
+            startedWith = inputs.toSet()
+            val input = withContext(io) {
+                inputs.forEach { container.uriGrants.take(it) }
+                StackWorker.inputFor(context, request)
+            }
             val work = OneTimeWorkRequestBuilder<StackWorker>().setInputData(input).addTag(StackWorker.UNIQUE_NAME)
                 // повтор (нет foreground-сервиса из фона) — через 30 с, 60 с…; число попыток ограничивает сам StackWorker
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, StackWorker.BACKOFF_S, TimeUnit.SECONDS)
@@ -268,8 +297,9 @@ class StackViewModel(
         }
     }
 
+    /** Право нужно уже при выборе: экран переживает гибель процесса (выбор — в [handle]), временное право — нет. */
     private fun persist(uris: List<Uri>) {
-        for (u in uris) runCatching { context.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        for (u in uris) container.uriGrants.take(u.toString())
     }
 
     private fun summarize(id: String): SessionSummary {
