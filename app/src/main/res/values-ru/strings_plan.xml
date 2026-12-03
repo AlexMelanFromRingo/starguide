@@ -128,4 +128,5 @@
     <string name="plan_notify_tomorrow">Завтра ясная ночь · оценка %1$d</string>
     <string name="plan_notify_text">Ясно и темно %1$s–%2$s · облака %3$s</string>
     <string name="plan_notify_targets">снимайте %1$s</string>
+    <string name="plan_details">Подробнее</string>
 </resources>
