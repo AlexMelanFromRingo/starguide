@@ -15,6 +15,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import io.github.cosinekitty.astronomy.Body as AeBody
 
 /** Какая ночь по освещённости Солнцем. */
@@ -54,9 +55,10 @@ enum class NightKind {
 }
 
 /**
- * Границы ночи, которая начинается вечером [eveningDate] (местная дата в [zone]).
+ * Границы ночи, которая начинается вечером [eveningDate] (дата в [zone]; время показывается в [zone]).
  * Сумерки — по центру Солнца без рефракции (−6°, −12°, −18°), восход/заход — по верхнему краю с рефракцией.
  * [minSunAltDeg]/[maxSunAltDeg] — геометрическая высота Солнца в нижней (около полуночи) и верхней кульминации.
+ * [solarMidnight] — нижняя кульминация Солнца этой ночью (опора окна, когда сумерек нет).
  */
 data class NightBounds(
     val eveningDate: LocalDate,
@@ -72,19 +74,43 @@ data class NightBounds(
     val kind: NightKind,
     val minSunAltDeg: Double? = null,
     val maxSunAltDeg: Double? = null,
+    val solarMidnight: Instant? = null,
 ) {
     /**
      * Начало «ночи» для перебора: закат; в полярную ночь — первое из вечерних сумерек (гражданские → навигационные →
-     * астрономические), чтобы окно вмещало всю темноту; если нет ничего — местные 18:00.
+     * астрономические), чтобы окно вмещало всю темноту. Если событий нет: в полярную ночь — солнечный полдень
+     * (окно — все сутки, Солнце не восходит), иначе — за 6 ч до солнечной полуночи (≈ 18:00 местного солнечного времени).
      */
     val windowStart: Instant
-        get() = sunset ?: civilDusk ?: nauticalDusk ?: astroDusk ?: eveningDate.atTime(18, 0).atZone(zone).toInstant()
+        get() = sunset ?: civilDusk ?: nauticalDusk ?: astroDusk ?: fallback(before = true)
 
-    /** Конец «ночи» для перебора: восход (или последнее из утренних сумерек), иначе местные 06:00; всегда позже [windowStart]. */
+    /** Конец «ночи» для перебора: восход (или последнее из утренних сумерек), иначе — как у [windowStart]; всегда позже начала. */
     val windowEnd: Instant
         get() {
-            val end = sunrise ?: civilDawn ?: nauticalDawn ?: astroDawn ?: eveningDate.plusDays(1).atTime(6, 0).atZone(zone).toInstant()
+            val end = sunrise ?: civilDawn ?: nauticalDawn ?: astroDawn ?: fallback(before = false)
             return if (end > windowStart) end else windowStart.plus(Duration.ofHours(12))
+        }
+
+    /** Граница окна без событий Солнца: от солнечной полуночи (±12 ч в полярную ночь, ±6 ч иначе). */
+    private fun fallback(before: Boolean): Instant {
+        val m = solarMidnight
+            ?: return if (before) eveningDate.atTime(18, 0).atZone(zone).toInstant() else eveningDate.plusDays(1).atTime(6, 0).atZone(zone).toInstant()
+        val half = Duration.ofHours(if (kind == NightKind.POLAR_NIGHT) 12 else 6)
+        return if (before) m.minus(half) else m.plus(half)
+    }
+
+    /**
+     * Астрономическая темнота (Солнце ниже −18°) в окне ночи: от [astroDusk] до [astroDawn]; если одного из событий
+     * нет — до границы окна; в глубокую полярную ночь (Солнце весь день ниже −18°) — всё окно. Null — темноты нет.
+     */
+    val astroDark: Pair<Instant, Instant>?
+        get() {
+            if (astroDusk == null && astroDawn == null) {
+                return if (kind == NightKind.POLAR_NIGHT && (maxSunAltDeg ?: 0.0) < -18.0) windowStart to windowEnd else null
+            }
+            val s = astroDusk ?: windowStart
+            val e = astroDawn ?: windowEnd
+            return if (e > s) s to e else null
         }
 
     /**
@@ -120,11 +146,11 @@ object Night {
     fun bounds(loc: GeoLocation, eveningDate: LocalDate, zone: ZoneId): NightBounds {
         val observer = Observer(loc.latDeg, loc.lonDeg, loc.heightM)
         val sky = SkyModel(loc)
-        val clockNoon = eveningDate.atTime(12, 0).atZone(zone).toInstant()
-        // Солнечная полночь — ближайшая нижняя кульминация Солнца после местного полудня.
-        val midnight: Instant = safe { searchHourAngle(AeBody.Sun, observer, 12.0, clockNoon.toAeTime(), +1).time.toInstant() }
-            ?.takeIf { Duration.between(clockNoon, it) in Duration.ZERO..Duration.ofHours(26) }
-            ?: clockNoon.plus(Duration.ofHours(12))
+        val meanNoon = meanSolarNoon(loc, eveningDate, zone)
+        // Солнечная полночь — нижняя кульминация Солнца через 12 ч ± уравнение времени (до 17 мин) после среднего полудня.
+        val midnight: Instant = safe { searchHourAngle(AeBody.Sun, observer, 12.0, meanNoon.toAeTime(), +1).time.toInstant() }
+            ?.takeIf { Duration.between(meanNoon, it) in Duration.ofHours(11)..Duration.ofHours(13) }
+            ?: meanNoon.plus(Duration.ofHours(12))
         val noonBefore = midnight.minus(Duration.ofHours(12))
         val tNoon = noonBefore.toAeTime()
         val tMid = midnight.toAeTime()
@@ -156,10 +182,28 @@ object Night {
             kind = kind,
             minSunAltDeg = minAlt.takeUnless { it.isNaN() },
             maxSunAltDeg = maxAlt.takeUnless { it.isNaN() },
+            solarMidnight = midnight,
         )
     }
 
-    /** Дата вечера, к которому относится момент [now]: до местного полудня — вчерашний вечер. */
+    /**
+     * Средний солнечный полдень места перед ночью вечера [eveningDate] (дата в [zone]).
+     *
+     * Ночь ищется от солнечного времени места (долгота / 15°·ч), а не от полудня по часам [zone]: если пояс далёк от
+     * места (планирование поездки, пояс телефона), полдень по часам может прийтись на солнечную полночь места, и
+     * тогда уравнение времени и переход часов давали бы одну ночь двум датам и теряли другую. Дата [zone] переводится
+     * в дату по среднему солнечному времени места со сдвигом в целых сутках, постоянным для пары «место — пояс»
+     * (по стандартному смещению пояса, без летнего времени), поэтому соседние даты — всегда соседние ночи.
+     * Для места в своём поясе (расхождение меньше 12 ч) это та же ночь, что и раньше: первая после местного полудня.
+     */
+    internal fun meanSolarNoon(loc: GeoLocation, eveningDate: LocalDate, zone: ZoneId): Instant {
+        val lmtSeconds = Math.round(loc.lonDeg * 240.0) // 1° долготы — 4 минуты
+        val std = runCatching { zone.rules.getStandardOffset(eveningDate.atTime(12, 0).atZone(zone).toInstant()).totalSeconds }
+            .getOrDefault(lmtSeconds.toInt())
+        val shiftDays = Math.round((std - lmtSeconds) / 86_400.0)
+        return eveningDate.minusDays(shiftDays).atTime(12, 0).toInstant(ZoneOffset.UTC).minusSeconds(lmtSeconds)
+    }
+
     /**
      * Вечер «ближайшей ночи» для планирования: до восхода (конца ночного окна) — текущая ночь,
      * после него — наступающий вечер. В отличие от [eveningDateOf], днём это уже сегодняшний вечер.
@@ -170,6 +214,7 @@ object Night {
         return if (!now.isBefore(end)) d.plusDays(1) else d
     }
 
+    /** Дата вечера, к которому относится момент [now]: до местного полудня — вчерашний вечер. */
     fun eveningDateOf(now: Instant, zone: ZoneId): LocalDate {
         val local = now.atZone(zone)
         return if (local.hour < 12) local.toLocalDate().minusDays(1) else local.toLocalDate()
