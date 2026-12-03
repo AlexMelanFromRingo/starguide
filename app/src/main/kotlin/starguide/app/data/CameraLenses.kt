@@ -32,11 +32,14 @@ object CameraLenses {
         )
     }
 
-    /** Задние объективы без дублей (одинаковое ЭФР ±1 мм — оставляем доступный напрямую или с ручным режимом). */
+    /**
+     * Задние объективы без дублей. При одинаковом ЭФР (±1 мм) оставляем камеру с ручным режимом и самой длинной
+     * выдержкой: у Samsung физическая основная камера даёт 0,255 с, а логическая — только 0,176 с.
+     */
     fun lenses(hw: List<CameraHardware>): List<CameraLens> {
         val mainEq = main(hw)?.equiv35mm ?: return emptyList()
         return hw.filter { it.facingBack }
-            .sortedWith(compareBy({ !it.manualSensor }, { it.physicalOf != null }))
+            .sortedWith(compareBy({ !it.manualSensor }, { -(it.exposureMaxNs ?: 0L) }, { it.physicalOf != null }))
             .mapNotNull { toLens(it, mainEq) }
             .distinctBy { it.equiv35mm.roundToInt() }
             .sortedBy { it.equiv35mm }

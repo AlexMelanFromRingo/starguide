@@ -47,6 +47,7 @@ class FakeAppContainer(
 ) : AppContainer {
     override val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     override fun newManualCamera(): starguide.app.camera.ManualCamera = manualCamera()
+    override val media: starguide.app.data.MediaSink = FakeMediaSink()
     override val sessionsDir: java.io.File =
         java.io.File(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "test-sessions")
 
