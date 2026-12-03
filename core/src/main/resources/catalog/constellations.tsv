@@ -1,89 +1,89 @@
-abbr	latin	ru	labelRa	labelDec
-And	Andromeda	Андромеда	0.7500	43
-Ant	Antlia	Насос	156.0000	-36
-Aps	Apus	Райская Птица	240.0000	-74
-Aql	Aquila	Орёл	291.0000	8
-Aqr	Aquarius	Водолей	337.5000	-5
-Ara	Ara	Жертвенник	258.0000	-56
-Ari	Aries	Овен	42.0000	22
-Aur	Auriga	Возничий	82.5000	37
-Boo	Boötes	Волопас	223.5000	35
-CMa	Canis Major	Большой Пёс	97.5000	-26
-CMi	Canis Minor	Малый Пёс	109.5000	5
-CVn	Canes Venatici	Гончие Псы	192.0000	43
-Cae	Caelum	Резец	73.5000	-42
-Cam	Camelopardalis	Жираф	84.0000	72
-Cap	Capricornus	Козерог	315.0000	-22
-Car	Carina	Киль	144.0000	-66
-Cas	Cassiopeia	Кассиопея	354.0000	55.5000
-Cen	Centaurus	Центавр	199.5000	-40
-Cep	Cepheus	Цефей	337.5000	71
-Cet	Cetus	Кит	28.5000	-5
-Cha	Chamaeleon	Хамелеон	189.0000	-81
-Cir	Circinus	Циркуль	217.5000	-67
-Cnc	Cancer	Рак	128.2500	27
-Col	Columba	Голубь	85.5000	-39
-Com	Coma Berenices	Волосы Вероники	193.5000	24
-CrA	Corona Austrina	Южная Корона	282.0000	-40
-CrB	Corona Borealis	Северная Корона	238.5000	32
-Crt	Crater	Чаша	174.7500	-15
-Cru	Crux	Южный Крест	193.5000	-62
-Crv	Corvus	Ворон	186.0000	-19.5000
-Cyg	Cygnus	Лебедь	307.5000	50
-Del	Delphinus	Дельфин	309.0000	6
-Dor	Dorado	Золотая Рыба	76.5000	-64
-Dra	Draco	Дракон	268.5000	64
-Equ	Equuleus	Малый Конь	320.2500	11.5000
-Eri	Eridanus	Эридан	52.5000	-18
-For	Fornax	Печь	40.5000	-28
-Gem	Gemini	Близнецы	107.2500	23.5000
-Gru	Grus	Журавль	342.0000	-41.5000
-Her	Hercules	Геркулес	253.5000	35
-Hor	Horologium	Часы	51.0000	-52
-Hya	Hydra	Гидра	150.0000	-22
-Hyi	Hydrus	Южная Гидра	34.5000	-72
-Ind	Indus	Индеец	318.0000	-55.5000
-LMi	Leo Minor	Малый Лев	157.5000	30
-Lac	Lacerta	Ящерица	342.0000	47
-Leo	Leo	Лев	159.0000	15
-Lep	Lepus	Заяц	88.5000	-25
-Lib	Libra	Весы	231.0000	-26
-Lup	Lupus	Волк	228.7500	-35
-Lyn	Lynx	Рысь	121.5000	49
-Lyr	Lyra	Лира	279.0000	30
-Men	Mensa	Столовая Гора	82.5000	-80
-Mic	Microscopium	Микроскоп	316.5000	-37
-Mon	Monoceros	Единорог	114.7500	-6
-Mus	Musca	Муха	195.0000	-73
-Nor	Norma	Наугольник	243.0000	-52
-Oct	Octans	Октант	300.0000	-80
-Oph	Ophiuchus	Змееносец	258.0000	3
-Ori	Orion	Орион	84.0000	13
-Pav	Pavo	Павлин	297.0000	-62
-Peg	Pegasus	Пегас	334.5000	16
-Per	Perseus	Персей	66.0000	45
-Phe	Phoenix	Феникс	16.5000	-43
-Pic	Pictor	Живописец	82.5000	-50
-PsA	Piscis Austrinus	Южная Рыба	333.0000	-29
-Psc	Pisces	Рыбы	19.5000	15
-Pup	Puppis	Корма	111.0000	-46
-Pyx	Pyxis	Компас	132.0000	-24
-Ret	Reticulum	Сетка	55.5000	-61
-Scl	Sculptor	Скульптор	1.5000	-33
-Sco	Scorpius	Скорпион	249.0000	-38
-Sct	Scutum	Щит	282.0000	-12.5000
-Ser	Serpens Caput	Змея	232.5000	5
-Sex	Sextans	Секстант	157.5000	-7
-Sge	Sagitta	Стрела	291.0000	18
-Sgr	Sagittarius	Стрелец	292.5000	-34
-Tau	Taurus	Телец	54.0000	15
-Tel	Telescopium	Телескоп	277.5000	-54
-TrA	Triangulum Australe	Южный Треугольник	240.0000	-67.5000
-Tri	Triangulum	Треугольник	27.0000	34
-Tuc	Tucana	Тукан	348.0000	-64
-UMa	Ursa Major	Большая Медведица	165.0000	48
-UMi	Ursa Minor	Малая Медведица	226.5000	68
-Vel	Vela	Паруса	143.2500	-46
-Vir	Virgo	Дева	199.5000	-4
-Vol	Volans	Летучая Рыба	111.0000	-73
-Vul	Vulpecula	Лисичка	295.5000	21
+abbr	latin	ru	labelRa	labelDec	uk
+And	Andromeda	Андромеда	0.7500	43	Андромеда
+Ant	Antlia	Насос	156.0000	-36	Насос
+Aps	Apus	Райская Птица	240.0000	-74	Райський Птах
+Aql	Aquila	Орёл	291.0000	8	Орел
+Aqr	Aquarius	Водолей	337.5000	-5	Водолій
+Ara	Ara	Жертвенник	258.0000	-56	Жертовник
+Ari	Aries	Овен	42.0000	22	Овен
+Aur	Auriga	Возничий	82.5000	37	Візничий
+Boo	Boötes	Волопас	223.5000	35	Волопас
+CMa	Canis Major	Большой Пёс	97.5000	-26	Великий Пес
+CMi	Canis Minor	Малый Пёс	109.5000	5	Малий Пес
+CVn	Canes Venatici	Гончие Псы	192.0000	43	Гончі Пси
+Cae	Caelum	Резец	73.5000	-42	Різець
+Cam	Camelopardalis	Жираф	84.0000	72	Жираф
+Cap	Capricornus	Козерог	315.0000	-22	Козеріг
+Car	Carina	Киль	144.0000	-66	Кіль
+Cas	Cassiopeia	Кассиопея	354.0000	55.5000	Кассіопея
+Cen	Centaurus	Центавр	199.5000	-40	Центавр
+Cep	Cepheus	Цефей	337.5000	71	Цефей
+Cet	Cetus	Кит	28.5000	-5	Кит
+Cha	Chamaeleon	Хамелеон	189.0000	-81	Хамелеон
+Cir	Circinus	Циркуль	217.5000	-67	Циркуль
+Cnc	Cancer	Рак	128.2500	27	Рак
+Col	Columba	Голубь	85.5000	-39	Голуб
+Com	Coma Berenices	Волосы Вероники	193.5000	24	Волосся Вероніки
+CrA	Corona Austrina	Южная Корона	282.0000	-40	Південна Корона
+CrB	Corona Borealis	Северная Корона	238.5000	32	Північна Корона
+Crt	Crater	Чаша	174.7500	-15	Чаша
+Cru	Crux	Южный Крест	193.5000	-62	Південний Хрест
+Crv	Corvus	Ворон	186.0000	-19.5000	Ворон
+Cyg	Cygnus	Лебедь	307.5000	50	Лебідь
+Del	Delphinus	Дельфин	309.0000	6	Дельфін
+Dor	Dorado	Золотая Рыба	76.5000	-64	Золота Риба
+Dra	Draco	Дракон	268.5000	64	Дракон
+Equ	Equuleus	Малый Конь	320.2500	11.5000	Малий Кінь
+Eri	Eridanus	Эридан	52.5000	-18	Ерідан
+For	Fornax	Печь	40.5000	-28	Піч
+Gem	Gemini	Близнецы	107.2500	23.5000	Близнята
+Gru	Grus	Журавль	342.0000	-41.5000	Журавель
+Her	Hercules	Геркулес	253.5000	35	Геркулес
+Hor	Horologium	Часы	51.0000	-52	Годинник
+Hya	Hydra	Гидра	150.0000	-22	Гідра
+Hyi	Hydrus	Южная Гидра	34.5000	-72	Південна Гідра
+Ind	Indus	Индеец	318.0000	-55.5000	Індіанець
+LMi	Leo Minor	Малый Лев	157.5000	30	Малий Лев
+Lac	Lacerta	Ящерица	342.0000	47	Ящірка
+Leo	Leo	Лев	159.0000	15	Лев
+Lep	Lepus	Заяц	88.5000	-25	Заєць
+Lib	Libra	Весы	231.0000	-26	Терези
+Lup	Lupus	Волк	228.7500	-35	Вовк
+Lyn	Lynx	Рысь	121.5000	49	Рись
+Lyr	Lyra	Лира	279.0000	30	Ліра
+Men	Mensa	Столовая Гора	82.5000	-80	Столова Гора
+Mic	Microscopium	Микроскоп	316.5000	-37	Мікроскоп
+Mon	Monoceros	Единорог	114.7500	-6	Єдиноріг
+Mus	Musca	Муха	195.0000	-73	Муха
+Nor	Norma	Наугольник	243.0000	-52	Косинець
+Oct	Octans	Октант	300.0000	-80	Октант
+Oph	Ophiuchus	Змееносец	258.0000	3	Змієносець
+Ori	Orion	Орион	84.0000	13	Оріон
+Pav	Pavo	Павлин	297.0000	-62	Павич
+Peg	Pegasus	Пегас	334.5000	16	Пегас
+Per	Perseus	Персей	66.0000	45	Персей
+Phe	Phoenix	Феникс	16.5000	-43	Фенікс
+Pic	Pictor	Живописец	82.5000	-50	Живописець
+PsA	Piscis Austrinus	Южная Рыба	333.0000	-29	Південна Риба
+Psc	Pisces	Рыбы	19.5000	15	Риби
+Pup	Puppis	Корма	111.0000	-46	Корма
+Pyx	Pyxis	Компас	132.0000	-24	Компас
+Ret	Reticulum	Сетка	55.5000	-61	Сітка
+Scl	Sculptor	Скульптор	1.5000	-33	Скульптор
+Sco	Scorpius	Скорпион	249.0000	-38	Скорпіон
+Sct	Scutum	Щит	282.0000	-12.5000	Щит
+Ser	Serpens Caput	Змея	232.5000	5	Змія
+Sex	Sextans	Секстант	157.5000	-7	Секстант
+Sge	Sagitta	Стрела	291.0000	18	Стріла
+Sgr	Sagittarius	Стрелец	292.5000	-34	Стрілець
+Tau	Taurus	Телец	54.0000	15	Телець
+Tel	Telescopium	Телескоп	277.5000	-54	Телескоп
+TrA	Triangulum Australe	Южный Треугольник	240.0000	-67.5000	Південний Трикутник
+Tri	Triangulum	Треугольник	27.0000	34	Трикутник
+Tuc	Tucana	Тукан	348.0000	-64	Тукан
+UMa	Ursa Major	Большая Медведица	165.0000	48	Велика Ведмедиця
+UMi	Ursa Minor	Малая Медведица	226.5000	68	Мала Ведмедиця
+Vel	Vela	Паруса	143.2500	-46	Вітрила
+Vir	Virgo	Дева	199.5000	-4	Діва
+Vol	Volans	Летучая Рыба	111.0000	-73	Летюча Риба
+Vul	Vulpecula	Лисичка	295.5000	21	Лисичка
