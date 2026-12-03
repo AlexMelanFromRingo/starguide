@@ -1,5 +1,6 @@
 package starguide.app.process
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -65,6 +66,7 @@ data class SolveUi(
  * [compute] с отменой, подписи, сохранение подписанного снимка и запись в журнал ([entryId] — обновить запись).
  * Выбранная ссылка хранится в [handle] — после гибели процесса распознавание запускается заново.
  */
+@SuppressLint("StaticFieldLeak") // context — контекст приложения, не Activity
 class SolveViewModel(
     private val container: AppContainer,
     private val context: Context,

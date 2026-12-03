@@ -261,7 +261,7 @@ private fun Done(r: StackResultUi, preview: androidx.compose.ui.graphics.ImageBi
             style = MaterialTheme.typography.titleMedium,
         )
         if (r.rejected.isNotEmpty()) {
-            val shown = r.rejected.take(MAX_REJECTED_SHOWN).joinToString("\n") { context.getString(R.string.proc_rejected_item, it.index, it.reason) }
+            val shown = r.rejected.take(MAX_REJECTED_SHOWN).map { stringResource(R.string.proc_rejected_item, it.index, it.reason) }.joinToString("\n")
             Text(stringResource(R.string.proc_rejected_title), Modifier.padding(top = 8.dp), fontWeight = FontWeight.SemiBold)
             Muted(shown, Modifier.padding(top = 2.dp))
             val more = (r.total - r.used) - minOf(MAX_REJECTED_SHOWN, r.rejected.size)
