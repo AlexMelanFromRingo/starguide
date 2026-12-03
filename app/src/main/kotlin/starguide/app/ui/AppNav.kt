@@ -1,6 +1,8 @@
 package starguide.app.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -85,6 +87,7 @@ fun AppRoot() {
     val fullScreen = dest.isTab(SkyRoute::class) || dest.isTab(CaptureRoute::class)
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = c.bg,
         contentColor = c.ink,
         topBar = {
@@ -122,7 +125,7 @@ fun AppRoot() {
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(Modifier.fillMaxSize().padding(padding).then(if (onTab) Modifier else Modifier.navigationBarsPadding())) {
             NavHost(controller, startDestination = PlanRoute) {
                 appGraph(nav, onPlace = { placeDialog = true })
             }
