@@ -14,6 +14,8 @@ import starguide.app.data.CameraHardwareSource
 import starguide.app.data.Clock
 import starguide.app.data.DataStoreSettingsRepository
 import starguide.app.data.LocationRepository
+import starguide.app.data.OrientationSource
+import starguide.app.data.SensorOrientationSource
 import starguide.app.data.SettingsRepository
 import starguide.core.catalog.Catalog
 
@@ -26,6 +28,7 @@ interface AppContainer {
     val catalog: Catalog
     val cameraHardware: CameraHardwareSource
     val exposureTester: ExposureTester
+    val orientation: OrientationSource
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -40,4 +43,5 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val catalog: Catalog by lazy { Catalog.default }
     override val cameraHardware: CameraHardwareSource = CameraHardwareReader(app)
     override val exposureTester: ExposureTester = ExposureProbe(app)
+    override val orientation: OrientationSource = SensorOrientationSource(app)
 }

@@ -1,0 +1,355 @@
+package starguide.app.sky
+
+import android.hardware.GeomagneticField
+import android.hardware.SensorManager
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import starguide.app.AppContainer
+import starguide.app.data.CameraHardware
+import starguide.app.data.OrientationSource
+import starguide.core.guide.CameraAxes
+import starguide.core.guide.Calibration
+import starguide.core.guide.Guidance
+import starguide.core.guide.GuidanceState
+import starguide.core.guide.Guide
+import starguide.core.guide.Orientation
+import starguide.core.guide.OrientationSmoother
+import starguide.core.guide.Projection
+import starguide.core.guide.ScreenCamera
+import starguide.core.math.Angles
+import starguide.core.math.Mat3
+import starguide.core.math.Spherical
+import starguide.core.math.Vec3
+import starguide.core.sky.Body
+import starguide.core.sky.SkyModel
+import java.time.Duration
+import java.time.Instant
+import kotlin.math.atan
+import kotlin.math.hypot
+
+enum class SkyMode { CAMERA, MAP }
+
+/** Объектив для рамки кадра: поле зрения по длинной/короткой стороне, подпись «3x · 69 мм». */
+data class FrameLens(val id: String, val label: String, val longFovDeg: Double, val shortFovDeg: Double, val equivMm: Double)
+
+/** Кандидат для калибровки компаса. */
+data class CalibrationCandidate(val id: String, val title: String, val enu: Vec3, val altDeg: Double, val azDeg: Double, val offsetDeg: Double)
+
+/** Медленно меняющееся состояние экрана. */
+data class SkyUi(
+    val target: SkyTarget? = null,
+    val timeOffsetMin: Int = 0,
+    val time: Instant = Instant.now(),
+    val mode: SkyMode = SkyMode.CAMERA,
+    val sensorAvailable: Boolean = true,
+    val hasCompass: Boolean = true,
+    val compassWarning: Boolean = false,
+    val headingAccuracyDeg: Float? = null,
+    val declinationDeg: Double = 0.0,
+    val needPlace: Boolean = false,
+    val previewFov: Pair<Double, Double> = DEFAULT_FOV,
+    val frameLenses: List<FrameLens> = emptyList(),
+    val frameLens: FrameLens? = null,
+    val fovScale: Double = 1.0,
+    val calibrated: Boolean = false,
+    val calibrationSteps: Int = 0,
+) {
+    val isLive: Boolean get() = timeOffsetMin == 0
+
+    companion object {
+        /** Основная камера ~24 мм экв., 4:3: 71,6° × 56,8°. */
+        val DEFAULT_FOV = 71.6 to 56.8
+    }
+}
+
+/** Быстро меняющееся состояние (каждый отсчёт датчика): оси камеры, подсказка, фокус проекции. */
+data class SkyLive(val axes: CameraAxes?, val guidance: Guidance?, val cam: ScreenCamera?, val targetEnu: Vec3?)
+
+sealed interface SkyEvent {
+    data object EnteredTarget : SkyEvent
+    data class Speak(val guidance: Guidance) : SkyEvent
+}
+
+class SkyViewModel(private val container: AppContainer, private val orientation: OrientationSource, initialTarget: String?) : ViewModel() {
+    private val catalog = container.catalog
+    private val _ui = MutableStateFlow(SkyUi(time = container.clock.now(), sensorAvailable = orientation.available, hasCompass = orientation.hasCompass, mode = if (orientation.available) SkyMode.CAMERA else SkyMode.MAP))
+    val ui: StateFlow<SkyUi> = _ui
+    private val _live = MutableStateFlow(SkyLive(null, null, null, null))
+    val live: StateFlow<SkyLive> = _live
+    private val _snapshot = MutableStateFlow<SkySnapshot?>(null)
+    val snapshot: StateFlow<SkySnapshot?> = _snapshot
+    private val _events = MutableSharedFlow<SkyEvent>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val events: SharedFlow<SkyEvent> = _events
+
+    private var sky: SkyModel? = null
+    private val smoother = OrientationSmoother(0.25)
+    private var rotation: FloatArray? = null
+    private var manualAlt = 30.0
+    private var manualAz = 180.0
+    private var viewW = 0f
+    private var viewH = 0f
+    private var wasOnTarget = false
+    private var lastSpoken = 0L
+    private var lastSpokenState: GuidanceState? = null
+    private var correction: Mat3 = Mat3.IDENTITY
+    private var lastCalibration: Pair<Vec3, Vec3>? = null
+    private var sensorJob: Job? = null
+    private var targetEnu: Vec3? = null
+
+    init {
+        _ui.update { it.copy(target = SkyTarget.resolve(catalog, initialTarget)) }
+        viewModelScope.launch {
+            container.settings.settings.distinctUntilChangedBy { Triple(it.place, it.compassCorrection, it.fovScale) }.collect { s ->
+                val place = s.place
+                sky = place?.let { SkyModel(it.location) }
+                correction = Mat3.fromList(s.compassCorrection) ?: Mat3.IDENTITY
+                val decl = place?.let {
+                    GeomagneticField(it.location.latDeg.toFloat(), it.location.lonDeg.toFloat(), it.location.heightM.toFloat(), System.currentTimeMillis()).declination.toDouble()
+                } ?: 0.0
+                _ui.update { it.copy(needPlace = place == null, declinationDeg = decl, fovScale = s.fovScale, calibrated = s.compassCorrection.size == 9) }
+                refreshSnapshot()
+            }
+        }
+        viewModelScope.launch {
+            val hw = runCatching { container.cameraHardware.read() }.getOrDefault(emptyList())
+            val back = hw.filter { it.facingBack && it.focalLengthsMm.isNotEmpty() && it.sensorWidthMm != null && it.sensorHeightMm != null }
+            val main = back.filter { it.physicalOf == null }.minByOrNull { kotlin.math.abs((it.equiv35mm ?: 24.0) - 24.0) }
+            val lenses = back.mapNotNull(::frameLens).distinctBy { Math.round(it.equivMm) }.sortedBy { it.equivMm }
+            _ui.update { u ->
+                u.copy(
+                    previewFov = main?.let(::fovOf) ?: SkyUi.DEFAULT_FOV,
+                    frameLenses = lenses,
+                    frameLens = u.frameLens ?: lenses.firstOrNull { it.equivMm > 50 } ?: lenses.firstOrNull(),
+                )
+            }
+        }
+        viewModelScope.launch {
+            while (true) {
+                delay(2_000)
+                if (_ui.value.isLive) refreshSnapshot()
+            }
+        }
+        if (!orientation.available) recompute()
+    }
+
+    /** Подписка на датчик — пока экран виден (вызывать из LifecycleStartEffect). */
+    fun startSensors() {
+        if (sensorJob != null || !orientation.available) return
+        sensorJob = viewModelScope.launch {
+            orientation.samples().collect { s ->
+                rotation = smoother.update(s.rotation)
+                val warn = s.accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW || (s.headingAccuracyDeg ?: 0f) > 20f
+                if (warn != _ui.value.compassWarning || s.headingAccuracyDeg != _ui.value.headingAccuracyDeg) {
+                    _ui.update { it.copy(compassWarning = warn, headingAccuracyDeg = s.headingAccuracyDeg) }
+                }
+                recompute()
+            }
+        }
+    }
+
+    fun stopSensors() {
+        sensorJob?.cancel()
+        sensorJob = null
+        smoother.reset()
+    }
+
+    fun setViewport(w: Float, h: Float) {
+        if (w == viewW && h == viewH) return
+        viewW = w
+        viewH = h
+        recompute()
+    }
+
+    fun setTarget(id: String?) {
+        _ui.update { it.copy(target = SkyTarget.resolve(catalog, id)) }
+        wasOnTarget = false
+        updateTargetEnu()
+        recompute()
+    }
+
+    fun setTimeOffsetMinutes(m: Int) {
+        _ui.update { it.copy(timeOffsetMin = m.coerceIn(-12 * 60, 24 * 60)) }
+        refreshSnapshot()
+    }
+
+    fun setMode(mode: SkyMode) = _ui.update { it.copy(mode = mode) }
+
+    fun setFrameLens(lens: FrameLens?) {
+        _ui.update { it.copy(frameLens = lens) }
+        recompute()
+    }
+
+    fun setFovScale(v: Double) {
+        viewModelScope.launch { container.settings.update { it.copy(fovScale = v.coerceIn(0.8, 1.25)) } }
+    }
+
+    /** Перетаскивание в режиме «Карта» без датчика: сдвиг направления взгляда. */
+    fun drag(dxPx: Float, dyPx: Float) {
+        if (orientation.available && sensorJob != null) return
+        val f = _live.value.cam?.focalPx ?: return
+        manualAz = Angles.wrap360(manualAz - Math.toDegrees(atan(dxPx / f.toDouble())))
+        manualAlt = (manualAlt + Math.toDegrees(atan(dyPx / f.toDouble()))).coerceIn(-89.0, 89.0)
+        recompute()
+    }
+
+    /** Переход к лучшему времени для цели этой ночью (наибольшая высота при Солнце ниже −12°). */
+    fun jumpToBestTime() {
+        val target = _ui.value.target ?: return
+        val model = sky ?: return
+        viewModelScope.launch {
+            val now = container.clock.now()
+            val best = withContext(Dispatchers.Default) {
+                var bestT: Instant? = null
+                var bestAlt = -90.0
+                var t = now
+                val end = now.plus(Duration.ofHours(18))
+                while (t.isBefore(end)) {
+                    if (model.sunAltDeg(t) < -12) {
+                        val alt = Spherical.altAz(target.enu(model, t)).altDeg
+                        if (alt > bestAlt) { bestAlt = alt; bestT = t }
+                    }
+                    t = t.plus(Duration.ofMinutes(10))
+                }
+                bestT
+            }
+            if (best != null) setTimeOffsetMinutes(Duration.between(now, best).toMinutes().toInt())
+        }
+    }
+
+    /** Кандидаты для калибровки: яркие объекты над горизонтом, ближайшие к прицелу — первыми. */
+    fun calibrationCandidates(): List<CalibrationCandidate> {
+        val snap = _snapshot.value ?: return emptyList()
+        val fwd = _live.value.axes?.forward
+        val out = ArrayList<CalibrationCandidate>()
+        for (b in snap.bodies) if (b.altDeg > 3 && b.body != Body.URANUS && b.body != Body.NEPTUNE) {
+            val aa = Spherical.altAz(b.enu)
+            out += CalibrationCandidate(b.body.id, b.body.displayName, b.enu, aa.altDeg, aa.azDeg, fwd?.let { Angles.separationDeg(it, b.enu) } ?: 0.0)
+        }
+        for ((i, name) in snap.starLabels) {
+            if (snap.starMag[i] > 1.6) continue
+            val v = Vec3(snap.starXyz[i * 3].toDouble(), snap.starXyz[i * 3 + 1].toDouble(), snap.starXyz[i * 3 + 2].toDouble())
+            val aa = Spherical.altAz(v)
+            if (aa.altDeg < 8) continue
+            out += CalibrationCandidate("STAR:$i", name, v, aa.altDeg, aa.azDeg, fwd?.let { Angles.separationDeg(it, v) } ?: 0.0)
+        }
+        return out.sortedBy { it.offsetDeg }
+    }
+
+    /**
+     * Калибровка: объект [c] сейчас в прицеле. Первая звезда исправляет азимут, вторая (≥ 20° от первой) — полный поворот.
+     * Работает только в реальном времени (смещение времени = 0).
+     */
+    fun calibrateWith(c: CalibrationCandidate): Boolean {
+        if (!_ui.value.isLive) return false
+        val axes = _live.value.axes ?: return false
+        val predicted = axes.forward
+        val prev = lastCalibration
+        val delta = if (prev != null && Angles.separationDeg(prev.first, c.enu) > 20) {
+            // предсказание первой звезды — с учётом уже применённой поправки
+            Calibration.triad(c.enu, predicted, prev.first, prev.second)
+        } else {
+            Calibration.yawOnly(c.enu, predicted)
+        }
+        val next = delta * correction
+        // пара (наблюдение, предсказание уже с новой поправкой) — для следующего шага TRIAD
+        lastCalibration = c.enu to (delta * predicted)
+        viewModelScope.launch { container.settings.update { it.copy(compassCorrection = next.toList()) } }
+        correction = next
+        _ui.update { it.copy(calibrated = true, calibrationSteps = it.calibrationSteps + 1) }
+        recompute()
+        return true
+    }
+
+    fun resetCalibration() {
+        lastCalibration = null
+        correction = Mat3.IDENTITY
+        viewModelScope.launch { container.settings.update { it.copy(compassCorrection = emptyList()) } }
+        _ui.update { it.copy(calibrated = false, calibrationSteps = 0) }
+        recompute()
+    }
+
+    private fun refreshSnapshot() {
+        val model = sky ?: return
+        val t = container.clock.now().plus(Duration.ofMinutes(_ui.value.timeOffsetMin.toLong()))
+        _ui.update { it.copy(time = t) }
+        viewModelScope.launch {
+            val snap = withContext(Dispatchers.Default) { SkySnapshot.compute(catalog, model, t) }
+            _snapshot.value = snap
+            updateTargetEnu()
+            recompute()
+        }
+    }
+
+    private fun updateTargetEnu() {
+        val model = sky
+        val target = _ui.value.target
+        targetEnu = if (model != null && target != null) target.enu(model, _ui.value.time) else null
+    }
+
+    private fun currentAxes(): CameraAxes? {
+        val r = rotation ?: if (!orientation.available || sensorJob == null) Orientation.rotationLookingAt(manualAlt, manualAz) else return null
+        val corr = if (rotation == null) Mat3.IDENTITY else correction
+        val decl = if (rotation == null || !orientation.hasCompass) 0.0 else _ui.value.declinationDeg
+        return runCatching { Orientation.axes(r, 0, decl, corr) }.getOrNull()
+    }
+
+    private fun recompute() {
+        val axes = currentAxes()
+        val u = _ui.value
+        val cam = if (viewW > 0 && viewH > 0) {
+            ScreenCamera(viewW, viewH, Projection.focalPxForView(u.previewFov.first, u.previewFov.second, viewW, viewH, 1.0, u.fovScale))
+        } else {
+            null
+        }
+        val t = targetEnu
+        val g = if (axes != null && cam != null && t != null) {
+            val thr = Guide.onTargetThresholdDeg(u.frameLens?.shortFovDeg ?: u.previewFov.second)
+            Guide.compute(axes, t, cam, thr, wasOnTarget)
+        } else {
+            null
+        }
+        if (g != null && u.isLive) {
+            val on = g.state == GuidanceState.ON_TARGET
+            if (on && !wasOnTarget) _events.tryEmit(SkyEvent.EnteredTarget)
+            val now = System.currentTimeMillis()
+            if (g.state != lastSpokenState || now - lastSpoken > 3_500) {
+                if (g.state != lastSpokenState || !on) {
+                    _events.tryEmit(SkyEvent.Speak(g))
+                    lastSpoken = now
+                    lastSpokenState = g.state
+                }
+            }
+            wasOnTarget = on
+        }
+        _live.value = SkyLive(axes, g, cam, t)
+    }
+
+    companion object {
+        fun fovOf(h: CameraHardware): Pair<Double, Double>? {
+            val f = h.focalLengthsMm.firstOrNull()?.toDouble() ?: return null
+            val w = h.sensorWidthMm?.toDouble() ?: return null
+            val hh = h.sensorHeightMm?.toDouble() ?: return null
+            val long = Math.toDegrees(2 * atan(maxOf(w, hh) / (2 * f)))
+            val short = Math.toDegrees(2 * atan(minOf(w, hh) / (2 * f)))
+            return long to short
+        }
+
+        fun frameLens(h: CameraHardware): FrameLens? {
+            val (long, short) = fovOf(h) ?: return null
+            val eq = h.equiv35mm ?: (43.27 / (2 * Math.tan(Math.toRadians(hypot(long, short) / 2))))
+            return FrameLens(h.id, "", long, short, eq)
+        }
+    }
+}
