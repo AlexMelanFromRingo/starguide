@@ -1,5 +1,6 @@
 package starguide.app
 
+import android.util.Log
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -54,14 +55,17 @@ class PlanScreenTest {
 
     @Test
     fun tonightHeader_calendarOf42Days_andNightCardOpens() {
+        val t0 = System.nanoTime()
         val app = launch(container())
         compose.waitUntilExactlyOneExists(hasTestTag("darkHeader"), 15_000)
+        Log.i("PlanScreenTest", "tonight shown in ${(System.nanoTime() - t0) / 1_000_000} ms after launch")
         compose.onNodeWithTag("darkHeader").assertIsDisplayed()
         compose.onNodeWithTag("moonLine").assertIsDisplayed()
         compose.onNodeWithTag("nightTitle").assertIsDisplayed()
         assertTrue("прогноз запрошен для места", (app.weather as FakeWeatherRepository).refreshCount >= 1)
 
         scrollToCalendar()
+        Log.i("PlanScreenTest", "calendar shown in ${(System.nanoTime() - t0) / 1_000_000} ms after launch")
         compose.onAllNodesWithTag("calDay").assertCountEquals(42)
 
         compose.onAllNodesWithTag("calDay")[10].performClick()
