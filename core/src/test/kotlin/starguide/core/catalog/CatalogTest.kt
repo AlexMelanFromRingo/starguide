@@ -1,5 +1,7 @@
 package starguide.core.catalog
 
+import starguide.core.i18n.L10n
+import starguide.core.i18n.Lang
 import kotlin.system.measureTimeMillis
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -76,6 +78,70 @@ class CatalogTest {
         assertEquals(starguide.core.i18n.Lang.UK, starguide.core.i18n.Lang.fromTag("uk-UA"))
         assertEquals(starguide.core.i18n.Lang.EN, starguide.core.i18n.Lang.fromTag("de"))
         assertEquals("BODY:MARS", catalog.search("mars").first().id)
+    }
+
+    @Test
+    fun contentComplete() {
+        val placeholder = Regex("^M\\d+ — ")
+        val messier = catalog.dsos.filter { it.messier != null }
+        assertEquals(110, messier.size)
+        for (d in messier) {
+            assertTrue(!placeholder.containsMatchIn(d.nameRu), "${d.id}: заглушка вместо названия «${d.nameRu}»")
+            assertTrue(d.descriptionRu.isNotBlank(), "${d.id}: нет описания")
+        }
+        assertTrue(catalog.dsos.size >= 145, "DSO всего ${catalog.dsos.size}")
+        assertTrue(catalog.dsos.count { it.messier == null } >= 35)
+        for (d in catalog.dsos) {
+            assertNotNull(catalog.constellation(d.con), "${d.id}: неизвестное созвездие «${d.con}»")
+            assertTrue(d.difficulty in 1..3, "${d.id}: сложность ${d.difficulty}")
+            assertTrue(d.nameRu.isNotBlank() && d.nameEn.isNotBlank() && d.nameUk.isNotBlank(), "${d.id}: нет названия на одном из языков")
+            assertTrue(
+                d.descriptionRu.isNotBlank() && d.descriptionEn.isNotBlank() && d.descriptionUk.isNotBlank(),
+                "${d.id}: нет описания на одном из языков",
+            )
+        }
+        val required = listOf(
+            "GC", "MWCYG", "MWSCT", "RHOOPH", "NGC869", "NGC7000", "IC5070", "NGC2237", "NGC2244", "NGC1499", "IC1805", "IC1848",
+            "NGC6960", "NGC6992", "IC434", "BARNARD_LOOP", "NGC3372", "NGC5139", "NGC104", "LMC", "SMC", "NGC253", "NGC4565",
+            "NGC891", "IC1396", "NGC6888", "NGC457", "NGC7293", "HYADES", "Cr399", "NGC6231", "MEL20", "MEL111", "NGC2070",
+            "NGC4755", "IC2602",
+        )
+        for (id in required) assertNotNull(catalog.dso(id), "нет объекта $id")
+
+        // украинские названия созвездий и звёзд
+        assertTrue(catalog.constellations.all { it.nameUk.isNotBlank() }, "не у всех созвездий есть nameUk")
+        val noUk = catalog.stars.filter { it.nameRu != null && it.nameUk.isNullOrBlank() }.map { it.hip }
+        assertTrue(noUk.isEmpty(), "нет украинских имён у HIP ${noUk.take(10)} (всего ${noUk.size})")
+
+        // поиск и обозначения
+        assertEquals("HYADES", catalog.search("гиады").first().id)
+        assertTrue(catalog.dso("HYADES")!!.nameRu.contains("Гиад"))
+        assertEquals("NGC7000", catalog.search("северная америка").first().id)
+        assertEquals("NGC7000", catalog.dso("NGC 7000")!!.id)
+        assertEquals("M1", catalog.search("Крабоподібна").first().id)
+
+        // координаты, введённые вручную или проверенные по SIMBAD
+        val lmc = catalog.dso("LMC")!!
+        assertTrue(lmc.decDeg < -60)
+        assertEquals(80.9, lmc.raDeg, 1.0)
+        assertEquals(-69.8, lmc.decDeg, 1.0)
+        val smc = catalog.dso("SMC")!!
+        assertEquals(13.2, smc.raDeg, 1.0)
+        assertEquals(-72.8, smc.decDeg, 1.0)
+        val hyades = catalog.dso("HYADES")!!
+        assertEquals(66.7, hyades.raDeg, 1.0)
+        assertEquals(15.9, hyades.decDeg, 1.0)
+        val needle = catalog.dso("NGC4565")!!
+        assertEquals(189.09, needle.raDeg, 0.1)
+        assertEquals(25.99, needle.decDeg, 0.1)
+
+        // названия на разных языках
+        assertTrue(L10n.with(Lang.EN) { catalog.dso("M1")!!.name }.contains("Crab"))
+        assertEquals("Велика Ведмедиця", L10n.with(Lang.UK) { catalog.constellation("UMa")!!.name })
+        assertEquals("Плеяди", L10n.with(Lang.UK) { catalog.dso("M45")!!.name })
+        assertEquals("Сіріус", L10n.with(Lang.UK) { catalog.star(32349)!!.displayName })
+        assertEquals("Andromeda Galaxy", L10n.with(Lang.EN) { catalog.dso("M31")!!.name })
+        assertTrue(L10n.with(Lang.UK) { catalog.dso("NGC7000")!!.description }.contains("Денеб"))
     }
 
     @Test
