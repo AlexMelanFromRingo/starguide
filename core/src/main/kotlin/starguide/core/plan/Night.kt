@@ -73,13 +73,17 @@ data class NightBounds(
     val minSunAltDeg: Double? = null,
     val maxSunAltDeg: Double? = null,
 ) {
-    /** Начало «ночи» для перебора: закат, иначе местные 18:00. */
-    val windowStart: Instant get() = sunset ?: eveningDate.atTime(18, 0).atZone(zone).toInstant()
+    /**
+     * Начало «ночи» для перебора: закат; в полярную ночь — первое из вечерних сумерек (гражданские → навигационные →
+     * астрономические), чтобы окно вмещало всю темноту; если нет ничего — местные 18:00.
+     */
+    val windowStart: Instant
+        get() = sunset ?: civilDusk ?: nauticalDusk ?: astroDusk ?: eveningDate.atTime(18, 0).atZone(zone).toInstant()
 
-    /** Конец «ночи» для перебора: восход, иначе местные 06:00 следующего дня (всегда позже [windowStart]). */
+    /** Конец «ночи» для перебора: восход (или последнее из утренних сумерек), иначе местные 06:00; всегда позже [windowStart]. */
     val windowEnd: Instant
         get() {
-            val end = sunrise ?: eveningDate.plusDays(1).atTime(6, 0).atZone(zone).toInstant()
+            val end = sunrise ?: civilDawn ?: nauticalDawn ?: astroDawn ?: eveningDate.plusDays(1).atTime(6, 0).atZone(zone).toInstant()
             return if (end > windowStart) end else windowStart.plus(Duration.ofHours(12))
         }
 

@@ -21,11 +21,18 @@ object Moon {
     fun info(loc: GeoLocation, from: Instant): MoonInfo {
         val observer = Observer(loc.latDeg, loc.lonDeg, loc.heightM)
         val t = from.toAeTime()
-        val illum = Night.safe { illumination(AeBody.Moon, t).phaseFraction }?.coerceIn(0.0, 1.0) ?: 0.0
-        val phase = Night.safe { moonPhase(t) } ?: 0.0
+        val (illum, phase) = phaseAt(from)
         val rise = Night.safe { searchRiseSet(AeBody.Moon, observer, Direction.Rise, t, 1.5) }?.toInstant()
         val set = Night.safe { searchRiseSet(AeBody.Moon, observer, Direction.Set, t, 1.5) }?.toInstant()
         return MoonInfo(illum, phase, phaseName(phase), rise, set)
+    }
+
+    /** Освещённость 0..1 и фаза (градусы) на момент [t]. */
+    internal fun phaseAt(t: Instant): Pair<Double, Double> {
+        val time = t.toAeTime()
+        val illum = Night.safe { illumination(AeBody.Moon, time).phaseFraction }?.coerceIn(0.0, 1.0) ?: 0.0
+        val phase = Night.safe { moonPhase(time) } ?: 0.0
+        return illum to phase
     }
 
     /** Название фазы на текущем языке; точные фазы — в пределах ±6° (около полусуток). */
