@@ -73,6 +73,12 @@ internal class QuadWarp(val cx: Double, val cy: Double, val s: Double, val a: Do
     }
 }
 
+/** Координата, отличающаяся от целой меньше чем на 1e−9, считается целой (тождественный перенос — без интерполяции). */
+internal fun snap(v: Double): Double {
+    val r = Math.rint(v)
+    return if (abs(v - r) < 1e-9) r else v
+}
+
 /**
  * Уточнение модели переноса по звёздам: начиная с аффинного совмещения, звёзды опорного кадра заново сопоставляются
  * со звёздами кадра по предсказанию текущей модели, модель (квадратичная при ≥ 15 парах, иначе аффинная) подгоняется
@@ -179,5 +185,49 @@ internal object WarpRefiner {
             if (abs(m.mapX(x, y) - base.mapX(x, y)) > limit || abs(m.mapY(x, y) - base.mapY(x, y)) > limit) return false
         }
         return true
+    }
+}
+
+/**
+ * Совмещение кадра с опорным для сложения: подобие → (при плохой точности) аффинное → уточнение квадратичным
+ * переносом ([WarpRefiner]). Общий для [Stacker] и [LiveStacker].
+ */
+internal object StarAlignment {
+    sealed interface Outcome {
+        /** [affine] — «кадр → опорный» (для отчёта), [warp] — «опорный → кадр» (для переноса). */
+        class Ok(val affine: Transform2D, val warp: QuadWarp, val matches: Int, val rms: Double) : Outcome
+        class NoMatch(val matches: Int) : Outcome
+        class BadFit(val rms: Double) : Outcome
+    }
+
+    fun align(
+        ref: List<starguide.core.solve.DetectedStar>,
+        refX: DoubleArray,
+        refY: DoubleArray,
+        frame: List<starguide.core.solve.DetectedStar>,
+        w: Int,
+        h: Int,
+        minMatches: Int,
+        maxRms: Double,
+    ): Outcome {
+        var r = FrameAligner.align(ref, frame, allowAffine = false)
+        if (r != null && r.rmsPx > maxRms) {
+            val aff = FrameAligner.align(ref, frame, allowAffine = true)
+            if (aff != null && aff.rmsPx < r.rmsPx) r = aff
+        }
+        if (r == null) return Outcome.NoMatch(0)
+        if (r.matches < minMatches) return Outcome.NoMatch(r.matches)
+        var warp = QuadWarp.fromAffine(r.transform.inverse(), w, h)
+        var matches = r.matches
+        var rms = r.rmsPx
+        val fx = DoubleArray(frame.size) { frame[it].x }
+        val fy = DoubleArray(frame.size) { frame[it].y }
+        val refined = WarpRefiner.refine(refX, refY, fx, fy, r.transform, r.rmsPx, w, h)
+        val better = refined.rms <= rms * 1.05 + 0.05 || (refined.rms <= maxRms && refined.matches > matches)
+        if (refined.matches >= minMatches && better) {
+            warp = refined.warp; matches = refined.matches; rms = refined.rms
+        }
+        if (rms > maxRms) return Outcome.BadFit(rms)
+        return Outcome.Ok(r.transform, warp, matches, rms)
     }
 }
