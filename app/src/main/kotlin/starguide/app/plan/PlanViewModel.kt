@@ -318,7 +318,9 @@ internal class PlanSource(private val container: AppContainer, scope: CoroutineS
             val loc = place.location
             val f = fc?.takeIf { it.matches(loc) }
             val zone = place.zoneId?.let(::zoneOrNull) ?: f?.timezone?.let(::zoneOrNull) ?: ZoneId.systemDefault()
-            PlanInputs(loc, zone, f, shot, CameraLenses.lenses(hw).ifEmpty { CameraLens.FALLBACK }, skyBrightnessOf(bortle), lang)
+            // ошибка в описании камер не должна обрывать поток входов (и весь экран): тогда — пресеты
+            val lenses = runCatching { CameraLenses.lenses(hw) }.getOrDefault(emptyList()).ifEmpty { CameraLens.FALLBACK }
+            PlanInputs(loc, zone, f, shot, lenses, skyBrightnessOf(bortle), lang)
         }
     }.distinctUntilChanged()
 
