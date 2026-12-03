@@ -66,6 +66,9 @@ data class SkyUi(
     val fovScale: Double = 1.0,
     val calibrated: Boolean = false,
     val calibrationSteps: Int = 0,
+    /** Ближайший восход цели (если сейчас под горизонтом); null — над горизонтом или не взойдёт за сутки. */
+    val targetRise: Instant? = null,
+    val targetBelow: Boolean = false,
 ) {
     val isLive: Boolean get() = timeOffsetMin == 0
 
@@ -318,10 +321,32 @@ class SkyViewModel(
         }
     }
 
+    private var riseKey: Pair<String, Long>? = null
+
     private fun updateTargetEnu() {
         val model = sky
         val target = _ui.value.target
-        targetEnu = if (model != null && target != null) target.enu(model, _ui.value.time) else null
+        val t = _ui.value.time
+        targetEnu = if (model != null && target != null) target.enu(model, t) else null
+        val enu = targetEnu
+        if (model == null || target == null || enu == null) return
+        val below = Spherical.altAz(enu).altDeg < 0
+        // восход ищем не чаще раза в 10 минут модельного времени
+        val key = target.id to t.epochSecond / 600
+        if (below && key != riseKey) {
+            riseKey = key
+            var rise: Instant? = null
+            var tt = t
+            val end = t.plus(Duration.ofHours(24))
+            while (tt.isBefore(end)) {
+                tt = tt.plus(Duration.ofMinutes(5))
+                if (Spherical.altAz(target.enu(model, tt)).altDeg >= 0) { rise = tt; break }
+            }
+            _ui.update { it.copy(targetBelow = true, targetRise = rise) }
+        } else if (!below && _ui.value.targetBelow) {
+            riseKey = null
+            _ui.update { it.copy(targetBelow = false, targetRise = null) }
+        }
     }
 
     private fun currentAxes(): CameraAxes? {

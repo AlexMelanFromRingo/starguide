@@ -47,4 +47,6 @@
     <string name="sky_voice_behind">Turn around</string>
     <string name="sky_voice_below">Below the horizon</string>
     <string name="sky_capture">Shoot</string>
+    <string name="sky_rises_at">Rises at %1$s</string>
+    <string name="sky_not_rising">Does not rise in the next 24 hours</string>
 </resources>
