@@ -191,6 +191,8 @@ class LiveStackerTest {
         assertTrue(live.snapshot().data.all { it == 0f })
         assertIs<LiveFrameResult.Accepted>(live.add(frames[3]))
         assertEquals(1, live.acceptedCount)
+        // опорный кадр переносится тождественно — без пересэмплинга
+        assertTrue(live.snapshot().data.contentEquals(frames[3].data))
     }
 
     @Test
@@ -202,6 +204,8 @@ class LiveStackerTest {
         val times = ArrayList<Double>()
         for (i in 0 until 8) {
             val (img, _) = driftFrame(i, w, h, noise = 0.03)
+            // мусор от генерации синтетических кадров не должен попадать в замер add()
+            System.gc()
             val t0 = System.nanoTime()
             val r = live.add(img)
             val ms = (System.nanoTime() - t0) / 1e6

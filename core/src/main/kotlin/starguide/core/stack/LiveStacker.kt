@@ -157,38 +157,25 @@ class LiveStacker(val width: Int, val height: Int, val channels: Int, val option
                 ),
             )
         }
-        var r = FrameAligner.align(ref, stars, allowAffine = false)
-        if (r != null && r.rmsPx > options.maxRmsPx) {
-            val aff = FrameAligner.align(ref, stars, allowAffine = true)
-            if (aff != null && aff.rmsPx < r.rmsPx) r = aff
-        }
-        // уточнение переноса (квадратичная модель — перспектива при дрейфе и дисторсия к краям кадра)
-        var warp: QuadWarp? = null
-        if (r != null && r.matches >= options.minMatches) {
-            val fxs = DoubleArray(stars.size) { stars[it].x }
-            val fys = DoubleArray(stars.size) { stars[it].y }
-            val refined = WarpRefiner.refine(refX, refY, fxs, fys, r.transform, r.rmsPx, width, height)
-            if (refined.matches >= options.minMatches && refined.rms <= r.rmsPx * 1.05 + 0.05) {
-                warp = refined.warp
-                r = AlignResult(r.transform, refined.matches, refined.rms)
-            }
-        }
-        if (r == null || r.matches < options.minMatches) {
-            return reject(
+        // подобие → аффинное → квадратичный перенос (перспектива при дрейфе и дисторсия к краям кадра)
+        return when (val o = StarAlignment.align(ref, refX, refY, stars, width, height, options.minMatches, options.maxRmsPx)) {
+            is StarAlignment.Outcome.NoMatch -> reject(
                 LiveRejectKind.NO_MATCH,
-                if (r == null) {
+                if (o.matches == 0) {
                     tr("Could not align with the reference frame", "Не удалось совместить с опорным кадром", "Не вдалося сумістити з опорним кадром")
                 } else {
-                    tr("Too few common stars: ${r.matches}", "Мало общих звёзд: ${r.matches}", "Замало спільних зірок: ${r.matches}")
+                    tr("Too few common stars: ${o.matches}", "Мало общих звёзд: ${o.matches}", "Замало спільних зірок: ${o.matches}")
                 },
             )
+            is StarAlignment.Outcome.BadFit -> {
+                val e = L10n.num(o.rms, 1)
+                reject(LiveRejectKind.BAD_FIT, tr("Poor alignment: RMS $e px", "Плохое совмещение: СКО $e пикс.", "Погане суміщення: СКВ $e пікс."))
+            }
+            is StarAlignment.Outcome.Ok -> {
+                accumulate(frame, o.warp)
+                LiveFrameResult.Accepted(o.affine, o.matches, o.rms, fwhm)
+            }
         }
-        if (r.rmsPx > options.maxRmsPx) {
-            val e = L10n.num(r.rmsPx, 1)
-            return reject(LiveRejectKind.BAD_FIT, tr("Poor alignment: RMS $e px", "Плохое совмещение: СКО $e пикс.", "Погане суміщення: СКВ $e пікс."))
-        }
-        accumulate(frame, warp ?: QuadWarp.fromAffine(r.transform.inverse(), width, height))
-        return LiveFrameResult.Accepted(r.transform, r.matches, r.rmsPx, fwhm)
     }
 
     /** Яркость кадра (для 1 канала — сам кадр); null — есть нечисловые значения. */
@@ -254,7 +241,6 @@ class LiveStacker(val width: Int, val height: Int, val channels: Int, val option
         var rejected = 0L
         val qa = t.a
         val qb = t.b
-        val du = 1.0 / t.s
         for (y in y0 until y1) {
             // вдоль строки v постоянно: x' = ax + u·(bx + cx·u)
             val vv = (y - t.cy) / t.s
@@ -264,18 +250,18 @@ class LiveStacker(val width: Int, val height: Int, val channels: Int, val option
             val ay = qb[0] + qb[2] * vv + qb[5] * vv * vv
             val by = qb[1] + qb[4] * vv
             val cyq = qb[3]
-            var u = -t.cx / t.s
+            val invS = 1.0 / t.s
             var p = y * w
             for (x in 0 until w) {
-                val sx = ax + u * (bx + cxq * u)
-                val sy = ay + u * (by + cyq * u)
+                // u — напрямую (без накопления ошибки); почти целые координаты — точно целые (тождественный перенос без пересэмплинга)
+                val u = (x - t.cx) * invS
+                val sx = snap(ax + u * (bx + cxq * u))
+                val sy = snap(ay + u * (by + cyq * u))
                 if (sx >= -1e-6 && sy >= -1e-6 && sx <= maxX + 1e-6 && sy <= maxY + 1e-6) {
                     val cx = if (sx < 0.0) 0.0 else if (sx > maxX) maxX else sx
                     val cy = if (sy < 0.0) 0.0 else if (sy > maxY) maxY else sy
-                    var ix = cx.toInt()
-                    var iy = cy.toInt()
-                    if (ix > w - 2) ix = max(0, w - 2)
-                    if (iy > h - 2) iy = max(0, h - 2)
+                    val ix = cx.toInt()
+                    val iy = cy.toInt()
                     val fx = (cx - ix).toFloat()
                     val fy = (cy - iy).toFloat()
                     val x1 = min(ix + 1, w - 1)
@@ -330,7 +316,6 @@ class LiveStacker(val width: Int, val height: Int, val channels: Int, val option
                         }
                     }
                 }
-                u += du
                 p++
             }
         }
