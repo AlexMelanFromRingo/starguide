@@ -11,6 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
+import starguide.app.journal.EntryScreen
+import starguide.app.journal.JournalScreen
+import starguide.app.journal.NewEntryScreen
 
 /**
  * Регистрация экранов вкладок и вложенных экранов. Каждый экран подключается здесь одной строкой,
@@ -22,7 +26,9 @@ object ScreenRegistry {
         b.composable<AtlasRoute> { Pending("Atlas") }
         b.composable<SkyRoute> { Pending("Sky") }
         b.composable<CaptureRoute> { CaptureIntro(nav) }
-        b.composable<JournalRoute> { Pending("Journal") }
+        b.composable<JournalRoute> { JournalScreen(nav) }
+        b.composable<EntryRoute> { EntryScreen(nav, it.toRoute<EntryRoute>().id) }
+        b.composable<NewEntryRoute> { it.toRoute<NewEntryRoute>().let { r -> NewEntryScreen(nav, r.targetId, r.editId) } }
     }
 }
 
