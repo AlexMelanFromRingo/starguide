@@ -32,6 +32,24 @@ class Mat3(val m: DoubleArray) {
     fun row(i: Int) = Vec3(m[i * 3], m[i * 3 + 1], m[i * 3 + 2])
     fun column(j: Int) = Vec3(m[j], m[3 + j], m[6 + j])
 
+    /** Определитель. */
+    fun det(): Double =
+        m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6])
+
+    /**
+     * Собственный поворот: все элементы конечны, MᵀM ≈ E (каждый элемент — с точностью [tol]) и det ≈ +1.
+     * Вырожденная (например, из нулей) или зеркальная матрица поворотом не является.
+     */
+    fun isProperRotation(tol: Double = 1e-3): Boolean {
+        if (!m.all { it.isFinite() }) return false
+        for (i in 0..2) for (j in 0..2) {
+            var s = 0.0
+            for (k in 0..2) s += m[k * 3 + i] * m[k * 3 + j]
+            if (kotlin.math.abs(s - if (i == j) 1.0 else 0.0) > tol) return false
+        }
+        return kotlin.math.abs(det() - 1.0) <= tol
+    }
+
     fun toFloatArray() = FloatArray(9) { m[it].toFloat() }
     fun toList(): List<Double> = m.toList()
 
@@ -82,5 +100,8 @@ class Mat3(val m: DoubleArray) {
         }
 
         fun fromList(l: List<Double>): Mat3? = if (l.size == 9 && l.all { it.isFinite() }) Mat3(l.toDoubleArray()) else null
+
+        /** Матрица поворота из 9 чисел (построчно); null — не 9 чисел или не собственный поворот (см. [isProperRotation]). */
+        fun rotationFromList(l: List<Double>, tol: Double = 1e-3): Mat3? = fromList(l)?.takeIf { it.isProperRotation(tol) }
     }
 }

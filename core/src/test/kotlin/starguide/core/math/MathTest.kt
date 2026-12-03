@@ -66,6 +66,18 @@ class MathTest {
     }
 
     @Test
+    fun properRotationCheck() {
+        val r = Mat3.axisAngle(Vec3(1.0, 2.0, 3.0), 33.0) * Mat3.rotZ(40.0)
+        assertTrue(r.isProperRotation())
+        assertEquals(r, Mat3.rotationFromList(r.toList()))
+        assertEquals(null, Mat3.rotationFromList(List(9) { 0.0 }), "нули")
+        assertEquals(null, Mat3.rotationFromList(listOf(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0)), "зеркало, det = −1")
+        assertEquals(null, Mat3.rotationFromList(listOf(2.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 2.0)), "масштаб")
+        assertEquals(null, Mat3.rotationFromList(List(9) { Double.NaN }), "NaN")
+        assertEquals(null, Mat3.rotationFromList(listOf(1.0, 0.0, 0.0)), "не 9 чисел")
+    }
+
+    @Test
     fun raDecRoundTripAndSeparation() {
         val (ra, dec) = Spherical.raDec(Spherical.eqj(279.23, 38.78))
         near(ra, 279.23, 1e-9); near(dec, 38.78, 1e-9)

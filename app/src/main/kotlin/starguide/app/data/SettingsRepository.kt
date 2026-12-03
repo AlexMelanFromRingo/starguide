@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import starguide.core.math.Mat3
 import starguide.core.sky.GeoLocation
 
 interface SettingsRepository {
@@ -45,7 +46,8 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>, sco
 
     override val settings: StateFlow<Settings> = store.data
         .catch { emit(androidx.datastore.preferences.core.emptyPreferences()) }
-        .map(::read)
+        // read() не бросает; страховка на случай будущих полей — поток настроек не должен умирать
+        .map { p -> runCatching { read(p) }.getOrElse { Settings(loaded = true) } }
         .stateIn(scope, SharingStarted.Eagerly, Settings())
 
     override suspend fun update(transform: (Settings) -> Settings) {
@@ -55,16 +57,19 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>, sco
         }
     }
 
+    /** Разбор хранилища. Любое значение может оказаться мусором (битый файл, старая версия): негодное → по умолчанию. */
     private fun read(p: Preferences): Settings {
         val lat = p[K.lat]
         val lon = p[K.lon]
-        val place = if (lat != null && lon != null && lat in -90.0..90.0 && lon in -180.0..180.0) {
-            Place(
-                GeoLocation(lat, lon, p[K.height] ?: 0.0),
-                p[K.placeName] ?: "",
-                runCatching { PlaceSource.valueOf(p[K.placeSource] ?: "MANUAL") }.getOrDefault(PlaceSource.MANUAL),
-                p[K.zone],
-            )
+        val place = if (lat != null && lon != null && lat.isFinite() && lon.isFinite() && lat in -90.0..90.0 && lon in -180.0..180.0) {
+            runCatching {
+                Place(
+                    GeoLocation(lat, lon, p[K.height]?.takeIf { it.isFinite() }?.coerceIn(MIN_HEIGHT_M, MAX_HEIGHT_M) ?: 0.0),
+                    p[K.placeName] ?: "",
+                    runCatching { PlaceSource.valueOf(p[K.placeSource] ?: "MANUAL") }.getOrDefault(PlaceSource.MANUAL),
+                    p[K.zone],
+                )
+            }.getOrNull()
         } else {
             null
         }
@@ -77,12 +82,24 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>, sco
             notifyMinScore = (p[K.notifyMin] ?: 60).coerceIn(30, 95),
             voiceGuide = p[K.voice] ?: false,
             haptics = p[K.haptics] ?: true,
-            compassCorrection = p[K.correction]?.split(',')?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 9 }.orEmpty(),
-            fovScale = (p[K.fovScale] ?: 1.0).coerceIn(0.7, 1.3),
+            compassCorrection = parseCorrection(p[K.correction]),
+            fovScale = p[K.fovScale]?.takeIf { it.isFinite() }?.coerceIn(0.7, 1.3) ?: 1.0,
             captureLensId = p[K.lens],
             onboardingDone = p[K.onboarding] ?: false,
             lastNotifiedWindow = p[K.lastNotified] ?: 0L,
         )
+    }
+
+    /** Поправка компаса: 9 чисел собственного поворота; иначе (нули, NaN, искажённая матрица) — поправки нет. */
+    private fun parseCorrection(raw: String?): List<Double> {
+        val l = raw?.split(',')?.mapNotNull { it.trim().toDoubleOrNull() } ?: return emptyList()
+        return if (Mat3.rotationFromList(l) != null) l else emptyList()
+    }
+
+    private companion object {
+        /** Пределы высоты места (м): всё, что за ними, — ошибка датчика или мусор в хранилище. */
+        const val MIN_HEIGHT_M = -1_000.0
+        const val MAX_HEIGHT_M = 12_000.0
     }
 
     private fun write(p: MutablePreferences, s: Settings) {
