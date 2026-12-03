@@ -27,6 +27,12 @@ object L10n {
         Lang.UK -> uk
     }
 
+    /** Число с [digits] знаками после запятой: десятичная запятая для ru/uk, точка для en. */
+    fun num(x: Double, digits: Int = 0): String {
+        val s = if (digits <= 0) Math.round(x).toString() else String.format(java.util.Locale.ROOT, "%.${digits}f", x)
+        return if (lang == Lang.EN) s else s.replace('.', ',')
+    }
+
     /** Выполнить блок с другим языком (для тестов). */
     inline fun <T> with(l: Lang, block: () -> T): T {
         val old = lang
