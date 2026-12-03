@@ -72,8 +72,11 @@ class AtlasScreenTest {
         compose.onNode(hasText(title)).assertIsDisplayed()
 
         // видимость этой ночью считается в фоне, затем появляется график
-        compose.waitUntilExactlyOneExists(hasTestTag("altitudeChart"), 15_000)
-        compose.onNodeWithTag("object_screen").performScrollToNode(hasTestTag("altitudeChart"))
+        // на маленьком экране график ниже видимой области ленивого списка и не создан, пока до него не прокрутили
+        compose.waitUntilExactlyOneExists(hasTestTag("object_screen"), 30_000)
+        compose.waitUntil(45_000) {
+            runCatching { compose.onNodeWithTag("object_screen").performScrollToNode(hasTestTag("altitudeChart")) }.isSuccess
+        }
         compose.onNodeWithTag("altitudeChart").assertIsDisplayed()
     }
 
