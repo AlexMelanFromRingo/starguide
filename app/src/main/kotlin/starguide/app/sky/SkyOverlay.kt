@@ -59,13 +59,33 @@ class SkyPainter(private val density: Float) {
         else -> Color(0xFFFFC38A)
     }
 
-    private fun DrawScope.label(text: String, x: Float, y: Float, color: Color, bold: Boolean = false, dx: Float = 8f) {
-        val p = if (bold) boldPaint else textPaint
-        p.color = color.toArgb()
-        p.setShadowLayer(3f * density, 0f, 0f, android.graphics.Color.BLACK)
-        val w = p.measureText(text)
-        val tx = if (x + dx * density + w > size.width - 4) x - dx * density - w else x + dx * density
-        drawContext.canvas.nativeCanvas.drawText(text, tx, y + p.textSize / 3, p)
+    private class PendingLabel(val text: String, val x: Float, val y: Float, val color: Color, val bold: Boolean, val dx: Float, val priority: Int)
+
+    private val pending = ArrayList<PendingLabel>(256)
+    private val placed = ArrayList<android.graphics.RectF>(256)
+
+    /** Подпись откладывается и рисуется в конце кадра: сначала важные, наложения отбрасываются. */
+    private fun label(text: String, x: Float, y: Float, color: Color, bold: Boolean = false, dx: Float = 8f, priority: Int = 0) {
+        pending += PendingLabel(text, x, y, color, bold, dx, priority)
+    }
+
+    private fun DrawScope.flushLabels() {
+        placed.clear()
+        pending.sortByDescending { it.priority }
+        val canvas = drawContext.canvas.nativeCanvas
+        for (l in pending) {
+            val p = if (l.bold) boldPaint else textPaint
+            val w = p.measureText(l.text)
+            val tx = if (l.x + l.dx * density + w > size.width - 4) l.x - l.dx * density - w else l.x + l.dx * density
+            val top = l.y - p.textSize * 0.7f
+            val r = android.graphics.RectF(tx - 2, top - 2, tx + w + 2, top + p.textSize + 2)
+            if (placed.any { android.graphics.RectF.intersects(it, r) }) continue
+            placed += r
+            p.color = l.color.toArgb()
+            p.setShadowLayer(3f * density, 0f, 0f, android.graphics.Color.BLACK)
+            canvas.drawText(l.text, tx, l.y + p.textSize / 3, p)
+        }
+        pending.clear()
     }
 
     fun DrawScope.draw(
@@ -100,9 +120,12 @@ class SkyPainter(private val density: Float) {
             drawPath(path, if (isHorizon) c.horizon else c.skyLine.copy(alpha = 0.35f), style = Stroke(width = (if (isHorizon) 2f else 1f) * d))
         }
         texts.directions.forEachIndexed { i, name ->
-            if (project(axes, cam, Spherical.enu(1.5, i * 45.0)) && inView(cam)) label(name, px, py - 8 * d, c.horizon, bold = i % 2 == 0, dx = 0f)
+            if (project(axes, cam, Spherical.enu(1.5, i * 45.0)) && inView(cam)) label(name, px, py - 8 * d, c.horizon, bold = i % 2 == 0, dx = 0f, priority = 90)
         }
-        if (snap == null) return
+        if (snap == null) {
+            flushLabels()
+            return
+        }
         // линии созвездий
         if (showConstellations) {
             val lineColor = c.skyLine.copy(alpha = if (c.red) 0.55f else 0.45f)
@@ -120,7 +143,7 @@ class SkyPainter(private val density: Float) {
                 i += 6
             }
             for (lp in snap.conLabels) {
-                if (project(axes, cam, lp.enu) && inView(cam, 0f)) label(lp.text.uppercase(), px, py, c.skyLine.copy(alpha = 0.8f), dx = 0f)
+                if (project(axes, cam, lp.enu) && inView(cam, 0f)) label(lp.text.uppercase(), px, py, c.skyLine.copy(alpha = 0.8f), dx = 0f, priority = 20)
             }
         }
         // звёзды
@@ -133,7 +156,7 @@ class SkyPainter(private val density: Float) {
         }
         for ((k, name) in snap.starLabels) {
             if (project(axes, cam, xyz[k * 3].toDouble(), xyz[k * 3 + 1].toDouble(), xyz[k * 3 + 2].toDouble()) && inView(cam, 0f)) {
-                label(name, px, py, c.ink.copy(alpha = 0.85f))
+                label(name, px, py, c.ink.copy(alpha = 0.85f), priority = 60 - (snap.starMag[k] * 5).toInt())
             }
         }
         // объекты дальнего космоса
@@ -147,7 +170,7 @@ class SkyPainter(private val density: Float) {
             val ry = max(minPx, 7f * d)
             drawOval(if (sel) c.accent else dsoColor.copy(alpha = 0.7f), Offset(px - rx, py - ry), Size(rx * 2, ry * 2), style = Stroke(width = (if (sel) 2.5f else 1.2f) * d))
             if (sel || (o.altDeg > 5 && (o.dso.messier != null || o.dso.difficulty <= 1))) {
-                label(if (sel) o.dso.name else o.dso.designation, px + rx * 0.7f, py - ry * 0.7f, if (sel) c.accent else dsoColor, bold = sel)
+                label(if (sel) o.dso.name else o.dso.designation, px + rx * 0.7f, py - ry * 0.7f, if (sel) c.accent else dsoColor, bold = sel, priority = if (sel) 100 else 30)
             }
         }
         // Луна и планеты
@@ -157,7 +180,7 @@ class SkyPainter(private val density: Float) {
             val sel = target is SkyTarget.BodyT && target.body == b.body
             val r = if (isMoon) max(cam.focalPx * tan(Math.toRadians(0.26)).toFloat(), 9f * d) else 4.5f * d
             drawCircle(if (c.red) c.ink else if (isMoon) Color(0xFFF5F0D8) else Color(0xFFFFD27F), r, Offset(px, py))
-            label(b.body.displayName, px, py, if (sel) c.accent else c.ink, bold = sel, dx = 10f + r / d)
+            label(b.body.displayName, px, py, if (sel) c.accent else c.ink, bold = sel, dx = 10f + r / d, priority = if (sel) 100 else 80)
         }
         // рамка кадра выбранного объектива (портрет: длинная сторона — вертикаль)
         if (frame != null) {
@@ -166,9 +189,10 @@ class SkyPainter(private val density: Float) {
             val cx = cam.widthPx / 2; val cy = cam.heightPx / 2
             if (hw < cam.widthPx / 2 * 0.98f || hh < cam.heightPx / 2 * 0.98f) {
                 drawRect(c.accent.copy(alpha = 0.8f), Offset(cx - hw, cy - hh), Size(hw * 2, hh * 2), style = Stroke(width = 1.5f * d))
-                texts.lensLabel?.let { label(it, cx - hw, cy - hh - 10 * d, c.accent, dx = 0f) }
+                texts.lensLabel?.let { label(it, cx - hw, cy - hh - 10 * d, c.accent, dx = 0f, priority = 95) }
             }
         }
+        flushLabels()
         // цель
         val cx = cam.widthPx / 2; val cy = cam.heightPx / 2
         if (targetEnu != null && project(axes, cam, targetEnu) && inView(cam, 0f)) {

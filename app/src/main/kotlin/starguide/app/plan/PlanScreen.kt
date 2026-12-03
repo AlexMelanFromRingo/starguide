@@ -495,10 +495,7 @@ internal fun TargetCard(r: RankedTarget, fmt: Fmt, nav: Nav, modifier: Modifier 
     val v = r.visibility
     Panel(
         modifier
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.plan_open_object)) {
-                // Карточка объекта появляется с атласом; пока её нет — переход просто не выполняется.
-                runCatching { nav.to(ObjectRoute(id)) }
-            }
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.plan_open_object)) { nav.to(ObjectRoute(id)) }
             .testTag("target"),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -47,4 +47,6 @@
     <string name="sky_voice_behind">Розверніться</string>
     <string name="sky_voice_below">Під горизонтом</string>
     <string name="sky_capture">Зняти</string>
+    <string name="sky_rises_at">Зійде о %1$s</string>
+    <string name="sky_not_rising">Не зійде протягом доби</string>
 </resources>

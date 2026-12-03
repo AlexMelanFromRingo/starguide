@@ -162,6 +162,7 @@ fun SkyScreen(nav: Nav, targetId: String?, onPlace: () -> Unit) {
             Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = if (g?.state == GuidanceState.ON_TARGET) c.good else c.ink, modifier = Modifier.testTag("guidance"))
             val lines = buildList {
                 if (!ui.isLive) add(stringResource(R.string.sky_position_at, fmt.time(ui.time)))
+                if (ui.targetBelow) add(ui.targetRise?.let { stringResource(R.string.sky_rises_at, fmt.time(it)) } ?: stringResource(R.string.sky_not_rising))
                 ui.target?.let { t ->
                     live.targetEnu?.let { v ->
                         val aa = Spherical.altAz(v)

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calc_title">Калькулятор выдержки</string>
+    <string name="calc_source_camera2">Данные объективов: Camera2 (этот телефон)</string>
+    <string name="calc_source_presets">Данные объективов: приблизительные пресеты (Camera2 ничего не сообщил)</string>
+    <string name="calc_dec">Склонение цели: %1$s°</string>
+    <string name="calc_total">Общее накопление: %1$d мин</string>
+    <string name="calc_npf">Звёзды точками при 100%% (NPF)</string>
+    <string name="calc_relaxed">Мягкий предел, когда кадр смотрят целиком: %1$s · «Правило 500»: %2$s</string>
+    <string name="calc_recommended">Рекомендуется: %1$s × %2$d кадров, ISO %3$d</string>
+    <string name="calc_limited">Камера ограничивает выдержку %1$s</string>
+    <string name="calc_fov">Поле зрения: %1$s° × %2$s°, %3$s″/пикс</string>
+</resources>

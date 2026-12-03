@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -111,6 +113,7 @@ fun MyCameraScreen(nav: Nav) {
                     context.startActivity(Intent.createChooser(send, null))
                 }, Modifier.padding(top = 8.dp), enabled = !ui.loading)
             }
+            if (!ui.loading) item { ExposureCalculator(ui.cameras) }
             if (ui.loading) item { Muted(stringResource(R.string.mycam_loading)) }
             else if (ui.cameras.isEmpty()) item { Muted(stringResource(R.string.mycam_none)) }
             items(ui.cameras, key = { it.id }) { h ->
@@ -185,5 +188,44 @@ private fun CameraCard(h: CameraHardware, probe: ProbeState?, onProbe: () -> Uni
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ExposureCalculator(cameras: List<CameraHardware>) {
+    val container = LocalAppContainer.current
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    val c = LocalNightColors.current
+    val locale = currentLocale()
+    val fromCamera2 = remember(cameras) { starguide.app.data.CameraLenses.lenses(cameras) }
+    val lenses = fromCamera2.ifEmpty { starguide.core.optics.CameraLens.FALLBACK }
+    var lensId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(lenses.firstOrNull { kotlin.math.abs(it.zoomFactor - 1.0) < 0.2 }?.id ?: lenses.first().id) }
+    var dec by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0f) }
+    var total by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(10f) }
+    val lens = lenses.firstOrNull { it.id == lensId } ?: lenses.first()
+    val sky = starguide.core.optics.SkyBrightness.entries.minBy { kotlin.math.abs(it.bortle - settings.skyBortle) }
+    val plan = remember(lens, dec, total, sky) { starguide.core.optics.ExposureAdvisor.plan(lens, dec.toDouble(), sky, total.toDouble()) }
+    fun n(x: Double, d: Int = 1) = String.format(locale, "%.${d}f", x)
+    Panel {
+        Text(stringResource(R.string.calc_title), style = MaterialTheme.typography.titleMedium)
+        Muted(stringResource(if (fromCamera2.isNotEmpty()) R.string.calc_source_camera2 else R.string.calc_source_presets))
+        androidx.compose.foundation.layout.Row(Modifier.padding(top = 6.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (l in lenses) androidx.compose.material3.FilterChip(
+                selected = l.id == lens.id, onClick = { lensId = l.id },
+                label = { Text(l.label.substringBefore(" · ") + " · " + stringResource(R.string.sky_lens_mm, Math.round(l.equiv35mm).toString())) },
+                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(containerColor = c.panel, labelColor = c.ink, selectedContainerColor = c.accent, selectedLabelColor = c.onAccent),
+            )
+        }
+        Muted(stringResource(R.string.calc_fov, n(lens.hFovDeg), n(lens.vFovDeg), n(lens.arcsecPerPixel)))
+        Text(stringResource(R.string.calc_dec, dec.toInt().toString()), Modifier.padding(top = 8.dp))
+        starguide.app.settings.AppSlider(dec, -30f..89f, 0, { dec = Math.round(it).toFloat() }, {})
+        Text(stringResource(R.string.calc_total, total.toInt()))
+        starguide.app.settings.AppSlider(total, 2f..60f, 0, { total = Math.round(it).toFloat() }, {})
+        Muted(stringResource(R.string.calc_npf), Modifier.padding(top = 8.dp))
+        Text(exposureText(plan.npfStrictS), style = starguide.app.ui.theme.HugeNumber, color = c.ink, modifier = Modifier.testTag("npf"))
+        Muted(stringResource(R.string.calc_relaxed, exposureText(plan.npfRelaxedS), exposureText(plan.rule500S)))
+        Text(stringResource(R.string.calc_recommended, exposureText(plan.recommendedS), plan.frames, plan.iso), Modifier.padding(top = 6.dp), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        if (plan.limitedByCamera) Text(stringResource(R.string.calc_limited, exposureText(lens.exposureMaxS)), color = c.mid)
+        for (tip in plan.tips) Muted("• $tip")
     }
 }
