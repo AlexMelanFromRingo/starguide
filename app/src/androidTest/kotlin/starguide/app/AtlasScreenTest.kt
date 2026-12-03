@@ -3,7 +3,8 @@ package starguide.app
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -96,7 +97,9 @@ class AtlasScreenTest {
         compose.waitUntilExactlyOneExists(hasTestTag("atlas_row_M42"), 5_000)
         // отметка внутри нажимаемой строки — её семантика слита со строкой, ищем в несклеенном дереве
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("atlas_shot_M42"), useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
-        compose.onNodeWithTag("atlas_row_M42").assertTextContains(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.atlas_shot), substring = true)
+        // для TalkBack отметка читается вместе со строкой
+        val shot = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.atlas_shot)
+        compose.onNode(hasAnyAncestor(hasTestTag("atlas_row_M42")) and hasContentDescription(shot)).assertExists()
     }
 
     @Test
