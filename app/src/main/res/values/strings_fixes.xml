@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cap_journal_failed">Frames are saved, but the journal entry could not be written (is the phone storage full?). You can add it in the Journal later.</string>
+</resources>

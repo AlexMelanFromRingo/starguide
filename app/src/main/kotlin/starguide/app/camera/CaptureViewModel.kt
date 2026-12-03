@@ -4,6 +4,7 @@ import android.os.StatFs
 import android.view.Surface
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +31,11 @@ sealed interface SeriesState {
     data object Idle : SeriesState
     data object Running : SeriesState
     data class AwaitDarks(val info: CaptureSessionInfo) : SeriesState
-    data class Done(val info: CaptureSessionInfo, val cancelled: Boolean) : SeriesState
+    /**
+     * Серия закончена, кадры на диске. [journalFailed] — запись в журнал не удалась (например, память заполнена):
+     * экран говорит об этом, но серия всё равно готова к сложению.
+     */
+    data class Done(val info: CaptureSessionInfo, val cancelled: Boolean, val journalFailed: Boolean = false) : SeriesState
     data class Failed(val message: String) : SeriesState
 }
 
@@ -203,11 +208,23 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
 
     fun reset() = _ui.update { it.copy(series = SeriesState.Idle, freeBytes = freeSpace()) }
 
+    /**
+     * Конец серии. Не бросает (кроме отмены корутины): кадры уже на диске, поэтому ошибка записи в журнал
+     * (память заполнена и т. п.) — не провал серии, а предупреждение в [SeriesState.Done.journalFailed].
+     * session.json пишется до журнала и с completed = true при любом исходе записи в журнал.
+     */
     private suspend fun finish(dir: File, info0: CaptureSessionInfo, cancelled: Boolean) {
         val info = info0.copy(completed = !cancelled, cancelled = cancelled)
         save(dir, info)
-        onSessionFinished(info)
-        _ui.update { it.copy(series = SeriesState.Done(info, cancelled)) }
+        val journalOk = try {
+            onSessionFinished(info)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+        _ui.update { it.copy(series = SeriesState.Done(info, cancelled, journalFailed = !journalOk), freeBytes = freeSpace()) }
     }
 
     /** Точка расширения: запись в журнал (подключается, когда есть репозиторий журнала). */
@@ -215,14 +232,14 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
         container.onCaptureFinished(info)
     }
 
-    private fun save(dir: File, info: CaptureSessionInfo) {
-        runCatching {
-            dir.mkdirs()
-            val tmp = File(dir, "session.json.tmp")
-            tmp.writeText(json.encodeToString(CaptureSessionInfo.serializer(), info))
-            tmp.renameTo(File(dir, "session.json"))
-        }
-    }
+    /** session.json (через временный файл). Ошибка записи (нет места) не прерывает серию: кадры важнее метаданных. */
+    private fun save(dir: File, info: CaptureSessionInfo): Boolean = runCatching {
+        dir.mkdirs()
+        val tmp = File(dir, "session.json.tmp")
+        tmp.writeText(json.encodeToString(CaptureSessionInfo.serializer(), info))
+        val target = File(dir, "session.json")
+        tmp.renameTo(target) || (target.delete() && tmp.renameTo(target))
+    }.getOrDefault(false)
 
     private fun freeSpace(): Long = runCatching { StatFs(baseDir.apply { mkdirs() }.path).availableBytes }.getOrDefault(Long.MAX_VALUE)
 
