@@ -145,6 +145,7 @@ fun CaptureScreen(nav: Nav, targetId: String?) {
                 }
                 is SeriesState.LiveDone -> Panel(Modifier.padding(top = 12.dp), border = c.good) {
                     Text(stringResource(R.string.cap_live_done, s.frames, exposureText(s.exposureS)), fontWeight = FontWeight.Bold)
+                    if (s.journalFailed) Text(stringResource(R.string.cap_journal_failed), Modifier.padding(top = 6.dp), color = c.mid)
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PrimaryButton(stringResource(R.string.cap_solve), { nav.to(SolveRoute(s.jpegUri)) }, enabled = s.jpegUri != null)
                         SecondaryButton(stringResource(R.string.tab_journal), { nav.tab(starguide.app.ui.JournalRoute) })
