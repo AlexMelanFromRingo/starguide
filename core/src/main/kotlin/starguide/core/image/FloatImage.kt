@@ -160,7 +160,7 @@ class FloatImage(val width: Int, val height: Int, val channels: Int, val data: F
 }
 
 /** Веса усреднения по площади при уменьшении n → nOut с множителем m (выходной пиксель i покрывает [i/m, (i+1)/m)). */
-private class AreaWeights(n: Int, nOut: Int, m: Double) {
+internal class AreaWeights(n: Int, nOut: Int, m: Double) {
     val start = IntArray(nOut + 1)
     val index: IntArray
     val weight: DoubleArray
