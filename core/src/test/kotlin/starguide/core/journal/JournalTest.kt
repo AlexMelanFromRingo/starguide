@@ -136,6 +136,21 @@ class JournalTest {
     }
 
     @Test
+    fun fileLimitsAreConsistent() {
+        // всё, что приложение записывает, оно же читает и импортирует
+        assertTrue(JournalCodec.MAX_READ_BYTES >= JournalCodec.MAX_FILE_BYTES)
+        val big = JournalFile(entries = (0 until 5).map { JournalEntry("e$it", 1, 1, "t", emptyList(), notes = "x".repeat(7 * 1024 * 1024)) })
+        val size = JournalCodec.encode(big).toByteArray().size.toLong()
+        assertTrue(size > JournalCodec.MAX_FILE_BYTES && size <= JournalCodec.MAX_READ_BYTES)
+        // рост сверх предела запрещён...
+        assertFailsWith<JournalTooLargeException> { JournalCodec.encodeForFile(big, currentBytes = 1000) }
+        // ...а уменьшение уже большого файла — нет
+        assertEquals(size.toInt(), JournalCodec.encodeForFile(big, currentBytes = size + 1).size)
+        val bytes = JournalCodec.encodeForFile(big, currentBytes = size)
+        assertEquals(5, JournalCodec.decode(bytes.inputStream(), JournalCodec.MAX_READ_BYTES).entries.size)
+    }
+
+    @Test
     fun decodeFromStream() {
         val json = JournalCodec.encode(JournalFile(entries = listOf(full)))
         assertEquals(full, JournalCodec.decode(ByteArrayInputStream(json.toByteArray(Charsets.UTF_8))).entries.single())

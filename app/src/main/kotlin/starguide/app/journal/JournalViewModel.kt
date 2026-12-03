@@ -29,6 +29,7 @@ import starguide.core.i18n.L10n
 import starguide.core.i18n.Lang
 import starguide.core.journal.JournalEntry
 import starguide.core.journal.JournalFormatException
+import starguide.core.journal.JournalTooLargeException
 import starguide.core.journal.JournalStats
 import java.io.IOException
 import java.io.InputStream
@@ -121,7 +122,7 @@ class JournalViewModel(private val repo: JournalRepository, catalogProvider: () 
             }
             _message.value = r.fold(
                 onSuccess = { JournalMessage.Imported(it) },
-                onFailure = { JournalMessage.ImportFailed((it as? JournalFormatException)?.message) },
+                onFailure = { JournalMessage.ImportFailed((it as? JournalFormatException)?.message ?: (it as? JournalTooLargeException)?.message) },
             )
         }
     }
@@ -209,6 +210,10 @@ class EntryFormViewModel(
     var saving by mutableStateOf(false)
         private set
     var saveFailed by mutableStateOf(false)
+        private set
+
+    /** Не сохранено, потому что журнал достиг предела размера (а не из-за ошибки файла). */
+    var saveTooLarge by mutableStateOf(false)
         private set
     var errors by mutableStateOf(emptySet<FormError>())
         private set
@@ -400,12 +405,14 @@ class EntryFormViewModel(
         )
         saving = true
         saveFailed = false
+        saveTooLarge = false
         viewModelScope.launch {
             try {
                 if (base == null) repo.add(entry) else repo.update(entry)
                 onSaved()
             } catch (e: IOException) {
                 saveFailed = true
+                saveTooLarge = e is JournalTooLargeException
             } finally {
                 saving = false
             }
