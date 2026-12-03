@@ -61,6 +61,15 @@ interface ManualCamera {
     /** Снять [count] кадров с текущими настройками. Кадры сохраняются в галерею и (RAW) в [sessionDir]. */
     suspend fun capture(settings: CaptureSettings, sessionId: String, sessionDir: File, startIndex: Int, count: Int, dark: Boolean, isCancelled: () -> Boolean, onFrame: (CapturedFrame) -> Unit)
 
+    /**
+     * Живая съёмка: повторяющийся запрос с ручной выдержкой, каждый RAW-кадр (суперпиксель, линейный RGB) → [onFrame].
+     * Кадры, пришедшие, пока [onFrame] занят, пропускаются. Работает до [isCancelled].
+     */
+    suspend fun live(settings: CaptureSettings, isCancelled: () -> Boolean, onFrame: suspend (starguide.core.image.FloatImage, LiveMeta) -> Unit) {}
+
+    /** Автофокус с блокировкой (на Луну, яркую звезду, далёкий фонарь). true — фокус зафиксирован. */
+    suspend fun focusLock(settings: CaptureSettings): Boolean = false
+
     fun close()
 }
 
@@ -74,6 +83,7 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
     private var session: CameraCaptureSession? = null
     private var jpegReader: ImageReader? = null
     private var rawReader: ImageReader? = null
+    private var yuvReader: ImageReader? = null
     private var previewSurface: Surface? = null
     private var hw: CameraHardware? = null
     private var physicalId: String? = null
@@ -140,14 +150,21 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
         val outputs = ArrayList<OutputConfiguration>()
         fun cfg(s: Surface) = OutputConfiguration(s).apply { if (physical != null) setPhysicalCameraId(physical) }
         previewSurface?.let { outputs += cfg(it) }
-        if (settings.jpeg || !settings.raw) {
+        val live = settings.mode == CaptureMode.LIVE
+        if (!live && (settings.jpeg || !settings.raw)) {
             val size = map.getOutputSizes(ImageFormat.JPEG)?.maxByOrNull { it.width.toLong() * it.height } ?: error("no JPEG sizes")
             jpegReader = ImageReader.newInstance(size.width, size.height, ImageFormat.JPEG, 2).also { outputs += cfg(it.surface) }
         }
         val rawOk = c.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)?.contains(CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_RAW) == true
         if (settings.raw && rawOk) {
             val size = map.getOutputSizes(ImageFormat.RAW_SENSOR)?.maxByOrNull { it.width.toLong() * it.height }
-            if (size != null) rawReader = ImageReader.newInstance(size.width, size.height, ImageFormat.RAW_SENSOR, 2).also { outputs += cfg(it.surface) }
+            if (size != null) rawReader = ImageReader.newInstance(size.width, size.height, ImageFormat.RAW_SENSOR, if (live) 3 else 2).also { outputs += cfg(it.surface) }
+        }
+        if (live && rawReader == null) {
+            // без RAW — YUV не больше ~2048 по ширине (как суперпиксель RAW)
+            val sizes = map.getOutputSizes(ImageFormat.YUV_420_888).orEmpty()
+            val size = sizes.filter { it.width <= 2048 }.maxByOrNull { it.width.toLong() * it.height } ?: sizes.minByOrNull { it.width.toLong() * it.height }
+            if (size != null) yuvReader = ImageReader.newInstance(size.width, size.height, ImageFormat.YUV_420_888, 3).also { outputs += cfg(it.surface) }
         }
         val s = suspendCancellableCoroutine<CameraCaptureSession> { cont ->
             val sc = SessionConfiguration(SessionConfiguration.SESSION_REGULAR, outputs, executor, object : CameraCaptureSession.StateCallback() {
@@ -182,10 +199,14 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
     }
 
     private fun applyFocusAndZoom(b: CaptureRequest.Builder, settings: CaptureSettings) {
-        val minFocus = chars?.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
-        if (minFocus > 0f) {
+        // Samsung может не сообщать минимальную дистанцию фокуса — всё равно пробуем ручной фокус на бесконечность.
+        val minFocus = chars?.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE)
+        if (settings.afLock) {
+            b.both(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_AUTO)
+        } else if (minFocus == null || minFocus > 0f) {
             b.both(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_OFF)
-            b.both(CaptureRequest.LENS_FOCUS_DISTANCE, if (settings.focusInfinity) 0f else (settings.focusDiopters ?: 0f).coerceIn(0f, minFocus))
+            val d = if (settings.focusInfinity) 0f else (settings.focusDiopters ?: 0f).coerceIn(0f, minFocus ?: 10f)
+            b.both(CaptureRequest.LENS_FOCUS_DISTANCE, d)
         }
         val z = settings.zoomRatio ?: zoomRatio
         if (z != null && Build.VERSION.SDK_INT >= 30) b.set(CaptureRequest.CONTROL_ZOOM_RATIO, z)
@@ -291,6 +312,147 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
         }
     }
 
+    override suspend fun focusLock(settings: CaptureSettings): Boolean {
+        val d = device ?: return false
+        val s = session ?: return false
+        val surface = previewSurface ?: return false
+        val b = request(d, CameraDevice.TEMPLATE_PREVIEW)
+        b.addTarget(surface)
+        applyFocusAndZoom(b, settings.copy(afLock = true))
+        b.both(CaptureRequest.CONTROL_AF_TRIGGER, CameraMetadata.CONTROL_AF_TRIGGER_START)
+        val done = CompletableDeferred<Boolean>()
+        val cb = object : CameraCaptureSession.CaptureCallback() {
+            override fun onCaptureCompleted(cs: CameraCaptureSession, r: CaptureRequest, res: TotalCaptureResult) {
+                when (res.get(CaptureResult.CONTROL_AF_STATE)) {
+                    CameraMetadata.CONTROL_AF_STATE_FOCUSED_LOCKED -> done.complete(true)
+                    CameraMetadata.CONTROL_AF_STATE_NOT_FOCUSED_LOCKED -> done.complete(false)
+                }
+            }
+        }
+        return runCatching {
+            s.capture(b.build(), cb, handler)
+            // повтор превью в режиме AUTO без триггера держит линзу заблокированной
+            val rep = request(d, CameraDevice.TEMPLATE_PREVIEW)
+            rep.addTarget(surface)
+            applyFocusAndZoom(rep, settings.copy(afLock = true))
+            s.setRepeatingRequest(rep.build(), cb, handler)
+            withTimeout(6_000) { done.await() }
+        }.getOrDefault(false)
+    }
+
+    override suspend fun live(settings: CaptureSettings, isCancelled: () -> Boolean, onFrame: suspend (starguide.core.image.FloatImage, LiveMeta) -> Unit) {
+        val d = device ?: error("camera is not open")
+        val s = session ?: error("camera is not open")
+        val c = chars ?: error("camera is not open")
+        val reader = rawReader ?: yuvReader ?: error("no stream for live stacking")
+        val isRaw = reader === rawReader
+        val expRange = c.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+        val isoRange = c.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+        val expNs = (settings.exposureS * 1e9).toLong().let { v -> expRange?.let { v.coerceIn(it.lower, it.upper) } ?: v }
+        val iso = isoRange?.let { settings.iso.coerceIn(it.lower, it.upper) } ?: settings.iso
+        val nrModes = c.get(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES)?.toSet().orEmpty()
+        val cfa = when (c.get(CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT)) {
+            0 -> starguide.core.image.CfaPattern.RGGB
+            1 -> starguide.core.image.CfaPattern.GRBG
+            2 -> starguide.core.image.CfaPattern.GBRG
+            3 -> starguide.core.image.CfaPattern.BGGR
+            else -> if (isRaw) error("sensor is not Bayer") else starguide.core.image.CfaPattern.RGGB
+        }
+        val white = c.get(CameraCharacteristics.SENSOR_INFO_WHITE_LEVEL)?.toFloat() ?: 1023f
+        val staticBlack = c.get(CameraCharacteristics.SENSOR_BLACK_LEVEL_PATTERN)?.let { p -> FloatArray(4) { i -> p.getOffsetForIndex(i % 2, i / 2).toFloat() } }
+        val lastResultRef = java.util.concurrent.atomic.AtomicReference<CaptureResult?>(null)
+        val busy = java.util.concurrent.atomic.AtomicBoolean(false)
+        val dropped = java.util.concurrent.atomic.AtomicInteger(0)
+        val frames = kotlinx.coroutines.channels.Channel<Pair<starguide.core.image.FloatImage, LiveMeta>>(capacity = 1)
+        var rawBuf: ShortArray? = null
+        reader.setOnImageAvailableListener({ r ->
+            val img = r.acquireLatestImage() ?: return@setOnImageAvailableListener
+            img.use { im ->
+                if (!busy.compareAndSet(false, true)) { dropped.incrementAndGet(); return@use }
+                try {
+                    val res = lastResultRef.get()
+                    val rgb = if (isRaw) {
+                        val plane = im.planes[0]
+                        val strideEl = plane.rowStride / 2
+                        val need = strideEl * im.height
+                        val buf = rawBuf?.takeIf { it.size >= need } ?: ShortArray(need).also { rawBuf = it }
+                        val sb = plane.buffer.duplicate().order(java.nio.ByteOrder.nativeOrder()).asShortBuffer()
+                        sb.get(buf, 0, minOf(need, sb.remaining()))
+                        val black = (if (Build.VERSION.SDK_INT >= 28) res?.get(CaptureResult.SENSOR_DYNAMIC_BLACK_LEVEL) else null) ?: staticBlack ?: floatArrayOf(64f)
+                        val gains = res?.get(CaptureResult.COLOR_CORRECTION_GAINS)?.let { floatArrayOf(it.red, it.greenEven, it.greenOdd, it.blue) } ?: floatArrayOf(2f, 1f, 1f, 1.6f)
+                        starguide.core.image.Bayer.superpixel(buf, im.width, im.height, strideEl, cfa, black, white, gains)
+                    } else {
+                        yuvToLinearRgb(im)
+                    }
+                    val meta = LiveMeta(res?.get(CaptureResult.SENSOR_EXPOSURE_TIME), res?.get(CaptureResult.SENSOR_SENSITIVITY), res?.get(CaptureResult.LENS_FOCUS_DISTANCE), im.timestamp, dropped.get())
+                    if (frames.trySend(rgb to meta).isFailure) { dropped.incrementAndGet(); busy.set(false) }
+                } catch (e: Exception) {
+                    busy.set(false)
+                }
+            }
+        }, handler)
+        val b = request(d, if (hw?.manualSensor == true) CameraDevice.TEMPLATE_MANUAL else CameraDevice.TEMPLATE_PREVIEW)
+        previewSurface?.let { b.addTarget(it) }
+        b.addTarget(reader.surface)
+        b.both(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_AUTO)
+        b.both(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
+        b.both(CaptureRequest.CONTROL_AWB_MODE, CameraMetadata.CONTROL_AWB_MODE_DAYLIGHT)
+        b.both(CaptureRequest.SENSOR_EXPOSURE_TIME, expNs)
+        b.both(CaptureRequest.SENSOR_SENSITIVITY, iso)
+        b.both(CaptureRequest.SENSOR_FRAME_DURATION, expNs)
+        if (CameraMetadata.NOISE_REDUCTION_MODE_OFF in nrModes) b.both(CaptureRequest.NOISE_REDUCTION_MODE, CameraMetadata.NOISE_REDUCTION_MODE_OFF)
+        b.both(CaptureRequest.HOT_PIXEL_MODE, CameraMetadata.HOT_PIXEL_MODE_FAST)
+        b.both(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF)
+        applyFocusAndZoom(b, settings)
+        s.setRepeatingRequest(b.build(), object : CameraCaptureSession.CaptureCallback() {
+            override fun onCaptureCompleted(cs: CameraCaptureSession, r: CaptureRequest, res: TotalCaptureResult) {
+                lastResultRef.set(physicalId?.let { if (Build.VERSION.SDK_INT >= 31) res.physicalCameraTotalResults[it] else null } ?: res)
+            }
+        }, handler)
+        _state.value = CamState.Capturing(0, 0, false, CamState.Phase.EXPOSING, 0)
+        try {
+            while (!isCancelled()) {
+                val next = kotlinx.coroutines.withTimeoutOrNull(500) { frames.receive() } ?: continue
+                try {
+                    onFrame(next.first, next.second)
+                } finally {
+                    busy.set(false)
+                }
+            }
+        } finally {
+            runCatching { s.stopRepeating() }
+            reader.setOnImageAvailableListener(null, null)
+            frames.close()
+            _state.value = CamState.Ready(physicalId != null, zoomRatio != null)
+            startPreview(settings)
+        }
+    }
+
+    /** YUV_420_888 → линейный RGB вдвое меньшего размера (как суперпиксель): усреднение Y 2×2, хрома с плоскостей U/V. */
+    private fun yuvToLinearRgb(im: Image): starguide.core.image.FloatImage {
+        val w = im.width / 2
+        val h = im.height / 2
+        val out = starguide.core.image.FloatImage(w, h, 3)
+        val yP = im.planes[0]; val uP = im.planes[1]; val vP = im.planes[2]
+        val yB = yP.buffer; val uB = uP.buffer; val vB = vP.buffer
+        val lut = FloatArray(256) { i -> Math.pow(i / 255.0, 2.2).toFloat() }
+        val plane = w * h
+        for (y in 0 until h) for (x in 0 until w) {
+            val y0 = (2 * y) * yP.rowStride + (2 * x) * yP.pixelStride
+            val y1 = (2 * y + 1) * yP.rowStride + (2 * x) * yP.pixelStride
+            val yy = ((yB.get(y0).toInt() and 0xFF) + (yB.get(y0 + yP.pixelStride).toInt() and 0xFF) + (yB.get(y1).toInt() and 0xFF) + (yB.get(y1 + yP.pixelStride).toInt() and 0xFF)) / 4f
+            val ci = y * uP.rowStride + x * uP.pixelStride
+            val u = (uB.get(ci).toInt() and 0xFF) - 128f
+            val v = (vB.get(y * vP.rowStride + x * vP.pixelStride).toInt() and 0xFF) - 128f
+            val r = (yy + 1.402f * v).coerceIn(0f, 255f)
+            val g = (yy - 0.344f * u - 0.714f * v).coerceIn(0f, 255f)
+            val b = (yy + 1.772f * u).coerceIn(0f, 255f)
+            val i = y * w + x
+            out.data[i] = lut[r.toInt()]; out.data[plane + i] = lut[g.toInt()]; out.data[2 * plane + i] = lut[b.toInt()]
+        }
+        return out
+    }
+
     private fun orientationExif(sensorOrientation: Int) = when ((sensorOrientation % 360 + 360) % 360) {
         90 -> ExifInterface.ORIENTATION_ROTATE_90
         180 -> ExifInterface.ORIENTATION_ROTATE_180
@@ -338,6 +500,8 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
         runCatching { device?.close() }
         runCatching { jpegReader?.close() }
         runCatching { rawReader?.close() }
+        runCatching { yuvReader?.close() }
+        yuvReader = null
         session = null
         device = null
         jpegReader = null
