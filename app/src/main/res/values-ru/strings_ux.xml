@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sky_calibrate_none_near">В пределах %1$s° от прицела нет ярких объектов. Наведите прицел на яркую звезду, планету или Луну и откройте калибровку снова.</string>
+    <string name="sky_calibrate_confirm_title">Исправить компас на %1$s°?</string>
+    <string name="sky_calibrate_confirm_text">%1$s в прицеле: карта неба повернётся на %2$s°, чтобы совпасть с ним. Это можно отменить.</string>
+    <string name="sky_calibrate_apply">Исправить</string>
+    <string name="sky_calibrate_too_large_title">Слишком большая поправка</string>
+    <string name="sky_calibrate_too_large_text">По объекту «%1$s» компас пришлось бы повернуть на %2$s° — больше %3$s°. Скорее всего, в прицеле другой объект. Проверьте, что выбранный объект точно в центре, или выберите другой.</string>
+    <string name="sky_calibrate_undo">Отменить последнюю калибровку</string>
+</resources>

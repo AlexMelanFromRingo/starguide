@@ -46,5 +46,7 @@ object AppIcons {
     val Target = icon("target", "M12,5 a7,7 0 1 0 0.01,0 z", "M12,9 a3,3 0 1 0 0.01,0 z", "M12,1 v4", "M12,19 v4", "M1,12 h4", "M19,12 h4")
     val Clock = icon("clock", "M12,3 a9,9 0 1 0 0.01,0 z", "M12,7 v5 l3,2")
     val Info = icon("info", "M12,3 a9,9 0 1 0 0.01,0 z", "M12,11 v6", "M12,7.5 v0.5")
+    val Warning = icon("warning", "M12,3.5 l9.5,16.5 h-19 z", "M12,10 v4.5", "M12,17 v0.5")
+    val More = icon("more", "M5,12 h0.01", "M12,12 h0.01", "M19,12 h0.01")
     val Refresh = icon("refresh", "M20,11 a8,8 0 1 0 -2.3,5.7", "M20,5 v6 h-6")
 }

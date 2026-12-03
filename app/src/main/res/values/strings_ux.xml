@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sky_calibrate_none_near">No bright objects within %1$s° of the crosshair. Put a bright star, planet or the Moon in the crosshair and open calibration again.</string>
+    <string name="sky_calibrate_confirm_title">Correct the compass by %1$s°?</string>
+    <string name="sky_calibrate_confirm_text">%1$s is in the crosshair: the sky map will turn by %2$s° to match it. You can undo this later.</string>
+    <string name="sky_calibrate_apply">Correct</string>
+    <string name="sky_calibrate_too_large_title">Correction too large</string>
+    <string name="sky_calibrate_too_large_text">%1$s would turn the compass by %2$s° — more than %3$s°. Most likely another object is in the crosshair. Check that the chosen object is exactly in the centre, or pick a different one.</string>
+    <string name="sky_calibrate_undo">Undo last calibration</string>
+</resources>

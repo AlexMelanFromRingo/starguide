@@ -48,6 +48,19 @@ data class FrameLens(val id: String, val label: String, val longFovDeg: Double, 
 /** Кандидат для калибровки компаса. */
 data class CalibrationCandidate(val id: String, val title: String, val enu: Vec3, val altDeg: Double, val azDeg: Double, val offsetDeg: Double)
 
+/**
+ * Предлагаемая поправка компаса по объекту [candidate], снятая в момент выбора: поворот на [deg]°.
+ * Поправку больше [SkyViewModel.MAX_CALIBRATION_DEG] не применяем — скорее всего, в прицеле другой объект.
+ */
+class CalibrationProposal internal constructor(
+    val candidate: CalibrationCandidate,
+    val deg: Double,
+    internal val delta: Mat3,
+    internal val predicted: Vec3,
+) {
+    val tooLarge: Boolean get() = !(deg <= SkyViewModel.MAX_CALIBRATION_DEG)
+}
+
 /** Медленно меняющееся состояние экрана. */
 data class SkyUi(
     val target: SkyTarget? = null,
@@ -66,6 +79,8 @@ data class SkyUi(
     val fovScale: Double = 1.0,
     val calibrated: Boolean = false,
     val calibrationSteps: Int = 0,
+    /** Есть предыдущая поправка, к которой можно вернуться. */
+    val canUndoCalibration: Boolean = false,
     /** Ближайший восход цели (если сейчас под горизонтом); null — над горизонтом или не взойдёт за сутки. */
     val targetRise: Instant? = null,
     val targetBelow: Boolean = false,
@@ -120,6 +135,10 @@ class SkyViewModel(
     /** Поправка текущего включения датчика (для телефонов без компаса). */
     private var sessionCorrection: Mat3 = Mat3.IDENTITY
     private var lastCalibration: Pair<Vec3, Vec3>? = null
+
+    /** Состояние калибровки до шага — для «Отменить последнюю калибровку». */
+    private class CalibrationState(val correction: Mat3, val last: Pair<Vec3, Vec3>?, val steps: Int, val calibrated: Boolean)
+    private val calibrationHistory = ArrayDeque<CalibrationState>()
     private var sensorJob: Job? = null
     private var targetEnu: Vec3? = null
     private var lastRecomputeNs = 0L
@@ -179,7 +198,8 @@ class SkyViewModel(
             sessionCorrection = Mat3.IDENTITY
             correction = Mat3.IDENTITY
             lastCalibration = null
-            _ui.update { it.copy(calibrated = false, calibrationSteps = 0) }
+            calibrationHistory.clear()
+            _ui.update { it.copy(calibrated = false, calibrationSteps = 0, canUndoCalibration = false) }
         }
         sensorJob = viewModelScope.launch(compute) {
             orientation.samples().collect { s ->
@@ -267,8 +287,8 @@ class SkyViewModel(
         }
     }
 
-    /** Кандидаты для калибровки: яркие объекты над горизонтом, ближайшие к прицелу — первыми. */
-    fun calibrationCandidates(): List<CalibrationCandidate> {
+    /** Яркие объекты над горизонтом (Солнце, Луна, планеты, звёзды ярче 1,6m), ближайшие к прицелу — первыми. */
+    fun brightObjects(): List<CalibrationCandidate> {
         val snap = _snapshot.value ?: return emptyList()
         val fwd = _live.value.axes?.forward
         val out = ArrayList<CalibrationCandidate>()
@@ -283,17 +303,29 @@ class SkyViewModel(
             if (aa.altDeg < 8) continue
             out += CalibrationCandidate("STAR:$i", name, v, aa.altDeg, aa.azDeg, fwd?.let { Angles.separationDeg(it, v) } ?: 0.0)
         }
-        // у зенита азимут по звезде не определяется — такие кандидаты в конце списка
-        return out.sortedWith(compareBy<CalibrationCandidate> { it.altDeg > starguide.core.guide.Calibration.YAW_FULL_ALT_DEG }.thenBy { it.offsetDeg })
+        return out.sortedBy { it.offsetDeg }
     }
 
     /**
-     * Калибровка: объект [c] сейчас в прицеле. Первая звезда исправляет азимут, вторая (≥ 20° от первой) — полный поворот.
-     * Работает только в реальном времени (смещение времени = 0).
+     * Кандидаты для калибровки: яркие объекты не дальше [CALIBRATION_RADIUS_DEG] от прицела, ближайшие — первыми.
+     * Дальний объект почти наверняка не тот, что в прицеле: поправка по нему развернула бы небо на десятки градусов.
      */
-    fun calibrateWith(c: CalibrationCandidate): Boolean {
-        if (!_ui.value.isLive) return false
-        val axes = _live.value.axes ?: return false
+    fun calibrationCandidates(): List<CalibrationCandidate> {
+        if (_live.value.axes == null) return emptyList()
+        // у зенита азимут по одной звезде не определяется: такой объект годится только вторым (для полного поворота)
+        val firstStep = lastCalibration == null
+        return brightObjects().filter { it.offsetDeg <= CALIBRATION_RADIUS_DEG && !(firstStep && it.altDeg >= Calibration.YAW_NONE_ALT_DEG) }
+    }
+
+    /**
+     * Поправка по объекту [c], который сейчас в прицеле: поворот считается по текущему положению телефона, чтобы
+     * подтверждение («Исправить компас на 7°?») не зависело от того, как телефон сдвинулся, пока нажимали кнопку.
+     * Первый объект исправляет азимут, второй (≥ 20° от первого) — полный поворот. Null — не в реальном времени или
+     * положение камеры неизвестно.
+     */
+    fun proposeCalibration(c: CalibrationCandidate): CalibrationProposal? {
+        if (!_ui.value.isLive) return null
+        val axes = _live.value.axes ?: return null
         val predicted = axes.forward
         val prev = lastCalibration
         val delta = if (prev != null && Angles.separationDeg(prev.first, c.enu) > 20) {
@@ -302,25 +334,50 @@ class SkyViewModel(
         } else {
             Calibration.yawOnly(c.enu, predicted)
         }
+        return CalibrationProposal(c, rotationAngleDeg(delta), delta, predicted)
+    }
+
+    /** Применяет поправку [p]; слишком крупную ([CalibrationProposal.tooLarge]) отклоняет. */
+    fun applyCalibration(p: CalibrationProposal): Boolean {
+        if (p.tooLarge || !_ui.value.isLive) return false
         post {
-            val next = delta * correction
+            calibrationHistory.addLast(CalibrationState(correction, lastCalibration, _ui.value.calibrationSteps, _ui.value.calibrated))
+            val next = p.delta * correction
             // пара (наблюдение, предсказание уже с новой поправкой) — для следующего шага TRIAD
-            lastCalibration = c.enu to (delta * predicted)
-            correction = next
-            if (!orientation.hasCompass) sessionCorrection = next
-            _ui.update { it.copy(calibrated = true, calibrationSteps = it.calibrationSteps + 1) }
-            if (orientation.hasCompass) viewModelScope.launch { container.settings.update { it.copy(compassCorrection = next.toList()) } }
-            recompute()
+            lastCalibration = p.candidate.enu to (p.delta * p.predicted)
+            setCorrection(next, calibrated = true, steps = _ui.value.calibrationSteps + 1)
         }
         return true
     }
 
+    /**
+     * Калибровка: объект [c] сейчас в прицеле. Работает только в реальном времени (смещение времени = 0);
+     * поправку больше [MAX_CALIBRATION_DEG] не применяет.
+     */
+    fun calibrateWith(c: CalibrationCandidate): Boolean = proposeCalibration(c)?.let(::applyCalibration) ?: false
+
+    /** Возврат к поправке до последней калибровки (или сброса). */
+    fun undoCalibration() = post {
+        val s = calibrationHistory.removeLastOrNull() ?: return@post
+        lastCalibration = s.last
+        setCorrection(s.correction, s.calibrated, s.steps)
+    }
+
     fun resetCalibration() = post {
+        calibrationHistory.addLast(CalibrationState(correction, lastCalibration, _ui.value.calibrationSteps, _ui.value.calibrated))
         lastCalibration = null
-        correction = Mat3.IDENTITY
-        sessionCorrection = Mat3.IDENTITY
-        viewModelScope.launch { container.settings.update { it.copy(compassCorrection = emptyList()) } }
-        _ui.update { it.copy(calibrated = false, calibrationSteps = 0) }
+        setCorrection(Mat3.IDENTITY, calibrated = false, steps = 0)
+    }
+
+    /** Новая поправка: в памяти, в настройках (если есть компас) и на экране. Только из [compute]. */
+    private fun setCorrection(next: Mat3, calibrated: Boolean, steps: Int) {
+        correction = next
+        if (!orientation.hasCompass) sessionCorrection = next
+        _ui.update { it.copy(calibrated = calibrated, calibrationSteps = steps, canUndoCalibration = calibrationHistory.isNotEmpty()) }
+        if (orientation.hasCompass) {
+            val stored = if (calibrated) next.toList() else emptyList()
+            viewModelScope.launch { container.settings.update { it.copy(compassCorrection = stored) } }
+        }
         recompute()
     }
 
@@ -429,6 +486,15 @@ class SkyViewModel(
     }
 
     companion object {
+        /** Калибруем только по объектам не дальше этого от прицела. */
+        const val CALIBRATION_RADIUS_DEG = 15.0
+
+        /** Крупнее поправку не применяем: скорее всего, выбран не тот объект. */
+        const val MAX_CALIBRATION_DEG = 30.0
+
+        /** Угол поворота матрицы [r] в градусах. */
+        internal fun rotationAngleDeg(r: Mat3): Double = Angles.clampedAcosDeg((r[0, 0] + r[1, 1] + r[2, 2] - 1.0) / 2.0)
+
         /** Поле зрения, с которым работает центральная проекция: конечное, строго между 0° и 180°. */
         internal fun validFov(deg: Double): Boolean = deg.isFinite() && deg > 0.0 && deg < 180.0
 

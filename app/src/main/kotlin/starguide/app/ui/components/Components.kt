@@ -18,7 +18,12 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import starguide.app.ui.AppIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -108,6 +113,27 @@ fun KeyValue(key: String, value: String, modifier: Modifier = Modifier, valueCol
 @Composable
 fun SpacedRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, content = content)
+}
+
+/**
+ * Предупреждение или ошибка: значок и текст цвета [NightColors.warn]/[NightColors.error]. В красном режиме это яркость
+ * основного текста, поэтому предупреждение не теряется среди обычных строк.
+ */
+@Composable
+fun WarningText(
+    text: String,
+    modifier: Modifier = Modifier,
+    error: Boolean = false,
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+    maxLines: Int = Int.MAX_VALUE,
+) {
+    val c = LocalNightColors.current
+    val color = if (error) c.error else c.warn
+    Row(modifier, verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val iconSize = with(LocalDensity.current) { (style.fontSize.takeIf { it.isSp } ?: 14.sp).toDp() }
+        Icon(AppIcons.Warning, null, tint = color, modifier = Modifier.padding(top = 2.dp).size(iconSize + 2.dp))
+        Text(text, color = color, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 /** Пустое состояние / ошибка с пояснением и необязательным действием. */

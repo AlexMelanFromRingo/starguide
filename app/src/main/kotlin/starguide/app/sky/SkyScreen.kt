@@ -62,6 +62,7 @@ import starguide.app.ui.Nav
 import starguide.app.ui.components.Muted
 import starguide.app.ui.components.PrimaryButton
 import starguide.app.ui.components.SecondaryButton
+import starguide.app.ui.components.WarningText
 import starguide.app.ui.components.rememberPermissions
 import starguide.app.ui.currentLocale
 import starguide.app.ui.rememberFmt
@@ -259,7 +260,7 @@ private fun TargetPicker(vm: SkyViewModel, onDismiss: () -> Unit) {
     val c = LocalNightColors.current
     var q by rememberSaveable { mutableStateOf("") }
     val hits = remember(q) { if (q.isBlank()) emptyList() else container.catalog.search(q, 40) }
-    val suggestions = remember { vm.calibrationCandidates().filter { !it.id.startsWith("STAR:") }.take(8) }
+    val suggestions = remember { vm.brightObjects().filter { !it.id.startsWith("STAR:") }.take(8) }
     AlertDialog(
         onDismissRequest = onDismiss, containerColor = c.panel,
         title = { Text(stringResource(R.string.sky_target)) },
@@ -280,34 +281,66 @@ private fun TargetPicker(vm: SkyViewModel, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun PickRow(text: String, onClick: () -> Unit) {
-    Text(text, Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun PickRow(text: String, maxLines: Int = 1, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).padding(vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+        Text(text, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable
 private fun CalibrationDialog(vm: SkyViewModel, ui: SkyUi, directions: List<String>, onDismiss: () -> Unit) {
     val c = LocalNightColors.current
     val list = remember { vm.calibrationCandidates().take(12) }
+    var proposal by remember { mutableStateOf<CalibrationProposal?>(null) }
+    val radius = SkyViewModel.CALIBRATION_RADIUS_DEG.roundToInt().toString()
     AlertDialog(
         onDismissRequest = onDismiss, containerColor = c.panel,
         title = { Text(stringResource(R.string.sky_calibrate_title)) },
         text = {
             Column {
                 Muted(stringResource(R.string.sky_calibrate_text))
-                if (!ui.isLive) Text(stringResource(R.string.sky_calibrate_live_only), color = c.bad, modifier = Modifier.padding(top = 6.dp))
-                if (list.isEmpty()) Text(stringResource(R.string.sky_calibrate_none), Modifier.padding(top = 8.dp))
-                LazyColumn(Modifier.heightIn(max = 320.dp).padding(top = 8.dp)) {
+                if (!ui.isLive) WarningText(stringResource(R.string.sky_calibrate_live_only), Modifier.padding(top = 6.dp))
+                if (list.isEmpty()) Text(stringResource(R.string.sky_calibrate_none_near, radius), Modifier.padding(top = 8.dp))
+                LazyColumn(Modifier.heightIn(max = 320.dp).padding(top = 8.dp).testTag("calibrationList")) {
                     items(list) { cand ->
-                        PickRow(stringResource(R.string.sky_calibrate_item, cand.title, cand.altDeg.roundToInt().toString(), directionText(cand.azDeg, directions), cand.offsetDeg.roundToInt().toString())) {
-                            if (vm.calibrateWith(cand)) onDismiss()
+                        PickRow(stringResource(R.string.sky_calibrate_item, cand.title, cand.altDeg.roundToInt().toString(), directionText(cand.azDeg, directions), cand.offsetDeg.roundToInt().toString()), maxLines = 2) {
+                            proposal = vm.proposeCalibration(cand)
                         }
+                    }
+                }
+                if (ui.canUndoCalibration) {
+                    TextButton(onClick = { vm.undoCalibration(); onDismiss() }, Modifier.heightIn(min = 48.dp).testTag("calibrationUndo")) {
+                        Text(stringResource(R.string.sky_calibrate_undo), color = c.accent)
                     }
                 }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close), color = c.accent) } },
-        dismissButton = { if (ui.calibrated) TextButton(onClick = { vm.resetCalibration(); onDismiss() }) { Text(stringResource(R.string.sky_calibrate_reset), color = c.dim) } },
+        dismissButton = { if (ui.calibrated) TextButton(onClick = { vm.resetCalibration(); onDismiss() }) { Text(stringResource(R.string.sky_calibrate_reset), color = c.ink) } },
     )
+    proposal?.let { p ->
+        val deg = maxOf(1, p.deg.roundToInt()).toString()
+        if (p.tooLarge) {
+            AlertDialog(
+                onDismissRequest = { proposal = null }, containerColor = c.panel,
+                title = { Text(stringResource(R.string.sky_calibrate_too_large_title)) },
+                text = { Text(stringResource(R.string.sky_calibrate_too_large_text, p.candidate.title, deg, SkyViewModel.MAX_CALIBRATION_DEG.roundToInt().toString())) },
+                confirmButton = { TextButton(onClick = { proposal = null }) { Text(stringResource(R.string.action_ok), color = c.accent) } },
+            )
+        } else {
+            AlertDialog(
+                onDismissRequest = { proposal = null }, containerColor = c.panel,
+                title = { Text(stringResource(R.string.sky_calibrate_confirm_title, deg)) },
+                text = { Text(stringResource(R.string.sky_calibrate_confirm_text, p.candidate.title, deg)) },
+                confirmButton = {
+                    TextButton(onClick = { proposal = null; if (vm.applyCalibration(p)) onDismiss() }, Modifier.testTag("calibrationApply")) {
+                        Text(stringResource(R.string.sky_calibrate_apply), color = c.accent)
+                    }
+                },
+                dismissButton = { TextButton(onClick = { proposal = null }) { Text(stringResource(R.string.action_cancel), color = c.ink) } },
+            )
+        }
+    }
 }
 
 @Composable
