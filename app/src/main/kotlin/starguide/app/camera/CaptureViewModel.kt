@@ -73,6 +73,8 @@ data class CaptureUi(
     val plan: ExposurePlan? = null,
     val series: SeriesState = SeriesState.Idle,
     val freeBytes: Long = Long.MAX_VALUE,
+    /** Сколько занимают временные копии RAW всех сессий ([starguide.app.data.SessionStore]). */
+    val rawCopiesBytes: Long = 0,
     val focusLock: FocusLockState = FocusLockState.NONE,
 )
 
@@ -107,6 +109,9 @@ class CaptureViewModel(
     /** Начало окна повторной попытки (System.nanoTime конца открытия; [OPENING] — открытие идёт); null — повтора не будет. */
     private var retryFrom: Long? = null
     private var job: Job? = null
+
+    /** Сессия текущей серии (закреплена в [AppContainer.sessions] до конца серии, включая тёмные кадры). */
+    private var activeSession: String? = null
     @Volatile private var cancelRequested = false
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
@@ -118,8 +123,8 @@ class CaptureViewModel(
             val lenses = CameraLenses.lenses(hw)
             val saved = container.settings.settings.value.captureLensId
             val lens = lenses.firstOrNull { it.id == saved } ?: pickDefault(lenses)
-            val free = withContext(io) { freeSpace() }
-            _ui.update { it.copy(loading = false, lenses = lenses, lens = lens, freeBytes = free) }
+            val (free, raw) = withContext(io) { storage() }
+            _ui.update { it.copy(loading = false, lenses = lenses, lens = lens, freeBytes = free, rawCopiesBytes = raw) }
             lens?.let { selectLens(it, recommend = true) }
         }
         // подписка без таймеров: просыпается только при смене состояния камеры
@@ -251,6 +256,8 @@ class CaptureViewModel(
      */
     private fun afterSeries() {
         if (busy()) return
+        activeSession?.let(container.sessions::unpin)
+        activeSession = null
         if (surface == null) {
             openJob?.cancel()
             retryJob?.cancel()
@@ -275,6 +282,9 @@ class CaptureViewModel(
             orientation = orientation?.toList().orEmpty(),
         )
         val dir = File(baseDir, id)
+        // снимаемую сессию не удалят ни кнопка «Удалить копии», ни уборка
+        container.sessions.pin(id)
+        activeSession = id
         _ui.update { it.copy(series = SeriesState.Running) }
         job = viewModelScope.launch {
             try {
@@ -442,11 +452,24 @@ class CaptureViewModel(
     fun reset() {
         if (busy()) return
         _ui.update { it.copy(series = SeriesState.Idle) }
+        viewModelScope.launch { refreshStorage() }
+    }
+
+    /** Удалить временные копии RAW всех сессий, кроме снимаемой сейчас (кадры в галерее остаются). */
+    fun deleteRawCopies() {
         viewModelScope.launch {
-            val free = withContext(io) { freeSpace() }
-            _ui.update { it.copy(freeBytes = free) }
+            withContext(io) { runCatching { container.sessions.deleteAll() } }
+            refreshStorage()
         }
     }
+
+    private suspend fun refreshStorage() {
+        val (free, raw) = withContext(io) { storage() }
+        _ui.update { it.copy(freeBytes = free, rawCopiesBytes = raw) }
+    }
+
+    /** Свободное место и размер копий RAW (в фоновом потоке). */
+    private fun storage(): Pair<Long, Long> = freeSpace() to runCatching { container.sessions.totalBytes() }.getOrDefault(0L)
 
     /**
      * Конец серии. Не бросает (кроме отмены корутины): кадры уже на диске, поэтому ошибка записи в журнал
@@ -464,8 +487,8 @@ class CaptureViewModel(
         } catch (e: Exception) {
             false
         }
-        val free = withContext(io) { freeSpace() }
-        _ui.update { it.copy(series = SeriesState.Done(info, cancelled, journalFailed = !journalOk), freeBytes = free) }
+        val (free, raw) = withContext(io) { storage() }
+        _ui.update { it.copy(series = SeriesState.Done(info, cancelled, journalFailed = !journalOk), freeBytes = free, rawCopiesBytes = raw) }
     }
 
     /** Точка расширения: запись в журнал (подключается, когда есть репозиторий журнала). */
@@ -486,6 +509,7 @@ class CaptureViewModel(
 
     override fun onCleared() {
         cancelRequested = true
+        activeSession?.let(container.sessions::unpin)
         camera.close()
     }
 

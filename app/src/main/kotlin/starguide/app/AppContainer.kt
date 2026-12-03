@@ -46,6 +46,9 @@ interface AppContainer {
     /** Папка сессий съёмки (копии RAW для сложения), вне резервной копии. */
     val sessionsDir: java.io.File
 
+    /** Временные копии RAW в [sessionsDir]: размер, удаление, уборка. Один экземпляр на процесс (закрепления). */
+    val sessions: starguide.app.data.SessionStore
+
     val journal: JournalRepository
 
     /** Сохранение результатов (сложение, подписанные снимки) в галерею. */
@@ -106,6 +109,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val orientation: OrientationSource = SensorOrientationSource(app)
     override fun newManualCamera(): ManualCamera = Camera2ManualCamera(app)
     override val sessionsDir: java.io.File get() = java.io.File(app.noBackupFilesDir, "sessions")
+    override val sessions = starguide.app.data.SessionStore(java.io.File(app.noBackupFilesDir, "sessions"))
     override val media: starguide.app.data.MediaSink = starguide.app.data.GalleryMediaSink(app)
     override val journal: JournalRepository by lazy { FileJournalRepository(File(app.filesDir, "journal.json"), appScope) }
     override val weather: WeatherRepository by lazy { OpenMeteoWeatherRepository(File(app.filesDir, "forecast.json"), clock) }

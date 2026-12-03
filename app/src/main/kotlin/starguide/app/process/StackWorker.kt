@@ -96,10 +96,17 @@ class StackWorker(appContext: Context, params: WorkerParameters) : CoroutineWork
         // foreground: на Android 12+ из фона может быть запрещено — тогда просто работаем дальше
         runCatching { setForeground(foregroundInfo(ctx.getString(R.string.proc_phase_queued), null)) }
         val work = File(ctx.cacheDir, "stack/$id")
+        // складываемую сессию не удалят ни кнопка «Удалить копии», ни уборка
+        request.sessionId?.let(container.sessions::pin)
         return try {
             work.deleteRecursively()
             val out = withContext(Dispatchers.Default) { stack(ctx, container, request, work) }
             reqFile.delete()
+            // копии RAW сложенной сессии больше не нужны; session.json — пока нет записи журнала
+            request.sessionId?.let { sid ->
+                container.sessions.unpin(sid)
+                withContext(Dispatchers.IO) { runCatching { container.sessions.onStacked(sid, out.getString(KEY_ENTRY) != null) } }
+            }
             Result.success(out)
         } catch (e: CancellationException) {
             throw e
@@ -113,6 +120,7 @@ class StackWorker(appContext: Context, params: WorkerParameters) : CoroutineWork
             reqFile.delete()
             fail(e.message ?: e.javaClass.simpleName)
         } finally {
+            request.sessionId?.let(container.sessions::unpin)
             work.deleteRecursively()
         }
     }
