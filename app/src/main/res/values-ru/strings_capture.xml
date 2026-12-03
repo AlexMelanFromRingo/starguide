@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cap_title">Съёмка</string>
+    <string name="cap_lens">Объектив</string>
+    <string name="cap_lens_no_manual">нет ручного режима для приложений</string>
+    <string name="cap_target">Цель: %1$s</string>
+    <string name="cap_exposure">Выдержка: %1$s</string>
+    <string name="cap_exposure_limited">Камера даёт не больше %1$s — компенсируйте числом кадров.</string>
+    <string name="cap_iso">ISO</string>
+    <string name="cap_frames">Кадров: %1$d (всего %2$s)</string>
+    <string name="cap_interval">Пауза между кадрами: %1$s</string>
+    <string name="cap_delay">Задержка старта</string>
+    <string name="cap_format">Формат</string>
+    <string name="cap_format_raw">RAW (DNG)</string>
+    <string name="cap_format_jpeg">JPEG</string>
+    <string name="cap_format_both">RAW + JPEG</string>
+    <string name="cap_darks">Тёмные кадры (объектив закрыт): %1$d</string>
+    <string name="cap_focus_inf">Фокус на бесконечность</string>
+    <string name="cap_focus_manual">Ручной фокус: %1$s</string>
+    <string name="cap_recommend">Подобрать настройки</string>
+    <string name="cap_recommend_done">NPF %1$s для этой цели и объектива; %2$s</string>
+    <string name="cap_start">Начать серию</string>
+    <string name="cap_cancel">Остановить</string>
+    <string name="cap_phase_delay">Старт через %1$d с — не трогайте телефон</string>
+    <string name="cap_phase_exposing">Кадр %1$d из %2$d · экспозиция</string>
+    <string name="cap_phase_saving">Кадр %1$d из %2$d · сохранение</string>
+    <string name="cap_phase_waiting">Кадр %1$d из %2$d · пауза</string>
+    <string name="cap_dark_label">Тёмные кадры</string>
+    <string name="cap_cover_title">Закройте объектив</string>
+    <string name="cap_cover_text">Плотно закройте объектив (крышкой или ладонью и тёмной тканью), ничего не меняя в настройках, и продолжите. Тёмные кадры убирают шум матрицы и горячие пиксели.</string>
+    <string name="cap_continue">Продолжить</string>
+    <string name="cap_skip_darks">Без тёмных кадров</string>
+    <string name="cap_done">Серия сохранена: %1$d кадров в «Pictures/StarGuide»</string>
+    <string name="cap_cancelled">Серия остановлена: сохранено кадров — %1$d</string>
+    <string name="cap_error">Ошибка камеры: %1$s</string>
+    <string name="cap_stack">Сложить кадры</string>
+    <string name="cap_solve">Распознать небо</string>
+    <string name="cap_alt_title">Съёмка штатной камерой</string>
+    <string name="cap_alt_text">Если телефон ограничивает приложениям ручную выдержку, снимите серию в Expert RAW (астрорежим) или Pro, а затем сложите и распознайте её здесь.</string>
+    <string name="cap_stack_gallery">Сложить из галереи</string>
+    <string name="cap_solve_gallery">Распознать фото</string>
+    <string name="cap_need_camera">Разрешите доступ к камере, чтобы снимать.</string>
+    <string name="cap_opening">Открываю камеру…</string>
+    <string name="cap_zoom_fallback">Этот объектив недоступен приложениям напрямую — снимаю основной камерой с цифровым зумом.</string>
+    <string name="cap_space_low">Мало места: свободно %1$s. Длинная серия RAW может не поместиться.</string>
+    <string name="cap_tripod">Телефон на штативе, во время серии экран притухнет.</string>
+</resources>
