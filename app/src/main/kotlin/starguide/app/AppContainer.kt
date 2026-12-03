@@ -6,7 +6,11 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import starguide.app.camera.ExposureProbe
+import starguide.app.camera.ExposureTester
 import starguide.app.data.AndroidLocationRepository
+import starguide.app.data.CameraHardwareReader
+import starguide.app.data.CameraHardwareSource
 import starguide.app.data.Clock
 import starguide.app.data.DataStoreSettingsRepository
 import starguide.app.data.LocationRepository
@@ -20,6 +24,8 @@ interface AppContainer {
     val settings: SettingsRepository
     val location: LocationRepository
     val catalog: Catalog
+    val cameraHardware: CameraHardwareSource
+    val exposureTester: ExposureTester
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -32,4 +38,6 @@ class DefaultAppContainer(context: Context) : AppContainer {
     )
     override val location: LocationRepository = AndroidLocationRepository(app)
     override val catalog: Catalog by lazy { Catalog.default }
+    override val cameraHardware: CameraHardwareSource = CameraHardwareReader(app)
+    override val exposureTester: ExposureTester = ExposureProbe(app)
 }

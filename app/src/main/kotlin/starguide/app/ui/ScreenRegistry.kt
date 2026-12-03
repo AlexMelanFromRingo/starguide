@@ -3,6 +3,7 @@ package starguide.app.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,8 +21,20 @@ object ScreenRegistry {
         b.composable<PlanRoute> { Pending("Plan") }
         b.composable<AtlasRoute> { Pending("Atlas") }
         b.composable<SkyRoute> { Pending("Sky") }
-        b.composable<CaptureRoute> { Pending("Capture") }
+        b.composable<CaptureRoute> { CaptureIntro(nav) }
         b.composable<JournalRoute> { Pending("Journal") }
+    }
+}
+
+@Composable
+private fun CaptureIntro(nav: Nav) {
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
+        starguide.app.ui.components.EmptyState(
+            title = androidx.compose.ui.res.stringResource(starguide.app.R.string.capture_check_title),
+            text = androidx.compose.ui.res.stringResource(starguide.app.R.string.capture_check_text),
+            action = androidx.compose.ui.res.stringResource(starguide.app.R.string.mycam_title),
+            onAction = { nav.to(MyCameraRoute) },
+        )
     }
 }
 

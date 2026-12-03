@@ -136,4 +136,5 @@ private fun androidx.navigation.NavGraphBuilder.appGraph(nav: Nav, onPlace: () -
     ScreenRegistry.register(this, nav, onPlace)
     composable<SettingsRoute> { SettingsScreen(nav, onPlace) }
     composable<AboutRoute> { AboutScreen(nav) }
+    composable<MyCameraRoute> { starguide.app.camera.MyCameraScreen(nav) }
 }
