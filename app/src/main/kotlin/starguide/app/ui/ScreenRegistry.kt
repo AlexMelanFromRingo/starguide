@@ -24,7 +24,8 @@ import starguide.app.journal.NewEntryScreen
  */
 object ScreenRegistry {
     fun register(b: NavGraphBuilder, nav: Nav, onPlace: () -> Unit) {
-        b.composable<PlanRoute> { Pending("Plan") }
+        b.composable<PlanRoute> { starguide.app.plan.PlanScreen(nav, onPlace) }
+        b.composable<NightRoute> { e -> starguide.app.plan.NightScreen(nav, e.toRoute<NightRoute>().date, onPlace) }
         b.composable<AtlasRoute> { AtlasScreen(nav, onPlace) }
         b.composable<ObjectRoute> { ObjectScreen(nav, it.toRoute<ObjectRoute>().id, onPlace) }
         b.composable<SkyRoute> { e -> starguide.app.sky.SkyScreen(nav, e.toRoute<SkyRoute>().targetId, onPlace) }

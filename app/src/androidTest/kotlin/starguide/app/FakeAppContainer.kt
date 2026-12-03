@@ -43,6 +43,7 @@ class FakeAppContainer(
     override val catalog: Catalog = Catalog.default,
     override val orientation: starguide.app.data.OrientationSource = FakeOrientationSource(),
     val manualCamera: () -> starguide.app.camera.ManualCamera = { FakeManualCamera() },
+    override val weather: starguide.app.data.WeatherRepository = FakeWeatherRepository(),
 ) : AppContainer {
     override val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     override fun newManualCamera(): starguide.app.camera.ManualCamera = manualCamera()
