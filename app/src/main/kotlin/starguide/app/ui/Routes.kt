@@ -13,7 +13,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class SolveRoute(val uri: String? = null, val entryId: String? = null)
 @Serializable object JournalRoute
 @Serializable data class EntryRoute(val id: String)
-@Serializable data class NewEntryRoute(val targetId: String? = null)
+/** Новая запись журнала (с объектом [targetId]) или правка записи [editId]. */
+@Serializable data class NewEntryRoute(val targetId: String? = null, val editId: String? = null)
 @Serializable object SettingsRoute
 @Serializable object MyCameraRoute
 @Serializable object AboutRoute
