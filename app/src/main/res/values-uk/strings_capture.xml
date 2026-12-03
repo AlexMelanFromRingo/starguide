@@ -44,4 +44,20 @@
     <string name="cap_zoom_fallback">Цей об’єктив недоступний застосункам напряму — знімаю основною камерою з цифровим зумом.</string>
     <string name="cap_space_low">Мало місця: вільно %1$s. Довга серія RAW може не вміститися.</string>
     <string name="cap_tripod">Телефон на штативі, під час серії екран пригасне.</string>
+    <string name="cap_mode_live">Живе складання</string>
+    <string name="cap_mode_series">Серія кадрів</string>
+    <string name="cap_live_hint">Короткі кадри суміщаються за зорями й складаються на льоту, зберігається лише результат. Найкраще для Місяця, планет, яскравих зір і сузір’їв.</string>
+    <string name="cap_live_start">Почати живе складання</string>
+    <string name="cap_live_stats">Складено кадрів: %1$d · усього %2$s · відкинуто %3$d</string>
+    <string name="cap_live_waiting">Чекаю перший кадр із зорями…</string>
+    <string name="cap_live_last_reject">Останній відкинутий: %1$s</string>
+    <string name="cap_live_stop_save">Зупинити й зберегти</string>
+    <string name="cap_live_discard">Скасувати</string>
+    <string name="cap_live_saving">Зберігаю результат…</string>
+    <string name="cap_live_done">Збережено: %1$d кадрів, %2$s експозиції (TIFF + JPEG у «Pictures/StarGuide»)</string>
+    <string name="cap_live_nothing">Жоден кадр не склався — перевірте, що зорі видно й фокус на нескінченності.</string>
+    <string name="cap_af_lock">Автофокус із блокуванням</string>
+    <string name="cap_af_hint">Якщо на «нескінченності» зорі розмиті, наведіть на Місяць, яскраву планету або далекий ліхтар і зафіксуйте фокус.</string>
+    <string name="cap_af_locked">Фокус зафіксовано</string>
+    <string name="cap_af_failed">Не вдалося сфокусуватися — спробуйте яскравіший об’єкт</string>
 </resources>
