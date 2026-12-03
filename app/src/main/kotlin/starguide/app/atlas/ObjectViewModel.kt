@@ -106,7 +106,7 @@ class ObjectViewModel(
     private class Tonight(val loading: Boolean, val data: ObjectTonight?)
 
     private val evening: Flow<Pair<Place, LocalDate>?> =
-        combine(place, now) { p, t -> p?.let { it to Night.eveningDateOf(t, it.zone()) } }.distinctUntilChanged()
+        combine(place, now) { p, t -> p?.let { it to Night.tonightDate(it.location, t, it.zone()) } }.distinctUntilChanged()
 
     private val tonight: StateFlow<Tonight> = evening.transformLatest { pe ->
         val obj = item

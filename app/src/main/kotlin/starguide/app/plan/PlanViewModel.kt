@@ -407,11 +407,7 @@ internal object PlanCalc {
     }
 
     /** Вечер ближайшей ночи: текущая ночь, а после восхода — следующая. */
-    fun tonightDate(loc: GeoLocation, zone: ZoneId, now: Instant): LocalDate {
-        val d = Night.eveningDateOf(now, zone)
-        val end = Night.bounds(loc, d, zone).windowEnd
-        return if (now >= end) d.plusDays(1) else d
-    }
+    fun tonightDate(loc: GeoLocation, zone: ZoneId, now: Instant): LocalDate = Night.tonightDate(loc, now, zone)
 
     /** Понедельник недели, в которой [tonight], плюс [page] раз по шесть недель. */
     fun gridStart(tonight: LocalDate, page: Int): LocalDate =
