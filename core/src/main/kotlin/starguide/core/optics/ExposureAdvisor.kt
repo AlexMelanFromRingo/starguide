@@ -47,6 +47,8 @@ data class ExposurePlan(
     val frames: Int,
     val totalS: Double,
     val tips: List<String>,
+    /** Камера даёт слишком короткую выдержку — снимать в режиме живого сложения. */
+    val liveStackingRecommended: Boolean = false,
 )
 
 /** Как объект ляжет в кадр: доля короткой стороны кадра, которую занимает большая ось объекта. */
@@ -54,6 +56,9 @@ data class Framing(val fractionOfShortSide: Double, val fits: Boolean, val verdi
 
 object ExposureAdvisor {
     /** Стандартные ступени выдержки (с), по убыванию. */
+    /** Предел выдержки, ниже которого серия в галерею бессмысленна и нужен режим живого сложения. */
+    const val SEVERE_LIMIT_S = 2.0
+
     val STANDARD_STEPS: List<Double> = listOf(
         30.0, 25.0, 20.0, 15.0, 13.0, 10.0, 8.0, 6.0, 5.0, 4.0, 3.2, 2.5, 2.0, 1.6, 1.3, 1.0, 0.8, 0.6, 0.5, 0.4, 0.3,
     ) + listOf(4, 5, 6, 8, 10, 13, 15, 20, 25, 30, 40, 50, 60, 80, 100, 125, 160, 200, 250, 320, 400, 500, 640, 800,
@@ -80,13 +85,21 @@ object ExposureAdvisor {
         var frames = maxOf(1, ceil(totalS / recommended - 1e-9).toInt())
         if (frames * recommended < totalS) frames++
 
-        val iso = roundIso(sky.baseIso * (lens.aperture / 1.8).pow(2)).coerceIn(lens.isoMin, maxOf(lens.isoMin, lens.isoMax))
+        // Очень короткий предел выдержки (Samsung даёт приложениям ~0,25 с): в каждом кадре мало сигнала, шум считывания
+        // доминирует — нужна максимальная ISO и живое сложение сотен кадров.
+        val severe = lens.exposureMaxS < SEVERE_LIMIT_S && strict > 2 * lens.exposureMaxS
+        val iso = if (severe) maxOf(lens.isoMin, lens.isoMax) else roundIso(sky.baseIso * (lens.aperture / 1.8).pow(2)).coerceIn(lens.isoMin, maxOf(lens.isoMin, lens.isoMax))
 
         val tips = buildList {
             add(tr("Use a tripod and a 2 s self-timer; set focus manually to infinity and check it on a bright star with magnification.",
                 "Штатив и спуск с задержкой 2 с; фокус — вручную на бесконечность, проверьте по яркой звезде с увеличением.",
                 "Штатив і спуск із затримкою 2 с; фокус — вручну на нескінченність, перевірте по яскравій зорі зі збільшенням."))
-            if (limited) {
+            if (severe) {
+                val s = formatExposure(lens.exposureMaxS)
+                add(tr("The phone limits apps to $s s per frame: use live stacking — hundreds of short frames are aligned and added up on the fly. It works for the Moon, planets, bright stars and constellations; for faint galaxies and nebulae shoot in the built-in Expert RAW astro mode (≈25 s frames), then use “Stack from gallery”.",
+                    "Телефон даёт приложениям не больше $s с на кадр: используйте живое сложение — сотни коротких кадров совмещаются и складываются на лету. Это подходит для Луны, планет, ярких звёзд и созвездий; слабые галактики и туманности снимайте в штатном Expert RAW (астрорежим, кадры ≈25 с), а затем «Сложить из галереи».",
+                    "Телефон дає застосункам не більше $s с на кадр: використовуйте живе складання — сотні коротких кадрів суміщаються й складаються на льоту. Це підходить для Місяця, планет, яскравих зір і сузір'їв; слабкі галактики й туманності знімайте в штатному Expert RAW (астрорежим, кадри ≈25 с), а потім «Скласти з галереї»."))
+            } else if (limited) {
                 val s = formatExposure(lens.exposureMaxS)
                 add(tr("The camera won't expose longer than $s s — take more frames instead.",
                     "Камера не даёт выдержку длиннее $s с — снимайте больше кадров.",
@@ -124,6 +137,7 @@ object ExposureAdvisor {
         return ExposurePlan(
             npfStrictS = strict, npfRelaxedS = 2.0 * strict, rule500S = rule500, recommendedS = recommended,
             limitedByCamera = limited, iso = iso, frames = frames, totalS = frames * recommended, tips = tips,
+            liveStackingRecommended = severe,
         )
     }
 
