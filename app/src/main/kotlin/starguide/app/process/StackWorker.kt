@@ -47,6 +47,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 import kotlin.math.max
+import starguide.core.text.truncateSafe
 
 /** Что сложить: сессия съёмки ([sessionId]) или снимки по ссылкам ([lights], [darks]). */
 @Serializable
@@ -357,7 +358,7 @@ class StackWorker(appContext: Context, params: WorkerParameters) : CoroutineWork
             var bytes = 2
             for (r in list) {
                 if (out.size >= MAX_REJECTED_IN_DATA) break
-                val item = r.copy(reason = r.reason.take(MAX_REASON))
+                val item = r.copy(reason = r.reason.truncateSafe(MAX_REASON))
                 val size = item.reason.toByteArray(Charsets.UTF_8).size + 32
                 if (bytes + size > MAX_REJECTED_BYTES) break
                 bytes += size
