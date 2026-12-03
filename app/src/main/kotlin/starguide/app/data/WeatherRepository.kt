@@ -1,6 +1,7 @@
 package starguide.app.data
 
 import androidx.annotation.StringRes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -137,6 +138,11 @@ class OpenMeteoWeatherRepository(
             WeatherState.Error(e.message ?: e.javaClass.simpleName, cached, R.string.plan_weather_err_generic)
         } catch (e: SecurityException) {
             WeatherState.Error(e.message ?: "no permission", cached, R.string.plan_weather_err_generic)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: RuntimeException) {
+            // контракт «не бросает»: непредвиденный мусор в ответе — ошибка формата, а не падение экрана
+            WeatherState.Error(e.message ?: e.javaClass.simpleName, cached, R.string.plan_weather_err_format)
         }
     }
 
