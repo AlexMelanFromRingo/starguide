@@ -83,19 +83,12 @@ object AnnotationRenderer {
                 grid -> GRID
                 else -> SKY_LINE
             }
-            line.strokeWidth = if (grid) 0.9f * u else 1.6f * u
+            line.strokeWidth = if (grid) 1.0f * u else 1.9f * u
             canvas.drawLine(l.x1, l.y1, l.x2, l.y2, line)
         }
 
-        val text = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
-        val halo = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeJoin = Paint.Join.ROUND
-            color = HALO
-        }
-
-        // эллипсы объектов и их обозначения
-        line.strokeWidth = 1.4f * u
+        // эллипсы объектов
+        line.strokeWidth = 1.6f * u
         line.color = if (red) RED_INK else ACCENT
         val rect = RectF()
         for (e in annotation.ellipses) {
@@ -103,45 +96,107 @@ object AnnotationRenderer {
                 rect.set(e.x - e.rx, e.y - e.ry, e.x + e.rx, e.y + e.ry)
                 drawOval(rect, line)
             }
-            val r = max(e.rx, e.ry)
-            drawLabel(canvas, e.label, e.x + r * 0.72f + 3 * u, e.y - r * 0.72f - 3 * u, 13f * u, if (red) RED_INK else ACCENT, Typeface.DEFAULT_BOLD, text, halo, w, h)
         }
+        val planetDot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (red) RED_INK else PLANET; style = Paint.Style.STROKE; strokeWidth = 1.9f * u }
+        for (l in annotation.labels) if (l.kind == AnnoLabel.Kind.PLANET) canvas.drawCircle(l.x, l.y, 8 * u, planetDot)
 
-        for (l in annotation.labels) {
-            when (l.kind) {
-                AnnoLabel.Kind.CONSTELLATION -> {
-                    val size = 17f * u
-                    text.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                    text.textSize = size
-                    val tw = text.measureText(l.text)
-                    drawLabel(canvas, l.text, l.x - tw / 2, l.y + size / 3, size, if (red) RED_DIM else DIM, Typeface.DEFAULT_BOLD, text, halo, w, h)
-                }
-                AnnoLabel.Kind.STAR ->
-                    drawLabel(canvas, l.text, l.x + 7 * u, l.y - 5 * u, 12.5f * u, if (red) RED_INK else INK, Typeface.DEFAULT, text, halo, w, h)
-                AnnoLabel.Kind.DSO ->
-                    drawLabel(canvas, l.text, l.x + 6 * u, l.y + 16 * u, 11.5f * u, if (red) RED_INK else ACCENT, Typeface.DEFAULT, text, halo, w, h)
-                AnnoLabel.Kind.PLANET -> {
-                    val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (red) RED_INK else PLANET; style = Paint.Style.STROKE; strokeWidth = 1.6f * u }
-                    canvas.drawCircle(l.x, l.y, 7 * u, dot)
-                    drawLabel(canvas, l.text, l.x + 10 * u, l.y + 5 * u, 14f * u, if (red) RED_INK else PLANET, Typeface.DEFAULT_BOLD, text, halo, w, h)
-                }
-            }
+        // подписи по важности: созвездия, планеты, звёзды, обозначения объектов (ярче — раньше), их названия;
+        // подпись, которой негде встать без наложения, пропускается
+        val placer = LabelPlacer(canvas, w, h, u)
+        val ink = if (red) RED_INK else INK
+        val dim = if (red) RED_DIM else DIM
+        val acc = if (red) RED_INK else ACCENT
+        val pl = if (red) RED_INK else PLANET
+        for (l in annotation.labels.filter { it.kind == AnnoLabel.Kind.CONSTELLATION }) {
+            placer.place(l.text, 20f * u, dim, BOLD, force = true, listOf(Anchor(l.x, l.y + 20f * u / 3, Align.CENTER)))
+        }
+        for (l in annotation.labels.filter { it.kind == AnnoLabel.Kind.PLANET }) {
+            placer.place(l.text, 17f * u, pl, BOLD, force = true, around(l.x, l.y, 11 * u))
+        }
+        for (l in annotation.labels.filter { it.kind == AnnoLabel.Kind.STAR }) {
+            placer.place(l.text, 15f * u, ink, Typeface.DEFAULT, force = false, around(l.x, l.y, 7 * u))
+        }
+        for (e in annotation.ellipses) {
+            // служебные обозначения без номера («BARNARD_LOOP», «HYADES») не пишем — объект подписан названием
+            if (e.label.none { it.isDigit() }) continue
+            val r = max(e.rx, e.ry) * 0.72f + 3 * u
+            placer.place(e.label, 15f * u, acc, BOLD, force = false, around(e.x, e.y, r))
+        }
+        for (l in annotation.labels.filter { it.kind == AnnoLabel.Kind.DSO }) {
+            placer.place(l.text, 13f * u, acc, Typeface.DEFAULT, force = false, around(l.x, l.y, 9 * u))
         }
         return out
     }
 
-    /** Подпись с ореолом; не выходит за края снимка. */
-    private fun drawLabel(canvas: Canvas, s: String, x0: Float, y0: Float, size: Float, color: Int, face: Typeface, text: Paint, halo: Paint, w: Int, h: Int) {
-        text.typeface = face
-        text.textSize = size
-        text.color = color
-        halo.typeface = face
-        halo.textSize = size
-        halo.strokeWidth = size * 0.24f
-        val tw = text.measureText(s)
-        val x = min(max(2f, x0), w - tw - 2f).coerceAtLeast(2f)
-        val y = min(max(size, y0), h - size * 0.3f)
-        canvas.drawText(s, x, y, halo)
-        canvas.drawText(s, x, y, text)
+    private val BOLD: Typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+
+    private enum class Align { LEFT, RIGHT, CENTER }
+
+    /** Точка привязки текста: базовая линия на [y], [align] — откуда отсчитывается ширина. */
+    private class Anchor(val x: Float, val y: Float, val align: Align)
+
+    /** Места для подписи вокруг точки на расстоянии [r]: справа-сверху, справа-снизу, слева-сверху, слева-снизу, под, над. */
+    private fun around(x: Float, y: Float, r: Float): List<Anchor> = listOf(
+        Anchor(x + r, y - r * 0.4f, Align.LEFT),
+        Anchor(x + r, y + r * 1.2f, Align.LEFT),
+        Anchor(x - r, y - r * 0.4f, Align.RIGHT),
+        Anchor(x - r, y + r * 1.2f, Align.RIGHT),
+        Anchor(x, y + r * 2.2f, Align.CENTER),
+        Anchor(x, y - r * 1.4f, Align.CENTER),
+    )
+
+    /** Расставляет подписи с ореолом без наложений (по прямоугольникам) и не за краями снимка. */
+    private class LabelPlacer(private val canvas: Canvas, private val w: Int, private val h: Int, private val u: Float) {
+        private val placed = ArrayList<RectF>()
+        private val text = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+        private val halo = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeJoin = Paint.Join.ROUND
+            color = HALO
+        }
+
+        fun place(s: String, size: Float, color: Int, face: Typeface, force: Boolean, anchors: List<Anchor>) {
+            text.typeface = face
+            text.textSize = size
+            text.color = color
+            val tw = text.measureText(s)
+            var chosen: RectF? = null
+            for (a in anchors) {
+                val r = box(a, tw, size)
+                if (placed.none { RectF.intersects(it, r) }) {
+                    chosen = r
+                    break
+                }
+            }
+            if (chosen == null) {
+                if (!force) return
+                chosen = box(anchors.first(), tw, size)
+            }
+            placed.add(chosen)
+            halo.typeface = face
+            halo.textSize = size
+            halo.strokeWidth = size * 0.24f
+            val baseline = chosen.bottom - size * 0.25f - PAD * u
+            canvas.drawText(s, chosen.left + PAD * u, baseline, halo)
+            canvas.drawText(s, chosen.left + PAD * u, baseline, text)
+        }
+
+        /** Прямоугольник текста (с небольшим полем) у привязки, сдвинутый внутрь снимка. */
+        private fun box(a: Anchor, tw: Float, size: Float): RectF {
+            val left0 = when (a.align) {
+                Align.LEFT -> a.x
+                Align.RIGHT -> a.x - tw
+                Align.CENTER -> a.x - tw / 2
+            }
+            val bw = tw + 2 * PAD * u
+            val bh = size * 1.1f + 2 * PAD * u
+            val left = min(max(0f, left0 - PAD * u), w - bw).coerceAtLeast(0f)
+            val top = min(max(0f, a.y - size * 0.85f - PAD * u), h - bh).coerceAtLeast(0f)
+            return RectF(left, top, left + bw, top + bh)
+        }
+
+        private companion object {
+            const val PAD = 2f
+        }
     }
 }
