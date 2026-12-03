@@ -24,7 +24,13 @@ object FrameAligner {
     private const val K = 6
     private const val EPS = 0.012
 
-    fun align(ref: List<DetectedStar>, frame: List<DetectedStar>, allowAffine: Boolean = false): AlignResult? {
+    fun align(ref: List<DetectedStar>, frame: List<DetectedStar>, allowAffine: Boolean = false): AlignResult? =
+        alignDetailed(ref, frame, allowAffine)?.result
+
+    /** Совмещение и сами пары: координаты звёзд кадра ([fx], [fy]) и опорного ([rx], [ry]). */
+    internal class Detailed(val result: AlignResult, val fx: DoubleArray, val fy: DoubleArray, val rx: DoubleArray, val ry: DoubleArray)
+
+    internal fun alignDetailed(ref: List<DetectedStar>, frame: List<DetectedStar>, allowAffine: Boolean = false): Detailed? {
         if (ref.size < 3 || frame.size < 3) return null
         val r = ref.sortedByDescending { it.flux }.take(80)
         val f = frame.sortedByDescending { it.flux }.take(80)
@@ -93,10 +99,12 @@ object FrameAligner {
         var tol = tol0
         var matches: List<IntArray> = emptyList()
         var rms = Double.NaN
+        var affineUsed = false
         for (iter in 0 until 6) {
             matches = nearestPairs(t, fx, fy, rx, ry, tol)
             if (matches.size < 3) return null
-            val nt = fit(matches, fx, fy, rx, ry, allowAffine && matches.size >= 6) ?: return null
+            affineUsed = allowAffine && matches.size >= 6
+            val nt = fit(matches, fx, fy, rx, ry, affineUsed) ?: return null
             t = nt
             rms = residualRms(t, matches, fx, fy, rx, ry)
             val newTol = max(1.0, min(tol, 3.0 * rms + 0.3))
@@ -106,10 +114,16 @@ object FrameAligner {
         matches = nearestPairs(t, fx, fy, rx, ry, tol)
         if (matches.size < 3) return null
         rms = residualRms(t, matches, fx, fy, rx, ry)
-        // проверка на случайность: λ — ожидаемое число случайных пар при таком допуске
+        // проверка на случайность: λ — ожидаемое число случайных пар при таком допуске. Пары, которыми модель
+        // определяется (2 у подобия, 3 у аффинного), совпадают с ней по построению — свидетельством не считаются.
         val lambda = f.size.toDouble() * r.size * Math.PI * tol * tol / area
-        if (poissonTailLog(matches.size, lambda) > ln(1e-6)) return null
-        return AlignResult(t, matches.size, rms)
+        val evidence = matches.size - (if (affineUsed) 3 else 2)
+        if (evidence < 1 || poissonTailLog(evidence, lambda) > ln(1e-6)) return null
+        return Detailed(
+            AlignResult(t, matches.size, rms),
+            DoubleArray(matches.size) { fx[matches[it][0]] }, DoubleArray(matches.size) { fy[matches[it][0]] },
+            DoubleArray(matches.size) { rx[matches[it][1]] }, DoubleArray(matches.size) { ry[matches[it][1]] },
+        )
     }
 
     private class Tri(val v: IntArray, val r2: Double, val r3: Double, val s1: Double, val parity: Int)

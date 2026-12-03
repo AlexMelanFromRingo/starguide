@@ -45,7 +45,7 @@ object Stats {
 
     /**
      * Медиана и MAD (нормированный ×1.4826, т. е. оценка σ) по выборке не более [maxSamples] значений
-     * из отрезка [offset, offset + count) массива с шагом, NaN пропускаются.
+     * из отрезка [offset, offset + count) массива с шагом; NaN и ±∞ пропускаются.
      */
     fun medianSigma(data: FloatArray, offset: Int, count: Int, maxSamples: Int = 400_000): Pair<Float, Float> {
         if (count <= 0) return 0f to 0f
@@ -56,7 +56,7 @@ object Stats {
         val end = offset + count
         while (i < end) {
             val v = data[i]
-            if (!v.isNaN()) buf[n++] = v
+            if (v.isFinite()) buf[n++] = v
             i += step
         }
         if (n == 0) return 0f to 0f

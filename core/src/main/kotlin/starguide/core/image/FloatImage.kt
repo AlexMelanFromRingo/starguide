@@ -60,7 +60,10 @@ class FloatImage(val width: Int, val height: Int, val channels: Int, val data: F
      * Множитель одинаков по обеим осям; связь координат (центры пикселей в целых точках):
      * `x_мал = (x + 0.5)·m − 0.5`, `x = (x_мал + 0.5)/m − 0.5`.
      */
-    fun downscaled(maxSide: Int): Pair<FloatImage, Double> {
+    fun downscaled(maxSide: Int): Pair<FloatImage, Double> = downscaled(maxSide, null)!!
+
+    /** То же с прерыванием: [stop] опрашивается каждые 64 строки; null — прервано. */
+    internal fun downscaled(maxSide: Int, stop: (() -> Boolean)?): Pair<FloatImage, Double>? {
         require(maxSide >= 1) { "maxSide должен быть ≥ 1" }
         val longSide = max(width, height)
         if (longSide <= maxSide) return this to 1.0
@@ -75,6 +78,7 @@ class FloatImage(val width: Int, val height: Int, val channels: Int, val data: F
             val src = c * plane
             // по горизонтали
             for (y in 0 until height) {
+                if (stop != null && (y and 63) == 0 && stop()) return null
                 val row = src + y * width
                 for (i in 0 until nw) {
                     var s = 0.0
@@ -85,6 +89,7 @@ class FloatImage(val width: Int, val height: Int, val channels: Int, val data: F
             // по вертикали
             val dst = c * nw * nh
             for (j in 0 until nh) {
+                if (stop != null && (j and 63) == 0 && stop()) return null
                 for (i in 0 until nw) {
                     var s = 0.0
                     for (k in yw.start[j] until yw.start[j + 1]) s += tmp[yw.index[k] * nw + i] * yw.weight[k]
