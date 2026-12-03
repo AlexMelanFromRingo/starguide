@@ -270,7 +270,13 @@ object StarDetector {
     /** Связная область: первые пиксели (не больше лимита), общее число и габариты. */
     private class Region(val pixels: IntArray, val total: Int, val minX: Int, val minY: Int, val maxX: Int, val maxY: Int) {
         /** Пятно, а не линия: занимает заметную долю своего габаритного прямоугольника. */
-        val compact: Boolean get() = total >= 0.25 * (maxX - minX + 1).toDouble() * (maxY - minY + 1)
+        val compact: Boolean
+            get() {
+                val bw = (maxX - minX + 1).toDouble()
+                val bh = (maxY - minY + 1).toDouble()
+                // диск заполняет ~π/4 квадрата; почти горизонтальный след — тонкая полоса
+                return total >= 0.4 * bw * bh && max(bw, bh) <= 3 * min(bw, bh)
+            }
 
         /** Круг (x, y, r), накрывающий область с запасом. */
         fun zone(): DoubleArray {

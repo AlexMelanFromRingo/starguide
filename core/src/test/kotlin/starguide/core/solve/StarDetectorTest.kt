@@ -79,6 +79,15 @@ class StarDetectorTest {
     }
 
     @Test
+    fun nearlyHorizontalTrailDoesNotHideStars() {
+        // почти горизонтальный след заполняет свой габарит на ~30 % — это не «пятно Луны», звёзды должны остаться
+        val (img, truth) = starField(1200, 900, 40, seed = 8)
+        SyntheticSky.addTrail(img, 0.0, 450.0, 1199.0, 458.0, 0.5, 1.5)
+        val found = StarDetector.detect(img, maxStars = 100)
+        assertTrue(matchCount(found, truth).first >= 34, "найдено ${matchCount(found, truth).first}")
+    }
+
+    @Test
     fun blackAndSaturatedFramesGiveNothing() {
         assertTrue(StarDetector.detect(FloatImage(800, 600, 1)).isEmpty())
         val white = FloatImage(800, 600, 1).also { it.data.fill(1f) }
