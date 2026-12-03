@@ -103,7 +103,7 @@ class CatalogTest {
         val required = listOf(
             "GC", "MWCYG", "MWSCT", "RHOOPH", "NGC869", "NGC7000", "IC5070", "NGC2237", "NGC2244", "NGC1499", "IC1805", "IC1848",
             "NGC6960", "NGC6992", "IC434", "BARNARD_LOOP", "NGC3372", "NGC5139", "NGC104", "LMC", "SMC", "NGC253", "NGC4565",
-            "NGC891", "IC1396", "NGC6888", "NGC457", "NGC7293", "HYADES", "Cr399", "NGC6231", "MEL20", "MEL111", "NGC2070",
+            "NGC891", "IC1396", "NGC6888", "NGC457", "NGC7293", "HYADES", "Cr399", "NGC6231", "Mel20", "Mel111", "NGC2070",
             "NGC4755", "IC2602",
         )
         for (id in required) assertNotNull(catalog.dso(id), "нет объекта $id")
