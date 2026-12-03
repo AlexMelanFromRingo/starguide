@@ -24,7 +24,13 @@ object FrameAligner {
     private const val K = 6
     private const val EPS = 0.012
 
-    fun align(ref: List<DetectedStar>, frame: List<DetectedStar>, allowAffine: Boolean = false): AlignResult? {
+    fun align(ref: List<DetectedStar>, frame: List<DetectedStar>, allowAffine: Boolean = false): AlignResult? =
+        alignDetailed(ref, frame, allowAffine)?.result
+
+    /** Совмещение и сами пары: координаты звёзд кадра ([fx], [fy]) и опорного ([rx], [ry]). */
+    internal class Detailed(val result: AlignResult, val fx: DoubleArray, val fy: DoubleArray, val rx: DoubleArray, val ry: DoubleArray)
+
+    internal fun alignDetailed(ref: List<DetectedStar>, frame: List<DetectedStar>, allowAffine: Boolean = false): Detailed? {
         if (ref.size < 3 || frame.size < 3) return null
         val r = ref.sortedByDescending { it.flux }.take(80)
         val f = frame.sortedByDescending { it.flux }.take(80)
@@ -109,7 +115,11 @@ object FrameAligner {
         // проверка на случайность: λ — ожидаемое число случайных пар при таком допуске
         val lambda = f.size.toDouble() * r.size * Math.PI * tol * tol / area
         if (poissonTailLog(matches.size, lambda) > ln(1e-6)) return null
-        return AlignResult(t, matches.size, rms)
+        return Detailed(
+            AlignResult(t, matches.size, rms),
+            DoubleArray(matches.size) { fx[matches[it][0]] }, DoubleArray(matches.size) { fy[matches[it][0]] },
+            DoubleArray(matches.size) { rx[matches[it][1]] }, DoubleArray(matches.size) { ry[matches[it][1]] },
+        )
     }
 
     private class Tri(val v: IntArray, val r2: Double, val r3: Double, val s1: Double, val parity: Int)
