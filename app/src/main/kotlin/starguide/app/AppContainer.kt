@@ -116,6 +116,11 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val media: starguide.app.data.MediaSink = starguide.app.data.GalleryMediaSink(app)
     override val uriGrants: starguide.app.data.UriGrants = starguide.app.data.AndroidUriGrants(app)
     override val journal: JournalRepository by lazy { FileJournalRepository(File(app.filesDir, "journal.json"), appScope, grants = uriGrants) }
-    override val weather: WeatherRepository by lazy { OpenMeteoWeatherRepository(File(app.filesDir, "forecast.json"), clock) }
+    override val weather: WeatherRepository by lazy {
+        // обезличенный User-Agent: только имя и версия приложения
+        val version = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: "1"
+        OpenMeteoWeatherRepository.userAgent = "StarGuide/$version"
+        OpenMeteoWeatherRepository(File(app.filesDir, "forecast.json"), clock)
+    }
     override val uiBusy = MutableStateFlow(false)
 }
