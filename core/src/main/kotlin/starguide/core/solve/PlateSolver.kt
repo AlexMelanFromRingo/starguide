@@ -136,12 +136,17 @@ class PlateSolver(private val catalog: Catalog) {
             if (input.width < 16 || input.height < 16) {
                 return failed(tr("Image is too small", "Снимок слишком мал", "Знімок замалий"), SolveFailure.BAD_INPUT, 0)
             }
+            // отмена и лимит времени проверяются и до поиска: уменьшение и детекция огромного снимка небыстры
+            stopped()?.let { return it }
+            val shouldStop = { cancel() || System.nanoTime() > deadline }
             // сначала уменьшение, потом яркость: большой RGB-снимок не копируется целиком
-            val (small, mul) = input.downscaled(MAX_SIDE)
+            val (small, mul) = input.downscaled(MAX_SIDE, shouldStop) ?: return stopped() ?: timeout()
+            stopped()?.let { return it }
             img = small.luminance(); m = mul
             w = img.width; h = img.height
             cx = (w - 1) / 2.0; cy = (h - 1) / 2.0
-            var det = StarDetector.analyze(img, maxStars = 150, sigma = 5.0)
+            var det = StarDetector.analyze(img, maxStars = 150, sigma = 5.0, stop = shouldStop)
+            if (det.cancelled) return stopped() ?: timeout()
             if (det.saturatedFraction > 0.3 || det.backgroundMedian > 0.9) {
                 stars = emptyList()
                 return failed(
@@ -155,7 +160,8 @@ class PlateSolver(private val catalog: Catalog) {
             }
             // мало звёзд — поискать слабее, но только если настоящие звёзды есть (иначе это шум)
             if (det.stars.size in 4 until 25) {
-                val deeper = StarDetector.analyze(img, maxStars = 150, sigma = 4.0)
+                val deeper = StarDetector.analyze(img, maxStars = 150, sigma = 4.0, stop = shouldStop)
+                if (deeper.cancelled) return stopped() ?: timeout()
                 if (deeper.stars.size > det.stars.size) det = deeper
             }
             stars = det.stars
@@ -203,6 +209,13 @@ class PlateSolver(private val catalog: Catalog) {
                 ),
                 SolveFailure.NO_MATCH,
             )
+        }
+
+        /** Отмена или истёкший лимит — готовый отказ, иначе null. */
+        fun stopped(): SolveOutcome? = when {
+            cancel() -> failed(tr("Recognition cancelled", "Распознавание отменено", "Розпізнавання скасовано"), SolveFailure.CANCELLED)
+            System.nanoTime() > deadline -> timeout()
+            else -> null
         }
 
         fun timeout() = failed(
