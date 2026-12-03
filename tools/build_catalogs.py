@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Собирает каталоги приложения из данных d3-celestial (BSD-3, Olaf Frohn) и наших русских таблиц.
+"""Собирает каталоги приложения из данных d3-celestial (BSD-3, Olaf Frohn) и наших таблиц названий (en/ru/uk).
 
-Вход:  tools/cache/*.json (скачиваются автоматически), tools/messier_ru.tsv, tools/dso_extra.tsv
+Вход:  tools/cache/*.json (скачиваются автоматически), tools/messier_names.tsv, tools/dso_extra.tsv,
+       tools/constellations_uk.tsv, tools/stars_uk.tsv
 Выход: core/src/main/resources/catalog/{stars,constellations,constellation_lines,dso}.tsv
+       stars.tsv: … ru, uk; constellations.tsv: abbr, latin, ru, labelRa, labelDec, uk;
+       dso.tsv: … description, en, uk, descEn, descUk
 
 Запуск: python3 tools/build_catalogs.py
 """
@@ -28,9 +31,6 @@ TYPE_MAP = {
     "ds": "DOUBLE_STAR", "as": "ASTERISM", "pos": "STAR_CLOUD", "cl": "OPEN_CLUSTER", "c+n": "OPEN_CLUSTER",
 }
 TYPES = {"GALAXY", "GLOBULAR", "OPEN_CLUSTER", "NEBULA", "PLANETARY", "SUPERNOVA_REMNANT", "DOUBLE_STAR", "ASTERISM", "MILKY_WAY", "STAR_CLOUD"}
-TYPE_RU = {"GALAXY": "галактика", "GLOBULAR": "шаровое скопление", "OPEN_CLUSTER": "рассеянное скопление", "NEBULA": "туманность",
-           "PLANETARY": "планетарная туманность", "SUPERNOVA_REMNANT": "остаток сверхновой", "DOUBLE_STAR": "двойная звезда",
-           "ASTERISM": "астеризм", "MILKY_WAY": "Млечный Путь", "STAR_CLOUD": "звёздное облако"}
 MESSIER_TYPE_OVERRIDE = {"M40": "DOUBLE_STAR", "M73": "ASTERISM", "M24": "STAR_CLOUD"}
 
 
@@ -185,10 +185,31 @@ def build_constellations(stars):
     return [meta[k] for k in sorted(meta)], polylines, added
 
 
+def parse_mag(x):
+    """Звёздная величина или None; в d3-celestial 999 означает «неизвестно»."""
+    try:
+        m = float(x)
+    except (TypeError, ValueError):
+        return None
+    return None if m >= 90 else m
+
+
+def read_named(path, ncols):
+    """Строки таблицы названий; все поля обязательны (кроме source/ra/dec/mag/maj/min в dso_extra)."""
+    rows = []
+    for r in read_tsv(path):
+        r = [clean(x) for x in r] + [""] * (ncols - len(r))
+        if len(r) > ncols:
+            raise SystemExit(f"{os.path.basename(path)}: {r[0]}: лишние столбцы ({len(r)})")
+        rows.append(r[:ncols])
+    return rows
+
+
 def build_dsos():
     messier = fetch("messier.json")["features"]
     big = {f["id"]: f for f in fetch("dsos.14.json")["features"]}
-    ru = {r[0]: r for r in read_tsv(os.path.join(ROOT, "tools", "messier_ru.tsv"))}
+    # id con difficulty nameEn nameRu nameUk descEn descRu descUk
+    names = {r[0]: r for r in read_named(os.path.join(ROOT, "tools", "messier_names.tsv"), 9)}
     out = []
     for f in messier:
         mid = f["id"]
@@ -196,34 +217,34 @@ def build_dsos():
         ra, dec = f["geometry"]["coordinates"]
         typ = MESSIER_TYPE_OVERRIDE.get(mid) or TYPE_MAP.get(p["type"], "NEBULA")
         maj, mn = parse_dim(p.get("dim"))
-        try:
-            mag = float(p["mag"]) if p.get("mag") not in (None, "") else None
-        except ValueError:
-            mag = None
+        mag = parse_mag(p.get("mag"))
         alt_ids = []
         if p.get("desig"):
             alt_ids.append(p["desig"].replace(" ", ""))
-        r = ru.get(mid)
-        name_ru = clean(r[1]) if r and len(r) > 1 and r[1] else f"{mid} — {TYPE_RU[typ]}"
-        con = clean(r[2]) if r and len(r) > 2 else ""
-        diff = int(r[3]) if r and len(r) > 3 and r[3].strip().isdigit() else 2
-        desc = clean(r[4]) if r and len(r) > 4 else ""
+        r = names.get(mid)
+        if r is None or not all(r):
+            raise SystemExit(f"{mid}: нет полной строки в messier_names.tsv")
+        _, con, diff, name_en, name_ru, name_uk, desc_en, desc_ru, desc_uk = r
         num = int(mid[1:])
-        out.append((mid, ";".join(alt_ids), name_ru, typ, ra360(ra), dec, mag, maj, mn, con, diff, num, desc))
+        out.append((mid, ";".join(alt_ids), name_ru, typ, ra360(ra), dec, mag, maj, mn, con, int(diff), num, desc_ru,
+                    name_en, name_uk, desc_en, desc_uk))
     seen = {o[0] for o in out}
-    for r in read_tsv(os.path.join(ROOT, "tools", "dso_extra.tsv")):
-        r = r + [""] * (12 - len(r))
-        oid, src, name_ru, typ, ra, dec, mag, maj, mn, con, diff, desc = [clean(x) for x in r[:12]]
+    # id source type ra dec mag maj min con difficulty nameEn nameRu nameUk descEn descRu descUk
+    for r in read_named(os.path.join(ROOT, "tools", "dso_extra.tsv"), 16):
+        oid, src, typ, ra, dec, mag, maj, mn, con, diff, name_en, name_ru, name_uk, desc_en, desc_ru, desc_uk = r
         if oid in seen:
             raise SystemExit(f"повтор id {oid}")
+        if not all((con, name_en, name_ru, name_uk, desc_en, desc_ru, desc_uk)):
+            raise SystemExit(f"{oid}: не заполнены созвездие, названия или описания")
         s = big.get(src) if src else None
         if src and s is None:
             raise SystemExit(f"{oid}: источник {src} не найден в dsos.14.json")
+        if not src and not (ra and dec):
+            raise SystemExit(f"{oid}: нет ни источника, ни координат")
         sp = s["properties"] if s else {}
         if not ra and s:
             ra, dec = s["geometry"]["coordinates"]
-        if not mag and sp.get("mag") not in (None, ""):
-            mag = sp.get("mag")
+        mag = parse_mag(mag) if mag else parse_mag(sp.get("mag"))
         if not maj and sp.get("dim"):
             maj, mn = parse_dim(sp.get("dim"))
         if not typ:
@@ -232,10 +253,17 @@ def build_dsos():
             raise SystemExit(f"{oid}: неизвестный тип {typ}")
         to_f = lambda x: float(x) if x not in (None, "") else None
         alt_ids = [src.replace(" ", "")] if src and src.replace(" ", "") != oid else []
-        out.append((oid, ";".join(alt_ids), name_ru, typ, ra360(float(ra)), float(dec), to_f(mag), to_f(maj), to_f(mn) or to_f(maj),
-                    con, int(diff or 2), None, desc))
+        out.append((oid, ";".join(alt_ids), name_ru, typ, ra360(float(ra)), float(dec), mag, to_f(maj), to_f(mn) or to_f(maj),
+                    con, int(diff or 2), None, desc_ru, name_en, name_uk, desc_en, desc_uk))
         seen.add(oid)
     return out
+
+
+def uk_names(name):
+    """Словарь ключ → украинское название из двухстолбцовой таблицы tools/<name> (первая строка — заголовок)."""
+    with open(os.path.join(ROOT, "tools", name), encoding="utf-8") as fh:
+        rows = [r for r in csv.reader(fh, delimiter="\t") if r and not r[0].startswith("#")][1:]
+    return {r[0].strip(): clean(r[1]) for r in rows if len(r) > 1 and clean(r[1])}
 
 
 def write(name, header, rows):
@@ -250,13 +278,25 @@ def main():
     stars = build_stars()
     cons, polylines, added = build_constellations(stars)
     stars = sorted(stars + added, key=lambda r: r[3])
-    write("stars.tsv", ["hip", "ra", "dec", "mag", "bv", "con", "designation", "latin", "ru"], stars)
-    write("constellations.tsv", ["abbr", "latin", "ru", "labelRa", "labelDec"], cons)
+    star_uk = uk_names("stars_uk.tsv")
+    missing = [s[0] for s in stars if s[8] and str(s[0]) not in star_uk]
+    if missing:
+        raise SystemExit(f"нет украинских названий в stars_uk.tsv для HIP {missing[:10]} (всего {len(missing)})")
+    stars = [s + (star_uk.get(str(s[0]), "") if s[8] else "",) for s in stars]
+    write("stars.tsv", ["hip", "ra", "dec", "mag", "bv", "con", "designation", "latin", "ru", "uk"], stars)
+    con_uk = uk_names("constellations_uk.tsv")
+    missing = [c[0] for c in cons if c[0] not in con_uk]
+    if missing:
+        raise SystemExit(f"нет украинских названий созвездий: {missing}")
+    cons = [c + (con_uk[c[0]],) for c in cons]
+    write("constellations.tsv", ["abbr", "latin", "ru", "labelRa", "labelDec", "uk"], cons)
     write("constellation_lines.tsv", ["abbr", "hips"],
           [(k, ",".join(str(h) for h in line)) for k in sorted(polylines) for line in polylines[k]])
     dsos = build_dsos()
-    write("dso.tsv", ["id", "altIds", "ru", "type", "ra", "dec", "mag", "maj", "min", "con", "difficulty", "messier", "description"], dsos)
-    print(f"звёзд {len(stars)}, DSO {len(dsos)}", file=sys.stderr)
+    write("dso.tsv", ["id", "altIds", "ru", "type", "ra", "dec", "mag", "maj", "min", "con", "difficulty", "messier", "description",
+                      "en", "uk", "descEn", "descUk"], dsos)
+    print(f"звёзд {len(stars)} (с украинским именем {sum(1 for s in stars if s[9])}), созвездий {len(cons)}, "
+          f"DSO {len(dsos)} (Мессье {sum(1 for d in dsos if d[11])}, дополнительных {sum(1 for d in dsos if not d[11])})", file=sys.stderr)
 
 
 if __name__ == "__main__":
