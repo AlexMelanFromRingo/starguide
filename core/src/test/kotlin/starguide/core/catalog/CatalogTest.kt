@@ -68,6 +68,22 @@ class CatalogTest {
     }
 
     @Test
+    fun cyrillicDesignationsAndBareNumbers() {
+        assertEquals("M31", catalog.search("НГК 224").first().id)
+        assertEquals("M31", catalog.search("Н224").first().id)
+        assertEquals("IC434", catalog.search("ІС 434").first().id, "украинская І и кириллическая С")
+        assertEquals("HIP:91262", catalog.search("НІР 91262").first().id, "кириллические Н, І, Р")
+        assertEquals("M1", catalog.search("м1").first().id)
+        assertTrue(catalog.search("м1").none { it.id == "M110" })
+        // номер не разрывается: «224» не находит NGC 2240/1224, «m3» — M31
+        assertTrue(catalog.search("m3").none { it.id == "M31" })
+        assertTrue(catalog.search("1976", 10).any { it.id == "M42" }, "NGC 1976 = M42")
+        // русские слова не превращаются в обозначения
+        assertEquals("M31", catalog.search("андромеды").first().id)
+        assertEquals("HIP:91262", catalog.search("вега").first().id)
+    }
+
+    @Test
     fun localizedNames() {
         val ori = catalog.constellation("Ori")!!
         assertEquals("Orion", starguide.core.i18n.L10n.with(starguide.core.i18n.Lang.EN) { ori.name })
