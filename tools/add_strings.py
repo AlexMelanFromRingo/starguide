@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-# Использование: python3 tools/add_strings.py app/src/main/res < strings.tsv
+# Использование: python3 tools/add_strings.py app/src/main/res [strings_feature.xml] < strings.tsv
 """Добавляет/обновляет строки в values/ (en), values-ru/, values-uk/ strings.xml.
 Вход: TSV из stdin: key<TAB>en<TAB>ru<TAB>uk; для plurals ключ вида name#one|few|many|other и значения через ' || '."""
 import sys, os, re, html
 from xml.sax.saxutils import escape
 RES = sys.argv[1]
+FILE = sys.argv[2] if len(sys.argv) > 2 else "strings.xml"
 langs = {"en": "values", "ru": "values-ru", "uk": "values-uk"}
 def esc(s):
     s = escape(s)
@@ -13,7 +14,7 @@ def esc(s):
     return s
 rows = [l.rstrip("\n").split("\t") for l in sys.stdin if l.strip() and not l.startswith("#")]
 for i, (lang, d) in enumerate(langs.items()):
-    path = os.path.join(RES, d, "strings.xml")
+    path = os.path.join(RES, d, FILE)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     body = open(path, encoding="utf-8").read() if os.path.exists(path) else '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n'
     for r in rows:
