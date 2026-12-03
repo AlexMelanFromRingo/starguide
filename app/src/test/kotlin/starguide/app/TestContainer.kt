@@ -24,6 +24,8 @@ import starguide.app.data.Place
 import starguide.app.data.PlaceSource
 import starguide.app.data.Settings
 import starguide.app.data.SettingsRepository
+import starguide.app.data.WeatherRepository
+import starguide.app.data.WeatherState
 import starguide.core.catalog.Catalog
 import starguide.core.sky.GeoLocation
 import java.io.File
@@ -71,6 +73,20 @@ open class TestContainer(
     }
     override val sessionsDir: File = File(tmp, "sessions")
     override val journal = InMemoryJournal()
+    override val weather = FakeWeather()
+}
+
+/** Погода без сети: [onRefresh] задаёт новое состояние, [refreshes] — число вызовов. */
+class FakeWeather(initial: WeatherState = WeatherState.Idle) : WeatherRepository {
+    val current = MutableStateFlow(initial)
+    override val state: StateFlow<WeatherState> = current
+    var onRefresh: ((GeoLocation) -> WeatherState)? = null
+    var refreshes = 0
+
+    override suspend fun refresh(loc: GeoLocation, force: Boolean) {
+        refreshes++
+        onRefresh?.let { current.value = it(loc) }
+    }
 }
 
 class InMemoryJournal : starguide.app.data.JournalRepository {
