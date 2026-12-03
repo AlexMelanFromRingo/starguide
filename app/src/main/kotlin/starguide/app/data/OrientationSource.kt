@@ -5,6 +5,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Handler
+import android.os.HandlerThread
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -56,7 +58,12 @@ class SensorOrientationSource(context: Context) : OrientationSource {
                 accuracy = acc
             }
         }
-        sm.registerListener(listener, s, SensorManager.SENSOR_DELAY_GAME)
-        awaitClose { sm.unregisterListener(listener) }
+        // события датчика — в отдельном потоке, не в главном
+        val thread = HandlerThread("orientation").apply { start() }
+        sm.registerListener(listener, s, SensorManager.SENSOR_DELAY_GAME, Handler(thread.looper))
+        awaitClose {
+            sm.unregisterListener(listener)
+            thread.quitSafely()
+        }
     }.conflate()
 }

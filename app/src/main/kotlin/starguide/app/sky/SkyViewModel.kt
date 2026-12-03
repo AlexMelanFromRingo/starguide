@@ -4,6 +4,7 @@ import android.hardware.GeomagneticField
 import android.hardware.SensorManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
@@ -82,7 +83,13 @@ sealed interface SkyEvent {
     data class Speak(val guidance: Guidance) : SkyEvent
 }
 
-class SkyViewModel(private val container: AppContainer, private val orientation: OrientationSource, initialTarget: String?) : ViewModel() {
+class SkyViewModel(
+    private val container: AppContainer,
+    private val orientation: OrientationSource,
+    initialTarget: String?,
+    /** Однопоточный диспетчер расчётов: всё изменяемое состояние модели трогается только в нём. */
+    private val compute: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1),
+) : ViewModel() {
     private val catalog = container.catalog
     private val _ui = MutableStateFlow(SkyUi(time = container.clock.now(), sensorAvailable = orientation.available, hasCompass = orientation.hasCompass, mode = if (orientation.available) SkyMode.CAMERA else SkyMode.MAP))
     val ui: StateFlow<SkyUi> = _ui
@@ -107,10 +114,16 @@ class SkyViewModel(private val container: AppContainer, private val orientation:
     private var lastCalibration: Pair<Vec3, Vec3>? = null
     private var sensorJob: Job? = null
     private var targetEnu: Vec3? = null
+    private var lastRecomputeNs = 0L
+    private var lastForward: Vec3? = null
+
+    private fun post(block: () -> Unit) {
+        viewModelScope.launch(compute) { block() }
+    }
 
     init {
         _ui.update { it.copy(target = SkyTarget.resolve(catalog, initialTarget)) }
-        viewModelScope.launch {
+        viewModelScope.launch(compute) {
             container.settings.settings.distinctUntilChangedBy { Triple(it.place, it.compassCorrection, it.fovScale) }.collect { s ->
                 val place = s.place
                 sky = place?.let { SkyModel(it.location) }
@@ -141,20 +154,23 @@ class SkyViewModel(private val container: AppContainer, private val orientation:
                 if (_ui.value.isLive) refreshSnapshot()
             }
         }
-        if (!orientation.available) recompute()
+        if (!orientation.available) post { recompute() }
     }
 
     /** Подписка на датчик — пока экран виден (вызывать из LifecycleStartEffect). */
     fun startSensors() {
         if (sensorJob != null || !orientation.available) return
-        sensorJob = viewModelScope.launch {
+        sensorJob = viewModelScope.launch(compute) {
             orientation.samples().collect { s ->
                 rotation = smoother.update(s.rotation)
                 val warn = s.accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW || (s.headingAccuracyDeg ?: 0f) > 20f
-                if (warn != _ui.value.compassWarning || s.headingAccuracyDeg != _ui.value.headingAccuracyDeg) {
-                    _ui.update { it.copy(compassWarning = warn, headingAccuracyDeg = s.headingAccuracyDeg) }
+                val acc = s.headingAccuracyDeg?.let { Math.round(it / 5f) * 5f }
+                if (warn != _ui.value.compassWarning || acc != _ui.value.headingAccuracyDeg) {
+                    _ui.update { it.copy(compassWarning = warn, headingAccuracyDeg = acc) }
                 }
-                recompute()
+                // не чаще ~30 раз в секунду и только при заметном повороте
+                val now = System.nanoTime()
+                if (now - lastRecomputeNs >= 33_000_000L) recompute(onlyIfMoved = true)
             }
         }
     }
@@ -162,17 +178,18 @@ class SkyViewModel(private val container: AppContainer, private val orientation:
     fun stopSensors() {
         sensorJob?.cancel()
         sensorJob = null
-        smoother.reset()
+        post { smoother.reset() }
     }
 
-    fun setViewport(w: Float, h: Float) {
-        if (w == viewW && h == viewH) return
-        viewW = w
-        viewH = h
-        recompute()
+    fun setViewport(w: Float, h: Float) = post {
+        if (w != viewW || h != viewH) {
+            viewW = w
+            viewH = h
+            recompute()
+        }
     }
 
-    fun setTarget(id: String?) {
+    fun setTarget(id: String?) = post {
         _ui.update { it.copy(target = SkyTarget.resolve(catalog, id)) }
         wasOnTarget = false
         updateTargetEnu()
@@ -186,7 +203,7 @@ class SkyViewModel(private val container: AppContainer, private val orientation:
 
     fun setMode(mode: SkyMode) = _ui.update { it.copy(mode = mode) }
 
-    fun setFrameLens(lens: FrameLens?) {
+    fun setFrameLens(lens: FrameLens?) = post {
         _ui.update { it.copy(frameLens = lens) }
         recompute()
     }
@@ -196,12 +213,13 @@ class SkyViewModel(private val container: AppContainer, private val orientation:
     }
 
     /** Перетаскивание в режиме «Карта» без датчика: сдвиг направления взгляда. */
-    fun drag(dxPx: Float, dyPx: Float) {
-        if (orientation.available && sensorJob != null) return
-        val f = _live.value.cam?.focalPx ?: return
-        manualAz = Angles.wrap360(manualAz - Math.toDegrees(atan(dxPx / f.toDouble())))
-        manualAlt = (manualAlt + Math.toDegrees(atan(dyPx / f.toDouble()))).coerceIn(-89.0, 89.0)
-        recompute()
+    fun drag(dxPx: Float, dyPx: Float) = post {
+        val f = _live.value.cam?.focalPx
+        if (!(orientation.available && sensorJob != null) && f != null) {
+            manualAz = Angles.wrap360(manualAz - Math.toDegrees(atan(dxPx / f.toDouble())))
+            manualAlt = (manualAlt + Math.toDegrees(atan(dyPx / f.toDouble()))).coerceIn(-89.0, 89.0)
+            recompute()
+        }
     }
 
     /** Переход к лучшему времени для цели этой ночью (наибольшая высота при Солнце ниже −12°). */
@@ -262,17 +280,19 @@ class SkyViewModel(private val container: AppContainer, private val orientation:
         } else {
             Calibration.yawOnly(c.enu, predicted)
         }
-        val next = delta * correction
-        // пара (наблюдение, предсказание уже с новой поправкой) — для следующего шага TRIAD
-        lastCalibration = c.enu to (delta * predicted)
-        viewModelScope.launch { container.settings.update { it.copy(compassCorrection = next.toList()) } }
-        correction = next
-        _ui.update { it.copy(calibrated = true, calibrationSteps = it.calibrationSteps + 1) }
-        recompute()
+        post {
+            val next = delta * correction
+            // пара (наблюдение, предсказание уже с новой поправкой) — для следующего шага TRIAD
+            lastCalibration = c.enu to (delta * predicted)
+            correction = next
+            _ui.update { it.copy(calibrated = true, calibrationSteps = it.calibrationSteps + 1) }
+            viewModelScope.launch { container.settings.update { it.copy(compassCorrection = next.toList()) } }
+            recompute()
+        }
         return true
     }
 
-    fun resetCalibration() {
+    fun resetCalibration() = post {
         lastCalibration = null
         correction = Mat3.IDENTITY
         viewModelScope.launch { container.settings.update { it.copy(compassCorrection = emptyList()) } }
@@ -284,11 +304,13 @@ class SkyViewModel(private val container: AppContainer, private val orientation:
         val model = sky ?: return
         val t = container.clock.now().plus(Duration.ofMinutes(_ui.value.timeOffsetMin.toLong()))
         _ui.update { it.copy(time = t) }
-        viewModelScope.launch {
-            val snap = withContext(Dispatchers.Default) { SkySnapshot.compute(catalog, model, t) }
+        viewModelScope.launch(Dispatchers.Default) {
+            val snap = SkySnapshot.compute(catalog, model, t)
             _snapshot.value = snap
-            updateTargetEnu()
-            recompute()
+            post {
+                updateTargetEnu()
+                recompute()
+            }
         }
     }
 
@@ -305,8 +327,14 @@ class SkyViewModel(private val container: AppContainer, private val orientation:
         return runCatching { Orientation.axes(r, 0, decl, corr) }.getOrNull()
     }
 
-    private fun recompute() {
+    private fun recompute(onlyIfMoved: Boolean = false) {
         val axes = currentAxes()
+        if (onlyIfMoved && axes != null) {
+            val prev = lastForward
+            if (prev != null && Angles.separationDeg(prev, axes.forward) < 0.03 && _live.value.axes?.up?.let { Angles.separationDeg(it, axes.up) < 0.05 } == true) return
+            lastForward = axes.forward
+        }
+        lastRecomputeNs = System.nanoTime()
         val u = _ui.value
         val cam = if (viewW > 0 && viewH > 0) {
             ScreenCamera(viewW, viewH, Projection.focalPxForView(u.previewFov.first, u.previewFov.second, viewW, viewH, 1.0, u.fovScale))
