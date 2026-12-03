@@ -71,6 +71,7 @@ import starguide.core.guide.GuidanceState
 import starguide.core.math.Spherical
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import starguide.core.text.truncateSafe
 
 @Composable
 fun SkyScreen(nav: Nav, targetId: String?, onPlace: () -> Unit) {
@@ -210,7 +211,7 @@ fun SkyScreen(nav: Nav, targetId: String?, onPlace: () -> Unit) {
                 }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PrimaryButton(ui.target?.title?.take(22) ?: stringResource(R.string.sky_target), { picker = true }, Modifier.testTag("pickTarget"))
+                PrimaryButton(ui.target?.title?.truncateSafe(22) ?: stringResource(R.string.sky_target), { picker = true }, Modifier.testTag("pickTarget"))
                 SecondaryButton(stringResource(R.string.sky_calibrate), { calib = true })
                 SecondaryButton(stringResource(R.string.sky_time), { timePanel = !timePanel })
                 SecondaryButton(stringResource(if (ui.mode == SkyMode.CAMERA) R.string.sky_mode_map else R.string.sky_mode_camera), {

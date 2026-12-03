@@ -40,6 +40,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.UUID
 import kotlin.math.roundToLong
+import starguide.core.text.truncateSafe
 
 // ---------- Список ----------
 
@@ -87,7 +88,7 @@ class JournalViewModel(private val repo: JournalRepository, catalogProvider: () 
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), JournalListUi())
 
     fun onQueryChange(q: String) {
-        query = q.take(60)
+        query = q.truncateSafe(60)
     }
 
     fun dismissWarning() = repo.dismissWarning()
@@ -297,7 +298,7 @@ class EntryFormViewModel(
     }
 
     fun onQueryChange(q: String) {
-        query = q.take(60)
+        query = q.truncateSafe(60)
     }
 
     fun addTarget(t: TargetUi) {
@@ -311,16 +312,16 @@ class EntryFormViewModel(
     }
 
     fun onTitleChange(v: String) {
-        title = v.take(120)
+        title = v.truncateSafe(120)
         errors = errors - FormError.TARGET
     }
 
     fun onLensChange(v: String) {
-        lens = v.take(80)
+        lens = v.truncateSafe(80)
     }
 
     fun onExposureChange(v: String) {
-        exposure = v.take(12)
+        exposure = v.truncateSafe(12)
         errors = errors - FormError.EXPOSURE
     }
 
@@ -335,7 +336,7 @@ class EntryFormViewModel(
     }
 
     fun onNotesChange(v: String) {
-        notes = v.take(4000)
+        notes = v.truncateSafe(4000)
     }
 
     fun onRatingChange(v: Int) {

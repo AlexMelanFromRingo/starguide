@@ -37,12 +37,19 @@ import starguide.app.ui.components.rememberPermissions
 import starguide.app.ui.theme.LocalNightColors
 import starguide.core.sky.GeoLocation
 import java.util.Locale
+import starguide.core.text.truncateSafe
 
 /** Разбор координаты: допускается запятая, пробелы; null — если не число или вне диапазона. */
 internal fun parseCoordinate(text: String, limit: Double): Double? {
-    val v = text.trim().replace(',', '.').replace("°", "").toDoubleOrNull() ?: return null
+    val v = text.trim { it.isWhitespace() || it == '\u00A0' }
+        .replace(',', '.').replace("°", "")
+        // знак минуса из Википедии/GeoHack (U+2212), тире и полноширинный дефис — как обычный минус
+        .replace(MINUS_LIKE, "-")
+        .toDoubleOrNull() ?: return null
     return if (v.isFinite() && v >= -limit && v <= limit) v else null
 }
+
+private val MINUS_LIKE = Regex("[\u2212\u2012\u2013\u2014\uFE63\uFF0D]")
 
 @Composable
 fun LocationDialog(onDismiss: () -> Unit) {
@@ -106,7 +113,7 @@ fun LocationDialog(onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().testTag("lon"),
                 )
                 OutlinedTextField(
-                    value = name, onValueChange = { name = it.take(40) }, label = { Text(stringResource(R.string.place_name)) },
+                    value = name, onValueChange = { name = it.truncateSafe(40) }, label = { Text(stringResource(R.string.place_name)) },
                     singleLine = true, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                 )
             }
