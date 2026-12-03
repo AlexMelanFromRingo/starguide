@@ -145,13 +145,13 @@ class SolveViewModel(
                 source = bmp
                 exif = withContext(io) { FrameDecoders.readExif(context, u, zone) }
                 rerender()
-                _ui.update { it.copy(stage = SolveUi.Stage.WORKING, phase = SolvePhase.FINDING, focal35 = exif.focal35) }
-                val lenses: List<CameraLens> = if (exif.focal35 != null) {
+                _ui.update { it.copy(stage = SolveUi.Stage.WORKING, phase = SolvePhase.FINDING, focal35 = exif.focal35mm) }
+                val lenses: List<CameraLens> = if (exif.focal35mm != null) {
                     emptyList()
                 } else {
                     runCatching { CameraLenses.lenses(container.cameraHardware.read()) }.getOrDefault(emptyList()).ifEmpty { CameraLens.FALLBACK }
                 }
-                val hints = SolvePipeline.hints(exif.focal35, lenses)
+                val hints = SolvePipeline.hints(exif.focal35mm, lenses)
                 val location = if (exif.latDeg != null && exif.lonDeg != null) GeoLocation(exif.latDeg!!, exif.lonDeg!!) else container.settings.settings.value.place?.location
                 val time = exif.time ?: container.clock.now()
                 val outcome = withContext(compute) {
@@ -173,7 +173,7 @@ class SolveViewModel(
             } catch (e: FrameDecodeException) {
                 _ui.update { it.copy(stage = SolveUi.Stage.ERROR, loadError = e.userMessage(context)) }
             } catch (e: OutOfMemoryError) {
-                _ui.update { it.copy(stage = SolveUi.Stage.ERROR, loadError = context.getString(R.string.proc_err_memory, "")) }
+                _ui.update { it.copy(stage = SolveUi.Stage.ERROR, loadError = context.getString(R.string.proc_err_memory_any)) }
             } catch (e: Exception) {
                 _ui.update { it.copy(stage = SolveUi.Stage.ERROR, loadError = e.message ?: e.javaClass.simpleName) }
             }
