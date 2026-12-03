@@ -13,13 +13,13 @@ object CameraLenses {
 
     /**
      * Объектив по характеристикам камеры; null — камера для расчётов непригодна (нет или нулевые фокусное/матрица,
-     * нет размеров вывода, неверная основная камера).
+     * нет размера вывода, неверная основная камера).
      */
     fun toLens(h: CameraHardware, mainEquiv: Double): CameraLens? {
         if (!(mainEquiv.isFinite() && mainEquiv > 0.0)) return null
         val f = h.focalMm ?: return null
         val (w, hh) = h.sensorMm ?: return null
-        val out = (h.jpegMax ?: h.yuvMax)?.takeIf { it.width > 0 && it.height > 0 } ?: return null
+        val out = h.jpegMax ?: h.yuvMax ?: return null
         val eq = h.equiv35mm ?: return null
         val zoom = (eq / mainEquiv).takeIf { it.isFinite() && it > 0.0 } ?: return null
         val zoomLabel = if (zoom < 0.95) String.format(java.util.Locale.ROOT, "%.1fx", zoom) else "${zoom.roundToInt()}x"

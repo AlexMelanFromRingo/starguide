@@ -128,6 +128,7 @@ fun CaptureScreen(nav: Nav, targetId: String?) {
                 is SeriesState.Done -> Panel(Modifier.padding(top = 12.dp), border = c.good) {
                     val n = s.info.frames.count { !it.dark }
                     Text(stringResource(if (s.cancelled) R.string.cap_cancelled else R.string.cap_done, n), fontWeight = FontWeight.Bold)
+                    if (s.journalFailed) Text(stringResource(R.string.cap_journal_failed), Modifier.padding(top = 6.dp), color = c.mid)
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PrimaryButton(stringResource(R.string.cap_stack), { nav.to(StackRoute(s.info.id)) }, enabled = n >= 2)
                         val first = s.info.frames.firstOrNull { !it.dark }
