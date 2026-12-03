@@ -11,6 +11,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.BackoffPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
@@ -30,6 +31,7 @@ import starguide.app.R
 import starguide.core.stack.StackMethod
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 /** Сессия съёмки как источник: сколько светлых и тёмных кадров, есть ли RAW. [available] — файлы сессии на месте. */
 data class SessionSummary(val id: String, val lights: Int, val darks: Int, val raw: Boolean, val available: Boolean)
@@ -177,7 +179,10 @@ class StackViewModel(
                 StackRequest(lights = st.lights, darks = st.darks, method = st.method.name)
             }
             val input = withContext(io) { StackWorker.inputFor(context, request) }
-            val work = OneTimeWorkRequestBuilder<StackWorker>().setInputData(input).addTag(StackWorker.UNIQUE_NAME).build()
+            val work = OneTimeWorkRequestBuilder<StackWorker>().setInputData(input).addTag(StackWorker.UNIQUE_NAME)
+                // повтор (нет foreground-сервиса из фона) — через 30 с, 60 с…; число попыток ограничивает сам StackWorker
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, StackWorker.BACKOFF_S, TimeUnit.SECONDS)
+                .build()
             workManager.enqueueUniqueWork(StackWorker.UNIQUE_NAME, ExistingWorkPolicy.KEEP, work)
             observe(work.id)
         }

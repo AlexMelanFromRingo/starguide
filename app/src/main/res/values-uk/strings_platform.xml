@@ -12,4 +12,6 @@
     <string name="plat_raw_auto">Копії, старші за 14 днів, видаляються самі, якщо серія вже в галереї або складена.</string>
     <string name="plat_raw_delete_title">Видалити тимчасові копії RAW?</string>
     <string name="plat_raw_delete_text">Після цього зняті серії можна буде скласти лише з галереї (JPEG або DNG). Знімки в галереї не постраждають.</string>
+    <string name="plat_stack_open_app">Відкрийте застосунок, щоб продовжити складання.</string>
+    <string name="plat_stack_gave_up">Складання переривалося надто багато разів і зупинене. Відкрийте застосунок і запустіть його знову — і не закривайте застосунок до кінця.</string>
 </resources>
