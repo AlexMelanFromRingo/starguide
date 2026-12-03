@@ -42,7 +42,8 @@ data class LiveUi(
 sealed interface SeriesState {
     data object Idle : SeriesState
     data class Live(val live: LiveUi) : SeriesState
-    data class LiveDone(val frames: Int, val exposureS: Double, val jpegUri: String?, val tiffUri: String?) : SeriesState
+    /** Живое сложение сохранено. [journalFailed] — как у [Done]: результат в галерее, но запись в журнал не удалась. */
+    data class LiveDone(val frames: Int, val exposureS: Double, val jpegUri: String?, val tiffUri: String?, val journalFailed: Boolean = false) : SeriesState
     data object Running : SeriesState
     data class AwaitDarks(val info: CaptureSessionInfo) : SeriesState
     /**
@@ -273,7 +274,7 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
                 val tiff = runCatching { container.media.saveTiff(id, "SG_$id", result) }.getOrNull()
                 val jpeg = runCatching { container.media.saveStretchedJpeg(id, "SG_$id", result) }.getOrNull()
                 val place = container.settings.settings.value.place?.location?.rounded()
-                runCatching {
+                val journaled = try {
                     container.journal.add(
                         starguide.core.journal.JournalEntry(
                             id = id, createdAt = container.clock.now().toEpochMilli(), observedAt = started.toEpochMilli(),
@@ -283,8 +284,14 @@ class CaptureViewModel(private val container: AppContainer, targetId: String?, p
                             bortle = container.settings.settings.value.skyBortle, photoUris = listOfNotNull(jpeg, tiff), source = "live",
                         ),
                     )
+                    true
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // память заполнена и т. п.: результат уже в галерее — предупреждение, а не провал
+                    false
                 }
-                _ui.update { it.copy(series = SeriesState.LiveDone(st.acceptedCount, exposureNs / 1e9, jpeg, tiff)) }
+                _ui.update { it.copy(series = SeriesState.LiveDone(st.acceptedCount, exposureNs / 1e9, jpeg, tiff, journalFailed = !journaled)) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {

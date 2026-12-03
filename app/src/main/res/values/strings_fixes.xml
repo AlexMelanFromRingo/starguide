@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="cap_journal_failed">Frames are saved, but the journal entry could not be written (is the phone storage full?). You can add it in the Journal later.</string>
+    <string name="cap_journal_failed">Saved, but the journal entry could not be written (is the phone storage full?). You can add it in the Journal later.</string>
     <string name="journal_too_large">the journal has reached its size limit (32 MB) — export it and delete old entries</string>
 </resources>
