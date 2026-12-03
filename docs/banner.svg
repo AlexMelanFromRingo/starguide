@@ -35,5 +35,5 @@
   <circle cx="915" cy="275" r="26" fill="none" stroke="#ffb547" stroke-width="2.5"/>
   <text x="72" y="160" fill="#e9eef7" font-family="Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="68" font-weight="800">Звёздный гид</text>
   <text x="74" y="212" fill="#aab6cf" font-family="Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="26">Когда, куда и как снимать звёзды телефоном</text>
-  <text x="74" y="256" fill="#ffb547" font-family="Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="600">облака и Луна · цели на ночь · AR-наведение · расчёт выдержки</text>
+  <text x="74" y="256" fill="#ffb547" font-family="Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="600">календарь ночей · атлас · AR-наведение · съёмка и сложение · распознавание неба</text>
 </svg>
