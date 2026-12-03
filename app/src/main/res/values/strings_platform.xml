@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plat_stop_series_title">Stop the series?</string>
+    <string name="plat_stop_series_text">Frames already taken stay in the gallery.</string>
+    <string name="plat_keep_shooting">Keep shooting</string>
+    <string name="plat_live_stop_title">Save the stack?</string>
+    <string name="plat_live_stop_text">Live stacking will stop. Save the result to the gallery or discard it.</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plat_stop_series_title">Остановить серию?</string>
+    <string name="plat_stop_series_text">Уже снятые кадры останутся в галерее.</string>
+    <string name="plat_keep_shooting">Продолжить съёмку</string>
+    <string name="plat_live_stop_title">Сохранить результат сложения?</string>
+    <string name="plat_live_stop_text">Живое сложение остановится. Сохранить результат в галерею или отбросить его?</string>
+</resources>
