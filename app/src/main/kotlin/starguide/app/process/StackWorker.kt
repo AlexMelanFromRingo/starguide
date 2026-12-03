@@ -326,6 +326,7 @@ class StackWorker(appContext: Context, params: WorkerParameters) : CoroutineWork
         /** Не больше стольких отброшенных кадров в результате (лимит Data — 10 КБ). */
         private const val MAX_REJECTED_IN_DATA = 40
         private const val MAX_REASON = 120
+        private const val MAX_REJECTED_BYTES = 6000
 
         private val JSON = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -350,8 +351,20 @@ class StackWorker(appContext: Context, params: WorkerParameters) : CoroutineWork
             NotificationManagerCompat.from(ctx).createNotificationChannel(channel)
         }
 
-        fun encodeRejected(list: List<Rejection>): String =
-            JSON.encodeToString(ListSerializer(Rejection.serializer()), list.take(MAX_REJECTED_IN_DATA).map { it.copy(reason = it.reason.take(MAX_REASON)) })
+        /** Отброшенные для результата работы: не больше [MAX_REJECTED_IN_DATA] и ~[MAX_REJECTED_BYTES] байт UTF-8. */
+        fun encodeRejected(list: List<Rejection>): String {
+            val out = ArrayList<Rejection>()
+            var bytes = 2
+            for (r in list) {
+                if (out.size >= MAX_REJECTED_IN_DATA) break
+                val item = r.copy(reason = r.reason.take(MAX_REASON))
+                val size = item.reason.toByteArray(Charsets.UTF_8).size + 32
+                if (bytes + size > MAX_REJECTED_BYTES) break
+                bytes += size
+                out.add(item)
+            }
+            return JSON.encodeToString(ListSerializer(Rejection.serializer()), out)
+        }
 
         fun decodeRejected(s: String?): List<Rejection> =
             s?.let { runCatching { JSON.decodeFromString(ListSerializer(Rejection.serializer()), it) }.getOrNull() }.orEmpty()

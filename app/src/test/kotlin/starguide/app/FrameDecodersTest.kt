@@ -116,10 +116,17 @@ class FrameDecodersTest {
     fun rejectedListSurvivesDataRoundTripAndIsCapped() {
         val many = (1..100).map { Rejection(it, "reason ".repeat(40)) }
         val encoded = StackWorker.encodeRejected(many)
-        assertTrue("лимит Data 10 КБ: ${encoded.length}", encoded.toByteArray().size < 8000)
+        assertTrue("лимит Data 10 КБ: ${encoded.length}", encoded.toByteArray().size < 7000)
         val back = StackWorker.decodeRejected(encoded)
-        assertEquals(40, back.size)
+        assertTrue("${back.size}", back.size in 30..40)
         assertEquals(1, back.first().index)
+        assertEquals(120, back.first().reason.length)
+        // кириллица — 2 байта на символ: записей меньше, но в лимите
+        val cyr = StackWorker.encodeRejected((1..100).map { Rejection(it, "кадр не совмещается ".repeat(10)) })
+        assertTrue("${cyr.toByteArray().size}", cyr.toByteArray().size < 7000)
+        assertTrue(StackWorker.decodeRejected(cyr).size >= 15)
+        // короткие причины — все 40
+        assertEquals(40, StackWorker.decodeRejected(StackWorker.encodeRejected((1..100).map { Rejection(it, "нет звёзд") })).size)
         assertEquals(emptyList<Rejection>(), StackWorker.decodeRejected("not json"))
     }
 }
