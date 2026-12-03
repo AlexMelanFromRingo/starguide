@@ -246,6 +246,8 @@ class EntryFormViewModel(
     val autoTitle: String get() = targets.joinToString(", ") { it.label }
 
     init {
+        // Индекс поиска (5000 звёзд) строится при первом запросе — строим заранее, пока пользователь не начал печатать.
+        viewModelScope.launch(Dispatchers.Default) { catalog.search("M31", 1) }
         viewModelScope.launch {
             snapshotFlow { query to targets.map { it.id }.toSet() }.collectLatest { (q, chosen) ->
                 val found = if (q.isBlank()) {

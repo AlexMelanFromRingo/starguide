@@ -3,33 +3,22 @@ package starguide.app
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import android.util.Size
-import android.view.Surface
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
-import starguide.app.camera.CamState
-import starguide.app.camera.CapturedFrame
-import starguide.app.camera.CaptureSettings
 import starguide.app.camera.ExposureTester
-import starguide.app.camera.ManualCamera
 import starguide.app.camera.ProbeResult
 import starguide.app.data.CameraHardware
 import starguide.app.data.CameraHardwareSource
 import starguide.app.data.Clock
 import starguide.app.data.LocationRepository
-import starguide.app.data.OrientationSample
-import starguide.app.data.OrientationSource
 import starguide.app.data.Place
 import starguide.app.data.PlaceSource
 import starguide.app.data.Settings
 import starguide.app.data.SettingsRepository
 import starguide.core.catalog.Catalog
 import starguide.core.sky.GeoLocation
-import java.io.File
 import java.time.Instant
 
 /**
@@ -52,12 +41,13 @@ class FakeAppContainer(
     override val cameraHardware: CameraHardwareSource = NoCameraHardware,
     override val exposureTester: ExposureTester = FailingExposureTester,
     override val catalog: Catalog = Catalog.default,
-    override val orientation: OrientationSource = NoOrientationSource,
-    override val sessionsDir: File = File(System.getProperty("java.io.tmpdir") ?: "/data/local/tmp", "starguide-test-sessions"),
+    override val orientation: starguide.app.data.OrientationSource = FakeOrientationSource(),
+    val manualCamera: () -> starguide.app.camera.ManualCamera = { FakeManualCamera() },
 ) : AppContainer {
     override val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
-    override fun newManualCamera(): ManualCamera = NoManualCamera()
+    override fun newManualCamera(): starguide.app.camera.ManualCamera = manualCamera()
+    override val sessionsDir: java.io.File =
+        java.io.File(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "test-sessions")
 
     companion object {
         val NOW: Instant = Instant.parse("2026-12-03T19:30:00Z")
@@ -90,30 +80,4 @@ object NoCameraHardware : CameraHardwareSource {
 object FailingExposureTester : ExposureTester {
     override suspend fun run(target: CameraHardware, exposureNs: Long, iso: Int): ProbeResult =
         ProbeResult(ok = false, requestedNs = exposureNs, actualNs = null, iso = null, elapsedMs = 0, message = "no camera in tests")
-}
-
-/** Датчиков ориентации нет. */
-object NoOrientationSource : OrientationSource {
-    override val available: Boolean = false
-    override val hasCompass: Boolean = false
-    override fun samples(): Flow<OrientationSample> = emptyFlow()
-}
-
-/** Камера не открывается: состояние сразу «ошибка». */
-class NoManualCamera : ManualCamera {
-    private val _state = MutableStateFlow<CamState>(CamState.Closed)
-    override val state: StateFlow<CamState> = _state.asStateFlow()
-
-    override suspend fun open(hw: CameraHardware, preview: Surface?, previewSize: Size?, settings: CaptureSettings, mainEquivMm: Double?) {
-        _state.value = CamState.Error("no camera in tests")
-    }
-
-    override suspend fun capture(
-        settings: CaptureSettings, sessionId: String, sessionDir: File, startIndex: Int, count: Int, dark: Boolean,
-        isCancelled: () -> Boolean, onFrame: (CapturedFrame) -> Unit,
-    ) = Unit
-
-    override fun close() {
-        _state.value = CamState.Closed
-    }
 }

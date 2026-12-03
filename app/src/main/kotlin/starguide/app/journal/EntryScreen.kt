@@ -3,7 +3,7 @@ package starguide.app.journal
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -244,7 +244,7 @@ private fun PhotoStrip(uris: List<String>, onPhoto: (String) -> Unit) {
 
 /** Открыть фото в просмотрщике телефона с временным правом чтения. false — некому открыть или нет доступа. */
 private fun openInViewer(context: Context, uri: String): Boolean {
-    val u = Uri.parse(uri)
+    val u = uri.toUri()
     if (u.scheme != "content") return false
     val intent = Intent(Intent.ACTION_VIEW).setDataAndType(u, "image/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     return try {
