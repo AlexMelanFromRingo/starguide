@@ -73,6 +73,11 @@ open class TestContainer(
     }
     override val sessionsDir: File = File(tmp, "sessions")
     override val journal = InMemoryJournal()
+    val savedMedia = java.util.concurrent.CopyOnWriteArrayList<String>()
+    override val media: starguide.app.data.MediaSink = object : starguide.app.data.MediaSink {
+        override suspend fun saveTiff(folder: String, name: String, linear: starguide.core.image.FloatImage) = "content://test/$folder/$name.tif".also { savedMedia += it }
+        override suspend fun saveStretchedJpeg(folder: String, name: String, linear: starguide.core.image.FloatImage) = "content://test/$folder/$name.jpg".also { savedMedia += it }
+    }
     override val weather = FakeWeather()
 }
 
