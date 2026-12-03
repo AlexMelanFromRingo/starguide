@@ -1,5 +1,6 @@
 package starguide.app.process
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -70,6 +71,9 @@ sealed interface FrameSource {
     data class Media(val uri: String, override val exposureS: Double?) : FrameSource
 }
 
+/** Решение при запуске работы сложения (см. [StackWorker.startDecision]). */
+enum class StackStart { RUN, RETRY, GIVE_UP }
+
 /** Этап сложения (для прогресса). */
 enum class StackPhase { READING, STACKING, SAVING }
 
@@ -93,8 +97,30 @@ class StackWorker(appContext: Context, params: WorkerParameters) : CoroutineWork
         val reqFile = File(requestsDir(ctx), name)
         val request = runCatching { JSON.decodeFromString(StackRequest.serializer(), reqFile.readText()) }.getOrNull()
             ?: return fail(ctx.getString(R.string.proc_err_request))
-        // foreground: на Android 12+ из фона может быть запрещено — тогда просто работаем дальше
-        runCatching { setForeground(foregroundInfo(ctx.getString(R.string.proc_phase_queued), null)) }
+        // Foreground-сервис из фона (Android 12+, перезапуск после гибели процесса) может быть запрещён: тогда система
+        // остановит работу через 10 минут и запустит её снова с нуля. Поэтому — повтор позже с просьбой открыть
+        // приложение, не больше MAX_ATTEMPTS попыток (последняя — как получится, в фоне).
+        val foregroundOk = runAttemptCount < MAX_ATTEMPTS && try {
+            setForeground(foregroundInfo(ctx.getString(R.string.proc_phase_queued), null))
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+        when (startDecision(runAttemptCount, foregroundOk)) {
+            StackStart.GIVE_UP -> {
+                reqFile.delete()
+                val msg = ctx.getString(R.string.plat_stack_gave_up)
+                notifyUser(ctx, msg)
+                return fail(msg)
+            }
+            StackStart.RETRY -> {
+                notifyUser(ctx, ctx.getString(R.string.plat_stack_open_app))
+                return Result.retry()
+            }
+            StackStart.RUN -> NotificationManagerCompat.from(ctx).cancel(USER_NOTIFICATION_ID)
+        }
         val work = File(ctx.cacheDir, "stack/$id")
         // складываемую сессию не удалят ни кнопка «Удалить копии», ни уборка
         request.sessionId?.let(container.sessions::pin)
@@ -126,6 +152,27 @@ class StackWorker(appContext: Context, params: WorkerParameters) : CoroutineWork
     }
 
     private fun fail(message: String) = Result.failure(workDataOf(KEY_ERROR to message))
+
+    /** Уведомление для пользователя (не прогресс): «откройте приложение» или почему сложение не сделано. */
+    @SuppressLint("MissingPermission") // проверено в canNotify
+    private fun notifyUser(ctx: Context, text: String) {
+        if (!starguide.app.plan.ClearNightWorker.canNotify(ctx)) return
+        ensureChannel(ctx)
+        val open = PendingIntent.getActivity(
+            ctx, 1, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = NotificationCompat.Builder(ctx, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_process)
+            .setColor(ContextCompat.getColor(ctx, R.color.night_accent))
+            .setContentTitle(ctx.getString(R.string.proc_notify_title))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        runCatching { NotificationManagerCompat.from(ctx).notify(USER_NOTIFICATION_ID, n) }
+    }
 
     private suspend fun stack(ctx: Context, container: AppContainer, request: StackRequest, work: File): Data {
         val session: CaptureSessionInfo?
@@ -331,6 +378,24 @@ class StackWorker(appContext: Context, params: WorkerParameters) : CoroutineWork
         const val KEY_ERROR = "error"
         const val CHANNEL_ID = "processing"
         const val NOTIFICATION_ID = 4201
+        const val USER_NOTIFICATION_ID = 4202
+
+        /** Сколько раз сложение запускается (в том числе после гибели процесса), прежде чем сдаться. */
+        const val MAX_ATTEMPTS = 3
+
+        /** Пауза перед повтором (дальше растёт экспоненциально). */
+        const val BACKOFF_S = 30L
+
+        /**
+         * Запуск номер [runAttemptCount] (с 0): работать, повторить позже (нет foreground-сервиса — уйти и попросить
+         * открыть приложение) или сдаться. Последняя попытка без foreground-сервиса всё же работает (в фоне).
+         */
+        internal fun startDecision(runAttemptCount: Int, foregroundOk: Boolean): StackStart = when {
+            runAttemptCount >= MAX_ATTEMPTS -> StackStart.GIVE_UP
+            foregroundOk -> StackStart.RUN
+            runAttemptCount < MAX_ATTEMPTS - 1 -> StackStart.RETRY
+            else -> StackStart.RUN
+        }
 
         /** Не больше стольких отброшенных кадров в результате (лимит Data — 10 КБ). */
         private const val MAX_REJECTED_IN_DATA = 40

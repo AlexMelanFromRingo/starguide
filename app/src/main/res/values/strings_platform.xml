@@ -12,4 +12,6 @@
     <string name="plat_raw_auto">Copies older than 14 days are deleted automatically once the series is in the gallery or has been stacked.</string>
     <string name="plat_raw_delete_title">Delete temporary RAW copies?</string>
     <string name="plat_raw_delete_text">Series you have shot can then be stacked only from the gallery (JPEG or DNG). Photos in the gallery are not affected.</string>
+    <string name="plat_stack_open_app">Open the app to continue stacking.</string>
+    <string name="plat_stack_gave_up">Stacking was interrupted too many times and has been stopped. Open the app and start it again, keeping the app open until it finishes.</string>
 </resources>
