@@ -44,4 +44,20 @@
     <string name="cap_zoom_fallback">Этот объектив недоступен приложениям напрямую — снимаю основной камерой с цифровым зумом.</string>
     <string name="cap_space_low">Мало места: свободно %1$s. Длинная серия RAW может не поместиться.</string>
     <string name="cap_tripod">Телефон на штативе, во время серии экран притухнет.</string>
+    <string name="cap_mode_live">Живое сложение</string>
+    <string name="cap_mode_series">Серия кадров</string>
+    <string name="cap_live_hint">Короткие кадры совмещаются по звёздам и складываются на лету, сохраняется только результат. Лучше всего для Луны, планет, ярких звёзд и созвездий.</string>
+    <string name="cap_live_start">Начать живое сложение</string>
+    <string name="cap_live_stats">Сложено кадров: %1$d · всего %2$s · отброшено %3$d</string>
+    <string name="cap_live_waiting">Жду первый кадр со звёздами…</string>
+    <string name="cap_live_last_reject">Последний отброшенный: %1$s</string>
+    <string name="cap_live_stop_save">Остановить и сохранить</string>
+    <string name="cap_live_discard">Отменить</string>
+    <string name="cap_live_saving">Сохраняю результат…</string>
+    <string name="cap_live_done">Сохранено: %1$d кадров, %2$s экспозиции (TIFF + JPEG в «Pictures/StarGuide»)</string>
+    <string name="cap_live_nothing">Ни один кадр не сложился — проверьте, что звёзды видны и фокус на бесконечности.</string>
+    <string name="cap_af_lock">Автофокус с блокировкой</string>
+    <string name="cap_af_hint">Если на «бесконечности» звёзды размыты, наведите на Луну, яркую планету или далёкий фонарь и зафиксируйте фокус.</string>
+    <string name="cap_af_locked">Фокус зафиксирован</string>
+    <string name="cap_af_failed">Не удалось сфокусироваться — попробуйте объект ярче</string>
 </resources>
