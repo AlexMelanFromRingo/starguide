@@ -1,7 +1,11 @@
 package starguide.app
 
 import android.app.Application
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import starguide.app.plan.ClearNightWorker
 import starguide.core.catalog.Catalog
 
 class StarGuideApp : Application() {
@@ -18,6 +22,13 @@ class StarGuideApp : Application() {
         syncCoreLanguage(this)
         // Каталог (5000 звёзд) грузим заранее в фоне, чтобы первый экран не ждал.
         container.appScope.launch { Catalog.default }
+        // Уведомления о ясных ночах: периодическая проверка включается и выключается вместе с настройкой.
+        val c = container
+        c.appScope.launch {
+            c.settings.settings.filter { it.loaded }.map { it.notifyEnabled }.distinctUntilChanged().collect { on ->
+                runCatching { if (on) ClearNightWorker.schedule(this@StarGuideApp) else ClearNightWorker.cancel(this@StarGuideApp) }
+            }
+        }
     }
 
     companion object {
