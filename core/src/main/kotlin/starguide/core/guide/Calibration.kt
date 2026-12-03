@@ -15,12 +15,33 @@ object Calibration {
     /** Минимальный синус угла между звёздами для TRIAD (≈ 2°); ближе — только азимут по первой звезде. */
     private const val MIN_SIN_SEPARATION = 0.035
 
-    /** Поворот вокруг вертикали (по азимуту), совмещающий азимут [predicted] с азимутом [observed]. */
+    /** До этой высоты звезда задаёт азимут уверенно; выше поправка плавно гасится. */
+    const val YAW_FULL_ALT_DEG = 60.0
+
+    /** Выше этой высоты азимут по одной звезде не определяется (ошибка прицела делится на cos h). */
+    const val YAW_NONE_ALT_DEG = 75.0
+
+    /**
+     * Поворот вокруг вертикали (по азимуту), совмещающий азимут [predicted] с азимутом [observed].
+     * У зенита ошибка наведения e превращается в ошибку азимута e/cos h, поэтому для звёзд выше
+     * [YAW_FULL_ALT_DEG] поправка уменьшается, а выше [YAW_NONE_ALT_DEG] не применяется.
+     */
     fun yawOnly(observed: Vec3, predicted: Vec3): Mat3 {
         if (hypot(observed.x, observed.y) < 1e-6 || hypot(predicted.x, predicted.y) < 1e-6) return Mat3.IDENTITY
+        val alt = Math.toDegrees(kotlin.math.asin((observed.z / observed.norm()).coerceIn(-1.0, 1.0)))
+        val weight = yawWeight(alt)
+        if (weight <= 0.0) return Mat3.IDENTITY
         val azObs = Math.toDegrees(atan2(observed.x, observed.y))
         val azPred = Math.toDegrees(atan2(predicted.x, predicted.y))
-        return Mat3.rotZ(azObs - azPred)
+        var d = azObs - azPred
+        d = ((d + 540.0) % 360.0) - 180.0
+        return Mat3.rotZ(d * weight)
+    }
+
+    /** Доверие к азимуту звезды на высоте [altDeg]: 1 до 60°, линейно до 0 к 75°. */
+    fun yawWeight(altDeg: Double): Double {
+        val a = kotlin.math.abs(altDeg)
+        return ((YAW_NONE_ALT_DEG - a) / (YAW_NONE_ALT_DEG - YAW_FULL_ALT_DEG)).coerceIn(0.0, 1.0)
     }
 
     /**
