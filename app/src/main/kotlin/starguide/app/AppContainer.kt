@@ -16,11 +16,14 @@ import starguide.app.data.CameraHardwareReader
 import starguide.app.data.CameraHardwareSource
 import starguide.app.data.Clock
 import starguide.app.data.DataStoreSettingsRepository
+import starguide.app.data.FileJournalRepository
+import starguide.app.data.JournalRepository
 import starguide.app.data.LocationRepository
 import starguide.app.data.OrientationSource
 import starguide.app.data.SensorOrientationSource
 import starguide.app.data.SettingsRepository
 import starguide.core.catalog.Catalog
+import java.io.File
 
 /** Зависимости приложения. В инструментальных тестах подменяется через [StarGuideApp.overrideContainer]. */
 interface AppContainer {
@@ -32,6 +35,7 @@ interface AppContainer {
     val cameraHardware: CameraHardwareSource
     val exposureTester: ExposureTester
     val orientation: OrientationSource
+    val journal: JournalRepository
 
     /** Новый экземпляр движка ручной съёмки (на экран съёмки). */
     fun newManualCamera(): ManualCamera
@@ -56,6 +60,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val cameraHardware: CameraHardwareSource = CameraHardwareReader(app)
     override val exposureTester: ExposureTester = ExposureProbe(app)
     override val orientation: OrientationSource = SensorOrientationSource(app)
+    override val journal: JournalRepository by lazy { FileJournalRepository(File(app.filesDir, "journal.json"), appScope) }
     override fun newManualCamera(): ManualCamera = Camera2ManualCamera(app)
     override val sessionsDir: java.io.File get() = java.io.File(app.noBackupFilesDir, "sessions")
 }

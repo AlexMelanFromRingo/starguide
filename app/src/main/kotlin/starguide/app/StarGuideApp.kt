@@ -5,7 +5,13 @@ import kotlinx.coroutines.launch
 import starguide.core.catalog.Catalog
 
 class StarGuideApp : Application() {
-    val container: AppContainer by lazy { overrideContainer ?: DefaultAppContainer(this) }
+    private val defaultContainer: AppContainer by lazy { DefaultAppContainer(this) }
+
+    /**
+     * Контейнер зависимостей. Подмена [overrideContainer] проверяется при каждом обращении: Application
+     * создаётся раньше, чем тест успевает её задать, а Activity берёт контейнер в onCreate.
+     */
+    val container: AppContainer get() = overrideContainer ?: defaultContainer
 
     override fun onCreate() {
         super.onCreate()
