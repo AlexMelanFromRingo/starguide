@@ -13,9 +13,12 @@ import starguide.app.data.CameraHardwareReader
 import starguide.app.data.CameraHardwareSource
 import starguide.app.data.Clock
 import starguide.app.data.DataStoreSettingsRepository
+import starguide.app.data.FileJournalRepository
+import starguide.app.data.JournalRepository
 import starguide.app.data.LocationRepository
 import starguide.app.data.SettingsRepository
 import starguide.core.catalog.Catalog
+import java.io.File
 
 /** Зависимости приложения. В инструментальных тестах подменяется через [StarGuideApp.overrideContainer]. */
 interface AppContainer {
@@ -26,6 +29,7 @@ interface AppContainer {
     val catalog: Catalog
     val cameraHardware: CameraHardwareSource
     val exposureTester: ExposureTester
+    val journal: JournalRepository
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -40,4 +44,5 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val catalog: Catalog by lazy { Catalog.default }
     override val cameraHardware: CameraHardwareSource = CameraHardwareReader(app)
     override val exposureTester: ExposureTester = ExposureProbe(app)
+    override val journal: JournalRepository by lazy { FileJournalRepository(File(app.filesDir, "journal.json"), appScope) }
 }
