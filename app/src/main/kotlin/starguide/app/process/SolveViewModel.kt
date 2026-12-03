@@ -20,11 +20,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import starguide.app.AppContainer
 import starguide.app.R
 import starguide.app.camera.MediaSaver
@@ -237,6 +239,8 @@ class SolveViewModel(
             val place = container.settings.settings.value.place
             val loc = (if (exif.latDeg != null && exif.lonDeg != null) GeoLocation(exif.latDeg!!, exif.lonDeg!!) else place?.location)?.rounded()
             val observed = (exif.time ?: now).toEpochMilli()
+            // журнал читается с диска асинхронно: обновляемую запись ищем после загрузки
+            if (entryId != null) withTimeoutOrNull(5_000) { container.journal.loaded.first { it } }
             val existing = entryId?.let { id -> container.journal.entries.value.firstOrNull { it.id == id } }
             val entry = if (existing != null) {
                 existing.copy(
