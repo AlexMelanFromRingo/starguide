@@ -75,7 +75,7 @@ class SolveFlowTest {
         val t0 = System.nanoTime()
         compose.onNodeWithText(pick).performClick()
 
-        compose.waitUntilExactlyOneExists(hasTestTag("solve_summary"), 30_000)
+        compose.awaitTag("solve_summary")
         Log.i("SolveFlowTest", "распознано за ${(System.nanoTime() - t0) / 1_000_000} мс")
         assertEquals(1, stub!!.launches)
         val orion = Catalog.default.constellation("Ori")!!.name

@@ -146,3 +146,22 @@ class PickerStub(var uris: List<Uri>) : Instrumentation.ActivityMonitor() {
         return Instrumentation.ActivityResult(Activity.RESULT_OK, data)
     }
 }
+
+/**
+ * Ждёт ровно один узел с тегом [tag]. В отличие от `waitUntilExactlyOneExists`, переживает гонку тестового
+ * фреймворка Compose «performMeasureAndLayout called during measure layout», которая случается на медленных
+ * эмуляторах, когда после возврата из другой Activity (заглушка Photo Picker) идёт вёрстка.
+ */
+fun androidx.compose.ui.test.junit4.ComposeTestRule.awaitTag(tag: String, timeoutMs: Long = 30_000) {
+    val end = System.currentTimeMillis() + timeoutMs
+    var last: Throwable? = null
+    while (System.currentTimeMillis() < end) {
+        try {
+            if (onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().size == 1) return
+        } catch (e: Exception) {
+            last = e
+        }
+        Thread.sleep(200)
+    }
+    throw AssertionError("узел «$tag» не появился за $timeoutMs мс", last)
+}

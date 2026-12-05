@@ -85,7 +85,7 @@ class StackFlowTest {
 
         val t0 = System.nanoTime()
         compose.onNodeWithTag("stack_start").performScrollTo().performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("stack_report"), 120_000)
+        compose.awaitTag("stack_report", 120_000)
         Log.i("StackFlowTest", "сложено за ${(System.nanoTime() - t0) / 1_000_000} мс")
 
         val report = compose.onNodeWithTag("stack_report").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString { it.text }
@@ -100,7 +100,7 @@ class StackFlowTest {
         assertEquals("stack", e.source)
         assertEquals(used, e.frames)
         assertTrue("JPEG результата читается: $jpeg", TestMedia.readable(context, jpeg))
-        compose.waitUntilExactlyOneExists(hasTestTag("stack_preview"), 30_000)
+        compose.awaitTag("stack_preview")
         // TIFF рядом (по имени файла) — удалить вместе с JPEG
         created += findSibling(jpeg)
         // временные кадры удалены
