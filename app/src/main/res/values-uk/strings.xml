@@ -30,7 +30,6 @@
     <string name="place_err_lat">Широта — число від −90 до 90</string>
     <string name="place_err_lon">Довгота — число від −180 до 180</string>
     <string name="place_err_permission">Немає дозволу на геолокацію. Введіть координати вручну або дозвольте доступ.</string>
-    <string name="place_err_gps">Не вдалося визначити місце: %1$s</string>
     <string name="place_need_title">Звідки ви спостерігаєте?</string>
     <string name="place_need_text">Усі розрахунки залежать від місця: темрява, Місяць, що над горизонтом. Координати лишаються на телефоні, до сервісу погоди йдуть лише округлені.</string>
     <string name="settings_title">Налаштування</string>

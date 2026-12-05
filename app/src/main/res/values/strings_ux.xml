@@ -16,4 +16,9 @@
     <string name="notify_allow_stack">Allow notifications to see stacking progress while the app is in the background.</string>
     <string name="notify_blocked">Notifications are blocked by the system — tap to allow.</string>
     <string name="action_open_settings">Open settings</string>
+    <string name="place_err_disabled">Location is turned off on the phone. Turn it on, or enter the coordinates manually.</string>
+    <string name="place_err_no_service">This phone has no location service. Enter the coordinates manually.</string>
+    <string name="place_err_no_signal">No GPS signal. Go outside with an open view of the sky and try again, or enter the coordinates manually.</string>
+    <string name="place_err_unknown">Could not get a location. Try again or enter the coordinates manually.</string>
+    <string name="place_turn_on_location">Turn on location</string>
 </resources>
