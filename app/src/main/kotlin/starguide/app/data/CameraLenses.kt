@@ -1,5 +1,6 @@
 package starguide.app.data
 
+import starguide.core.i18n.L10n
 import starguide.core.optics.CameraLens
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -22,11 +23,10 @@ object CameraLenses {
         val out = h.jpegMax ?: h.yuvMax ?: return null
         val eq = h.equiv35mm ?: return null
         val zoom = (eq / mainEquiv).takeIf { it.isFinite() && it > 0.0 } ?: return null
-        val zoomLabel = if (zoom < 0.95) String.format(java.util.Locale.ROOT, "%.1fx", zoom) else "${zoom.roundToInt()}x"
         val aperture = h.apertures.firstOrNull()?.takeIf { it.isFinite() && it > 0f }
         return CameraLens(
             id = h.id,
-            label = "$zoomLabel · ${eq.roundToInt()} mm f/${aperture ?: 0f}",
+            label = label(zoom, eq, aperture?.toDouble()),
             focalMm = f, aperture = (aperture ?: 2f).toDouble(),
             sensorWidthMm = w, sensorHeightMm = hh,
             pixelsW = maxOf(out.width, out.height), pixelsH = minOf(out.width, out.height),
@@ -35,6 +35,17 @@ object CameraLenses {
             supportsRaw = h.raw, supportsManual = h.manualSensor, zoomFactor = zoom,
             physicalId = h.physicalOf?.let { h.id },
         )
+    }
+
+    /**
+     * Подпись объектива на текущем языке `core`: «1x · 14 mm f/1.4», «0,6x · 13 мм f/1,9» — десятичный разделитель
+     * и «мм» по языку, как у выдержки рядом («0,5 с»).
+     */
+    internal fun label(zoom: Double, equivMm: Double, aperture: Double?): String {
+        val zoomLabel = if (zoom < 0.95) L10n.num(zoom, 1) + "x" else "${zoom.roundToInt()}x"
+        val mm = L10n.tr("mm", "мм", "мм")
+        val f = aperture?.let { a -> if (abs(a - a.roundToInt()) < 0.05) a.roundToInt().toString() else L10n.num(a, 1) } ?: "?"
+        return "$zoomLabel · ${equivMm.roundToInt()}\u00a0$mm f/$f"
     }
 
     /**

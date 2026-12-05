@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="cap_journal_failed">Сохранено, но запись в журнал не удалась (память телефона заполнена?). Её можно добавить в «Журнале» позже.</string>
-    <string name="journal_too_large">журнал достиг предела размера (32 МБ) — экспортируйте его и удалите старые записи</string>
+    <string name="journal_too_large">журнал достиг предела размера (32 МБ) — экспортируйте его и удалите старые записи</string>
 </resources>

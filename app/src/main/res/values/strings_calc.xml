@@ -5,7 +5,7 @@
     <string name="calc_source_presets">Lens data: approximate presets (Camera2 gave nothing)</string>
     <string name="calc_dec">Target declination: %1$s°</string>
     <string name="calc_total">Total integration: %1$d min</string>
-    <string name="calc_npf">Sharp stars at 100%% (NPF)</string>
+    <string name="calc_npf" formatted="false">Sharp stars at 100% (NPF)</string>
     <string name="calc_relaxed">Soft limit for viewing the whole frame: %1$s · «Rule of 500»: %2$s</string>
     <string name="calc_recommended">Recommended: %1$s × %2$d frames, ISO %3$d</string>
     <string name="calc_limited">The camera caps exposure at %1$s</string>

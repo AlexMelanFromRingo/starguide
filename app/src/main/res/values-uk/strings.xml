@@ -68,7 +68,7 @@
     <string name="about_text">Зоряний гід планує ночі для астрофото, наводить телефон на цілі, знімає й складає кадри, розпізнає небо на знімках. Усе рахується на телефоні, інтернет потрібен лише для прогнозу погоди.</string>
     <string name="about_version">Версія %1$s</string>
     <string name="about_privacy_title">Приватність</string>
-    <string name="about_privacy">Без акаунтів, реклами й аналітики. Координати зберігаються лише на телефоні. У запит погоди до Open-Meteo йдуть координати, округлені до 0,01° (близько 1 км). Журнал і знімки лишаються на пристрої, доки ви самі їх не експортуєте.</string>
+    <string name="about_privacy">Без акаунтів, реклами й аналітики. Координати зберігаються лише на телефоні. У запит погоди до Open-Meteo йдуть координати, округлені до 0,01° (близько 1 км). Журнал і знімки лишаються на пристрої, доки ви самі їх не експортуєте.</string>
     <string name="about_licenses_title">Дані та бібліотеки</string>
     <string name="about_lic_astronomy">Astronomy Engine — Don Cross, ліцензія MIT: положення Сонця, Місяця та планет</string>
     <string name="about_lic_d3">d3-celestial — Olaf Frohn, ліцензія BSD-3: зорі, сузір’я, каталоги Мессьє та NGC</string>
@@ -86,10 +86,10 @@
     <string name="mycam_front">фронтальна</string>
     <string name="mycam_not_openable">напряму застосункам недоступна</string>
     <string name="mycam_focal">Фокусна відстань</string>
-    <string name="mycam_focal_value">%1$s мм (≈ %2$s мм екв.)</string>
+    <string name="mycam_focal_value">%1$s мм (≈ %2$s мм екв.)</string>
     <string name="mycam_aperture">Діафрагма</string>
     <string name="mycam_sensor">Матриця</string>
-    <string name="mycam_sensor_value">%1$s × %2$s мм, піксель %3$s мкм</string>
+    <string name="mycam_sensor_value">%1$s × %2$s мм, піксель %3$s мкм</string>
     <string name="mycam_resolution">Розмір знімка</string>
     <string name="mycam_iso">ISO</string>
     <string name="mycam_exposure">Витримка</string>
@@ -103,10 +103,10 @@
     <string name="mycam_verdict_nomanual">Ручної витримки для застосунків немає. Знімайте в штатному Pro / Expert RAW, потім «Скласти з галереї» і «Розпізнати» тут.</string>
     <string name="mycam_probe">Перевірити довгу витримку</string>
     <string name="mycam_probe_running">Знімаю пробний кадр %1$s… не рухайте телефон</string>
-    <string name="mycam_probe_ok">Запитано %1$s, камера застосувала %2$s (ISO %3$s).</string>
+    <string name="mycam_probe_ok">Запитано %1$s, камера застосувала %2$s (ISO %3$s).</string>
     <string name="mycam_probe_fail">Перевірка не вдалася: %1$s</string>
     <string name="mycam_need_camera">Для перевірки потрібен дозвіл на камеру.</string>
-    <string name="unit_seconds">%1$s с</string>
+    <string name="unit_seconds">%1$s с</string>
     <string name="capture_check_title">Спершу перевірте камеру</string>
     <string name="capture_check_text">Samsung та інші виробники часто обмежують стороннім застосункам ручну витримку й доступ до телеоб’єктивів. Відкрийте «Моя камера», щоб побачити реальні обмеження цього телефона й перевірити довгу витримку.</string>
 </resources>

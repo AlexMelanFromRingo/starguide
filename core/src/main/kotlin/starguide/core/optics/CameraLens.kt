@@ -61,10 +61,10 @@ data class CameraLens(
          */
         val FALLBACK: List<CameraLens>
             get() = listOf(
-                fallback("1x", 6.5, 1.4, 2.4, 23.0, 1.0) { tr("Main 1x (23 mm, f/1.4)", "Основная 1x (23 мм, f/1.4)", "Основна 1x (23 мм, f/1.4)") },
-                fallback("0.6x", 1.9, 1.9, 1.4, 13.0, 0.6) { tr("Ultra-wide 0.6x (13 mm, f/1.9)", "Широкая 0.6x (13 мм, f/1.9)", "Ширококутна 0.6x (13 мм, f/1.9)") },
-                fallback("3x", 6.5, 2.4, 1.0, 69.0, 3.0) { tr("Telephoto 3x (69 mm, f/2.4)", "Теле 3x (69 мм, f/2.4)", "Теле 3x (69 мм, f/2.4)") },
-                fallback("5x", 16.9, 2.9, 1.4, 115.0, 5.0) { tr("Telephoto 5x (115 mm, f/2.9)", "Теле 5x (115 мм, f/2.9)", "Теле 5x (115 мм, f/2.9)") },
+                fallback("1x", 6.5, 1.4, 2.4, 23.0, 1.0) { tr("Main 1x (23 mm, f/1.4)", "Основная 1x (23 мм, f/1,4)", "Основна 1x (23 мм, f/1,4)") },
+                fallback("0.6x", 1.9, 1.9, 1.4, 13.0, 0.6) { tr("Ultra-wide 0.6x (13 mm, f/1.9)", "Широкая 0,6x (13 мм, f/1,9)", "Ширококутна 0,6x (13 мм, f/1,9)") },
+                fallback("3x", 6.5, 2.4, 1.0, 69.0, 3.0) { tr("Telephoto 3x (69 mm, f/2.4)", "Теле 3x (69 мм, f/2,4)", "Теле 3x (69 мм, f/2,4)") },
+                fallback("5x", 16.9, 2.9, 1.4, 115.0, 5.0) { tr("Telephoto 5x (115 mm, f/2.9)", "Теле 5x (115 мм, f/2,9)", "Теле 5x (115 мм, f/2,9)") },
             )
 
         private fun fallback(id: String, f: Double, n: Double, pitchUm: Double, eq: Double, zoom: Double, label: () -> String): CameraLens {

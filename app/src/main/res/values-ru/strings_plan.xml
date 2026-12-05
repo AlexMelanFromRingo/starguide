@@ -5,7 +5,7 @@
     <string name="plan_weather_err_timeout">Сервис погоды не ответил вовремя</string>
     <string name="plan_weather_err_server">Сервис погоды вернул ошибку</string>
     <string name="plan_weather_err_format">Непонятный ответ сервиса погоды</string>
-    <string name="plan_pct">%1$d %%</string>
+    <string name="plan_pct">%1$d %%</string>
     <string name="plan_night_of">Ночь %1$s</string>
     <string name="plan_night">Ночь</string>
     <string name="plan_bad_date">Неизвестная дата</string>
@@ -60,8 +60,8 @@
     <string name="plan_targets_title">Цели</string>
     <string name="plan_targets_none">Подходящих целей нет: небо слишком светлое или облачное</string>
     <string name="plan_target_best">Лучше всего в %1$s · %2$d° · %3$s</string>
-    <string name="plan_exposure_short">%1$s × %2$d · ISO %3$d</string>
-    <string name="plan_exposure_line">%1$s с × %2$d, ISO %3$d</string>
+    <string name="plan_exposure_short">%1$s × %2$d · ISO %3$d</string>
+    <string name="plan_exposure_line">%1$s с × %2$d, ISO %3$d</string>
     <string name="plan_point">Навести</string>
     <string name="plan_shoot">Снять</string>
     <string name="plan_open_object">открыть карточку объекта</string>
@@ -103,7 +103,7 @@
     <string name="plan_moon_rise">Восход Луны</string>
     <string name="plan_moon_set">Заход Луны</string>
     <string name="plan_moonless_hours">Тёмных часов без Луны</string>
-    <string name="plan_hours_value">%1$s ч</string>
+    <string name="plan_hours_value">%1$s ч</string>
     <string name="plan_weather_by_hour">Погода по часам</string>
     <string name="plan_col_time">Время</string>
     <string name="plan_col_score">Оценка</string>
@@ -113,8 +113,8 @@
     <string name="plan_cloud_layers">Н%1$d · С%2$d · В%3$d</string>
     <string name="plan_temp">%1$s°</string>
     <string name="plan_dew_point">роса %1$s°</string>
-    <string name="plan_kmh">%1$s км/ч</string>
-    <string name="plan_precip">осадки %1$d %%</string>
+    <string name="plan_kmh">%1$s км/ч</string>
+    <string name="plan_precip">осадки %1$d %%</string>
     <string name="plan_event_title">Ночь для съёмки · оценка %1$d</string>
     <string name="plan_desc_dark">Темнота: %1$s–%2$s</string>
     <string name="plan_desc_window">Ясное окно: %1$s–%2$s, облачность около %3$s</string>

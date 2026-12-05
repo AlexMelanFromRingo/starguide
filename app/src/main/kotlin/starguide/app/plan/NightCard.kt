@@ -201,7 +201,8 @@ private fun HourRow(h: HourScore, fmt: Fmt) {
     val c = LocalNightColors.current
     val w = h.weather
     val locale = currentLocale()
-    fun n0(x: Double) = String.format(locale, "%.0f", x)
+    // округление до целого без «-0°»; минус — типографский, как в остальных градусах
+    fun n0(x: Double): String = x.roundToInt().let { if (it < 0) "\u2212" + (-it) else it.toString() }
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {}) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(fmt.time(h.time), Modifier.width(52.dp), style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold)

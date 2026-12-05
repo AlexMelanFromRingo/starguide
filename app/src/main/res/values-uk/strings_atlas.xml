@@ -48,7 +48,7 @@
     <string name="atlas_size_deg">близько %1$s°</string>
     <string name="atlas_k_coords">α / δ (J2000)</string>
     <string name="atlas_k_illum">Освітленість</string>
-    <string name="atlas_percent">%1$s %%</string>
+    <string name="atlas_percent">%1$s %%</string>
     <string name="atlas_k_phase">Фаза</string>
     <string name="atlas_k_difficulty">Складність для телефона</string>
     <string name="atlas_diff_1">легко</string>
@@ -71,7 +71,7 @@
     <string name="atlas_k_best">Найвище в темряві</string>
     <string name="atlas_best_value">%1$s · %2$s° %3$s</string>
     <string name="atlas_k_moon">Місяць</string>
-    <string name="atlas_moon_value">за %1$s° від об\'єкта, освітлений на %2$s %%</string>
+    <string name="atlas_moon_value">за %1$s° від об\'єкта, освітлений на %2$s %%</string>
     <string name="atlas_k_darkness">Темрява</string>
     <string name="atlas_chart_title">Висота протягом ночі</string>
     <string name="atlas_chart_object">Об\'єкт</string>
@@ -93,7 +93,7 @@
     <string name="atlas_k_sky">Небо</string>
     <string name="atlas_sky_value">Бортль %1$d, %2$s</string>
     <string name="atlas_plan_note">Розрахунок на 10 хвилин загальної витримки.</string>
-    <string name="atlas_moon_hint">Місяць яскравий: короткі витримки (1/250–1/60 с) за ISO 50–100 і найдовшофокусний об\'єктив.</string>
+    <string name="atlas_moon_hint">Місяць яскравий: короткі витримки (1/250–1/60 с) за ISO 50–100 і найдовшофокусний об\'єктив.</string>
     <string name="atlas_point">Навести</string>
     <string name="atlas_shoot">Зняти</string>
     <string name="atlas_mark_shot">Позначити знятим</string>

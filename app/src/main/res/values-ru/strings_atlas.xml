@@ -48,7 +48,7 @@
     <string name="atlas_size_deg">около %1$s°</string>
     <string name="atlas_k_coords">α / δ (J2000)</string>
     <string name="atlas_k_illum">Освещённость</string>
-    <string name="atlas_percent">%1$s %%</string>
+    <string name="atlas_percent">%1$s %%</string>
     <string name="atlas_k_phase">Фаза</string>
     <string name="atlas_k_difficulty">Сложность для телефона</string>
     <string name="atlas_diff_1">легко</string>
@@ -71,7 +71,7 @@
     <string name="atlas_k_best">Выше всего в темноте</string>
     <string name="atlas_best_value">%1$s · %2$s° %3$s</string>
     <string name="atlas_k_moon">Луна</string>
-    <string name="atlas_moon_value">в %1$s° от объекта, освещена на %2$s %%</string>
+    <string name="atlas_moon_value">в %1$s° от объекта, освещена на %2$s %%</string>
     <string name="atlas_k_darkness">Темнота</string>
     <string name="atlas_chart_title">Высота за ночь</string>
     <string name="atlas_chart_object">Объект</string>
@@ -93,7 +93,7 @@
     <string name="atlas_k_sky">Небо</string>
     <string name="atlas_sky_value">Бортль %1$d, %2$s</string>
     <string name="atlas_plan_note">Расчёт на 10 минут общей выдержки.</string>
-    <string name="atlas_moon_hint">Луна яркая: короткие выдержки (1/250–1/60 с) при ISO 50–100 и самый длиннофокусный объектив.</string>
+    <string name="atlas_moon_hint">Луна яркая: короткие выдержки (1/250–1/60 с) при ISO 50–100 и самый длиннофокусный объектив.</string>
     <string name="atlas_point">Навести</string>
     <string name="atlas_shoot">Снять</string>
     <string name="atlas_mark_shot">Отметить снятым</string>
