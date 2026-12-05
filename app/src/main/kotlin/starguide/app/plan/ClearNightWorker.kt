@@ -140,7 +140,7 @@ class ClearNightWorker(context: Context, params: WorkerParameters) : CoroutineWo
             if (!canNotify(context)) return false
             ensureChannel(context)
             val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-            val hm = DateTimeFormatter.ofPattern("HH:mm", locale).withZone(zone)
+            val hm = DateTimeFormatter.ofPattern(if (starguide.app.ui.uses24Hour(context, locale)) "HH:mm" else "h:mm a", locale).withZone(zone)
             val w = alert.window
             val title = context.getString(
                 if (alert.night.night.eveningDate == tonight) R.string.plan_notify_tonight else R.string.plan_notify_tomorrow,
