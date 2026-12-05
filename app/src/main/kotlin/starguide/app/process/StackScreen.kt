@@ -251,6 +251,7 @@ private fun Running(run: StackRun.Running, onCancel: () -> Unit) {
 private fun Done(r: StackResultUi, preview: androidx.compose.ui.graphics.ImageBitmap?, nav: Nav, onAgain: () -> Unit) {
     val c = LocalNightColors.current
     val context = LocalContext.current
+    val grants = LocalAppContainer.current.uriGrants
     if (preview != null) {
         ZoomableImage(preview, stringResource(R.string.proc_stack_result), Modifier.testTag("stack_preview"), tint = c.red)
     }
@@ -270,7 +271,7 @@ private fun Done(r: StackResultUi, preview: androidx.compose.ui.graphics.ImageBi
         if (r.tiffUri != null) Muted(stringResource(R.string.proc_tiff_saved), Modifier.padding(top = 8.dp))
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PrimaryButton(stringResource(R.string.proc_recognise), { nav.to(SolveRoute(r.jpegUri)) }, Modifier.weight(1f).testTag("stack_solve"))
-            SecondaryButton(stringResource(R.string.proc_open_gallery), { openImage(context, r.jpegUri) }, Modifier.weight(1f))
+            SecondaryButton(stringResource(R.string.proc_open_gallery), { openImage(context, r.jpegUri, grants) }, Modifier.weight(1f))
         }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SecondaryButton(

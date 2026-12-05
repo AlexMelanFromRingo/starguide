@@ -75,6 +75,8 @@ class Nav(private val controller: NavHostController) {
 fun AppRoot() {
     val container = LocalAppContainer.current
     val settings by container.settings.settings.collectAsStateWithLifecycle()
+    // идёт съёмка: нижней панели нет, уйти с экрана можно только через подтверждение «Назад»
+    val busy by container.uiBusy.collectAsStateWithLifecycle()
     val controller = rememberNavController()
     val nav = remember(controller) { Nav(controller) }
     val entry by controller.currentBackStackEntryAsState()
@@ -102,7 +104,7 @@ fun AppRoot() {
             }
         },
         bottomBar = {
-            if (onTab) {
+            if (onTab && !busy) {
                 Column {
                     HorizontalDivider(color = c.line)
                     NavigationBar(containerColor = c.bg, contentColor = c.dim, tonalElevation = androidx.compose.ui.unit.Dp(0f)) {

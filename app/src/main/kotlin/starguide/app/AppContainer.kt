@@ -3,9 +3,11 @@ package starguide.app
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import starguide.app.camera.Camera2ManualCamera
 import starguide.app.camera.CaptureSessionInfo
 import starguide.app.camera.ExposureProbe
@@ -44,6 +46,12 @@ interface AppContainer {
     /** Папка сессий съёмки (копии RAW для сложения), вне резервной копии. */
     val sessionsDir: java.io.File
 
+    /** Временные копии RAW в [sessionsDir]: размер, удаление, уборка. Один экземпляр на процесс (закрепления). */
+    val sessions: starguide.app.data.SessionStore
+
+    /** Постоянные права чтения на чужие снимки (сложение, журнал) и решение, можно ли передать право просмотрщику. */
+    val uriGrants: starguide.app.data.UriGrants
+
     val journal: JournalRepository
 
     /** Сохранение результатов (сложение, подписанные снимки) в галерею. */
@@ -78,6 +86,15 @@ interface AppContainer {
 
     /** Прогноз погоды (Open-Meteo) с кэшем в файле. */
     val weather: WeatherRepository
+
+    /** Диспетчер файлового ввода-вывода (запись кадров, session.json). В JVM-тестах — упорядоченный тестовым планировщиком. */
+    val io: CoroutineDispatcher get() = Dispatchers.IO
+
+    /**
+     * Идёт съёмка (серия, ожидание тёмных кадров, живое сложение): нижняя панель навигации скрыта, чтобы случайное
+     * касание не увело с экрана. Выставляет экран съёмки.
+     */
+    val uiBusy: MutableStateFlow<Boolean>
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -95,7 +112,15 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val orientation: OrientationSource = SensorOrientationSource(app)
     override fun newManualCamera(): ManualCamera = Camera2ManualCamera(app)
     override val sessionsDir: java.io.File get() = java.io.File(app.noBackupFilesDir, "sessions")
+    override val sessions = starguide.app.data.SessionStore(java.io.File(app.noBackupFilesDir, "sessions"))
     override val media: starguide.app.data.MediaSink = starguide.app.data.GalleryMediaSink(app)
-    override val journal: JournalRepository by lazy { FileJournalRepository(File(app.filesDir, "journal.json"), appScope) }
-    override val weather: WeatherRepository by lazy { OpenMeteoWeatherRepository(File(app.filesDir, "forecast.json"), clock) }
+    override val uriGrants: starguide.app.data.UriGrants = starguide.app.data.AndroidUriGrants(app)
+    override val journal: JournalRepository by lazy { FileJournalRepository(File(app.filesDir, "journal.json"), appScope, grants = uriGrants) }
+    override val weather: WeatherRepository by lazy {
+        // обезличенный User-Agent: только имя и версия приложения
+        val version = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: "1"
+        OpenMeteoWeatherRepository.userAgent = "StarGuide/$version"
+        OpenMeteoWeatherRepository(File(app.filesDir, "forecast.json"), clock)
+    }
+    override val uiBusy = MutableStateFlow(false)
 }
