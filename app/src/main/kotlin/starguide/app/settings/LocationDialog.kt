@@ -33,7 +33,14 @@ import starguide.app.data.PlaceSource
 import starguide.app.ui.LocalAppContainer
 import starguide.app.ui.components.Muted
 import starguide.app.ui.components.PrimaryButton
+import starguide.app.ui.components.SecondaryButton
+import starguide.app.ui.components.WarningText
+import starguide.app.ui.components.openLocationSettings
+import starguide.app.ui.components.rememberBrightScreenGuard
 import starguide.app.ui.components.rememberPermissions
+import starguide.app.ui.currentLocale
+import starguide.app.data.LocationFailure
+import androidx.compose.ui.platform.LocalContext
 import starguide.app.ui.theme.LocalNightColors
 import starguide.core.sky.GeoLocation
 import java.util.Locale
@@ -51,21 +58,50 @@ internal fun parseCoordinate(text: String, limit: Double): Double? {
 
 private val MINUS_LIKE = Regex("[\u2212\u2012\u2013\u2014\uFE63\uFF0D]")
 
+/** Координата для поля ввода: десятичный разделитель языка, до 4 знаков без хвостовых нулей («50,45»). */
+internal fun formatCoordinate(v: Double, locale: Locale): String =
+    java.text.DecimalFormat("0.####", java.text.DecimalFormatSymbols.getInstance(locale)).format(v)
+
+/** Почему GPS не дал место — для текста на языке интерфейса (не сообщение исключения). */
+internal enum class GpsError { PERMISSION, DISABLED, NO_SERVICE, NO_SIGNAL, UNKNOWN }
+
+internal fun gpsErrorOf(e: Throwable): GpsError = when (e) {
+    is SecurityException -> GpsError.PERMISSION
+    is LocationFailure -> when (e.reason) {
+        LocationFailure.Reason.NO_SERVICE -> GpsError.NO_SERVICE
+        LocationFailure.Reason.DISABLED -> GpsError.DISABLED
+        LocationFailure.Reason.NO_SIGNAL -> GpsError.NO_SIGNAL
+    }
+    is kotlinx.coroutines.TimeoutCancellationException -> GpsError.NO_SIGNAL
+    else -> GpsError.UNKNOWN
+}
+
+private fun GpsError.text(): Int = when (this) {
+    GpsError.PERMISSION -> R.string.place_err_permission
+    GpsError.DISABLED -> R.string.place_err_disabled
+    GpsError.NO_SERVICE -> R.string.place_err_no_service
+    GpsError.NO_SIGNAL -> R.string.place_err_no_signal
+    GpsError.UNKNOWN -> R.string.place_err_unknown
+}
+
 @Composable
 fun LocationDialog(onDismiss: () -> Unit) {
     val container = LocalAppContainer.current
     val c = LocalNightColors.current
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val settingsState by container.settings.settings.collectAsStateWithLifecycle()
     val current = remember { settingsState.place }
-    var lat by remember { mutableStateOf(current?.location?.latDeg?.let { String.format(Locale.ROOT, "%.4f", it) } ?: "") }
-    var lon by remember { mutableStateOf(current?.location?.lonDeg?.let { String.format(Locale.ROOT, "%.4f", it) } ?: "") }
+    val locale = currentLocale()
+    // поле — с разделителем языка (как на панели «50,45°»); разбор принимает и точку, и запятую
+    var lat by remember { mutableStateOf(current?.location?.latDeg?.let { formatCoordinate(it, locale) } ?: "") }
+    var lon by remember { mutableStateOf(current?.location?.lonDeg?.let { formatCoordinate(it, locale) } ?: "") }
     var name by remember { mutableStateOf(current?.takeIf { it.source == PlaceSource.MANUAL }?.name ?: "") }
     var latErr by remember { mutableStateOf(false) }
     var lonErr by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var gpsError by remember { mutableStateOf<String?>(null) }
-    val permissionError = stringResource(R.string.place_err_permission)
+    var gpsError by remember { mutableStateOf<GpsError?>(null) }
+    val guard = rememberBrightScreenGuard()
 
     fun runGps() {
         busy = true
@@ -77,13 +113,13 @@ fun LocationDialog(onDismiss: () -> Unit) {
                 container.settings.update { it.copy(place = place.copy(zoneId = null)) }
                 onDismiss()
             }.onFailure { e ->
-                gpsError = if (e is SecurityException) permissionError else (e.message ?: e.toString())
+                gpsError = gpsErrorOf(e)
             }
         }
     }
 
     val perm = rememberPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) { ok ->
-        if (ok) runGps() else gpsError = permissionError
+        if (ok) runGps() else gpsError = GpsError.PERMISSION
     }
 
     AlertDialog(
@@ -99,7 +135,18 @@ fun LocationDialog(onDismiss: () -> Unit) {
                     PrimaryButton(stringResource(R.string.place_gps), onClick = { if (perm.granted) runGps() else perm.request() }, enabled = !busy, modifier = Modifier.testTag("gps"))
                     if (busy) CircularProgressIndicator(Modifier.size(24.dp), color = c.accent, strokeWidth = 2.dp)
                 }
-                gpsError?.let { Text(stringResource(R.string.place_err_gps, it), color = c.bad) }
+                gpsError?.let { err ->
+                    WarningText(stringResource(err.text()), Modifier.testTag("gpsError"), error = true)
+                    when {
+                        err == GpsError.DISABLED -> SecondaryButton(
+                            stringResource(R.string.place_turn_on_location), { guard.launch { context.openLocationSettings() } },
+                            Modifier.testTag("openLocationSettings"),
+                        )
+                        err == GpsError.PERMISSION && perm.permanentlyDenied -> SecondaryButton(
+                            stringResource(R.string.action_open_settings), perm::request, Modifier.testTag("openAppSettings"),
+                        )
+                    }
+                }
                 OutlinedTextField(
                     value = lat, onValueChange = { lat = it; latErr = false }, label = { Text(stringResource(R.string.place_lat)) },
                     isError = latErr, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

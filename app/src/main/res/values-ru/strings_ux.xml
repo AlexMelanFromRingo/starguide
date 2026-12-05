@@ -16,4 +16,9 @@
     <string name="notify_allow_stack">Разрешите уведомления, чтобы видеть ход сложения, когда приложение свёрнуто.</string>
     <string name="notify_blocked">Уведомления запрещены системой — нажмите, чтобы разрешить.</string>
     <string name="action_open_settings">Открыть настройки</string>
+    <string name="place_err_disabled">Геолокация на телефоне выключена. Включите её или введите координаты вручную.</string>
+    <string name="place_err_no_service">На этом телефоне нет службы геолокации. Введите координаты вручную.</string>
+    <string name="place_err_no_signal">Нет сигнала GPS. Выйдите туда, где открыто небо, и попробуйте снова или введите координаты вручную.</string>
+    <string name="place_err_unknown">Не удалось определить место. Попробуйте снова или введите координаты вручную.</string>
+    <string name="place_turn_on_location">Включить геолокацию</string>
 </resources>

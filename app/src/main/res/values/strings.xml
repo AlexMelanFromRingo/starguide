@@ -30,7 +30,6 @@
     <string name="place_err_lat">Latitude must be a number from −90 to 90</string>
     <string name="place_err_lon">Longitude must be a number from −180 to 180</string>
     <string name="place_err_permission">No permission to use location. Enter coordinates manually or allow access.</string>
-    <string name="place_err_gps">Could not get a location: %1$s</string>
     <string name="place_need_title">Where are you observing from?</string>
     <string name="place_need_text">All calculations depend on the location: darkness, the Moon, what is above the horizon. Location stays on the phone; only rounded coordinates go to the weather service.</string>
     <string name="settings_title">Settings</string>
