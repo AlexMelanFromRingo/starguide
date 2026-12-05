@@ -49,17 +49,22 @@ fun CameraPreview(red: Boolean, modifier: Modifier = Modifier, onError: (String)
         }, ContextCompat.getMainExecutor(context))
         onDispose { runCatching { provider?.unbindAll() } }
     }
-    AndroidView(factory = { view }, modifier = modifier, update = { v ->
-        if (Build.VERSION.SDK_INT >= 31) {
-            v.setRenderEffect(
-                if (red) {
-                    val m = ColorMatrix(floatArrayOf(0.25f, 0.55f, 0.1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 1f, 0f))
-                    RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(m))
-                } else {
-                    null
-                },
-            )
-        }
-        v.alpha = if (red) 0.75f else 1f
-    })
+    AndroidView(factory = { view }, modifier = modifier, update = { v -> applyRedPreview(v, red) })
+}
+
+/** Яркость → только красный канал (оттенки красного на чёрном). */
+private val RED_MONOCHROME = floatArrayOf(0.25f, 0.55f, 0.1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)
+
+/** Красный режим нужен поверх превью: RenderEffect есть только с Android 12 — ниже экран кладёт тёмно-красную вуаль. */
+val redPreviewNeedsOverlay: Boolean get() = Build.VERSION.SDK_INT < 31
+
+/**
+ * Красный монохром живого превью камеры (PreviewView «Неба», TextureView «Съёмки»): на Android 12+ — RenderEffect,
+ * плюс притушение. Ниже 12 только притушение — экран добавляет вуаль (см. [redPreviewNeedsOverlay]).
+ */
+fun applyRedPreview(v: android.view.View, red: Boolean) {
+    if (Build.VERSION.SDK_INT >= 31) {
+        v.setRenderEffect(if (red) RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(ColorMatrix(RED_MONOCHROME))) else null)
+    }
+    v.alpha = if (red) 0.75f else 1f
 }
