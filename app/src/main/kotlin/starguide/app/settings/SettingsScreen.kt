@@ -21,8 +21,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,7 +37,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import starguide.app.AppLanguage
 import starguide.app.R
 import starguide.app.data.Settings
@@ -47,6 +51,7 @@ import starguide.app.ui.Nav
 import starguide.app.ui.SubTopBar
 import starguide.app.ui.components.Muted
 import starguide.app.ui.components.Panel
+import starguide.app.ui.components.RawCopiesRow
 import starguide.app.ui.components.SecondaryButton
 import starguide.app.ui.components.SectionTitle
 import starguide.app.ui.components.rememberPermissions
@@ -121,6 +126,23 @@ fun SettingsScreen(nav: Nav, onPlace: () -> Unit) {
                 SwitchRow(stringResource(R.string.settings_red), stringResource(R.string.settings_red_hint), s.redMode, Modifier.testTag("redSwitch")) { on -> update { it.copy(redMode = on) } }
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = LocalNightColors.current.line)
                 LanguagePicker()
+            }
+
+            SectionTitle(stringResource(R.string.plat_storage))
+            Panel(Modifier.testTag("storage")) {
+                // временные копии RAW (для сложения) — размер считается в фоне, удаление с подтверждением
+                var rawBytes by remember { mutableLongStateOf(0L) }
+                var refresh by remember { mutableIntStateOf(0) }
+                LaunchedEffect(refresh) {
+                    rawBytes = withContext(Dispatchers.IO) { runCatching { container.sessions.totalBytes() }.getOrDefault(0L) }
+                }
+                RawCopiesRow(rawBytes, onDelete = {
+                    scope.launch {
+                        withContext(Dispatchers.IO) { runCatching { container.sessions.deleteAll() } }
+                        refresh++
+                    }
+                }, hint = true)
+                Muted(stringResource(R.string.plat_raw_auto), Modifier.padding(top = 4.dp))
             }
 
             SectionTitle("")

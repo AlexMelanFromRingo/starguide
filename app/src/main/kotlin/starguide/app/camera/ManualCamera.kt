@@ -23,12 +23,16 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.util.Size
 import android.view.Surface
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import starguide.app.data.CameraHardware
@@ -36,7 +40,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
 import java.util.concurrent.Executor
-import kotlin.coroutines.resume
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resumeWithException
 
 /** Заголовок копии RAW-кадра для сложения (рядом с файлом .raw16). */
@@ -70,77 +75,182 @@ interface ManualCamera {
     /** Автофокус с блокировкой (на Луну, яркую звезду, далёкий фонарь). true — фокус зафиксирован. */
     suspend fun focusLock(settings: CaptureSettings): Boolean = false
 
+    /** Перезапустить превью с новым фокусом (вне серии). Не бросает. */
+    fun updatePreview(settings: CaptureSettings) {}
+
     fun close()
 }
 
+/**
+ * Исполнитель обратных вызовов камеры: задача отдаётся в поток камеры через [post]; если поток уже остановлен
+ * ([post] вернул false), выполняется на месте — иначе поздний `onOpened` пропал бы и устройство осталось открытым.
+ */
+internal fun fallbackExecutor(post: (Runnable) -> Boolean): Executor = Executor { r -> if (!post(r)) r.run() }
+
+private fun closeQuietly(c: AutoCloseable?) {
+    try {
+        c?.close()
+    } catch (_: Throwable) {
+        // уже закрыт (ImageReader закрыт вместе с образами)
+    }
+}
+
+/**
+ * Ячейка для одного ожидаемого образа (JPEG или RAW одного кадра). Берётся первый пришедший образ, всё лишнее и всё,
+ * что приходит после [close], закрывается сразу; [close] закрывает и взятый образ. Так ни один образ из ImageReader
+ * не остаётся незакрытым — ни при тайм-ауте, ни при ошибке записи, ни при отмене.
+ */
+internal class ImageSlot<T : AutoCloseable> {
+    private var item: T? = null
+    private var closed = false
+    private val arrived = CompletableDeferred<Unit>()
+
+    fun offer(x: T) {
+        val accepted = synchronized(this) {
+            if (closed || item != null) {
+                false
+            } else {
+                item = x
+                true
+            }
+        }
+        if (accepted) arrived.complete(Unit) else closeQuietly(x)
+    }
+
+    /** Образ (владение остаётся у ячейки) или null — не пришёл за [timeoutMs] либо ячейка закрыта. */
+    suspend fun await(timeoutMs: Long): T? {
+        withTimeoutOrNull(timeoutMs) { arrived.await() } ?: return null
+        return synchronized(this) { if (closed) null else item }
+    }
+
+    fun close() {
+        val x = synchronized(this) {
+            closed = true
+            item.also { item = null }
+        }
+        closeQuietly(x)
+        arrived.complete(Unit)
+    }
+}
+
+/**
+ * Ручная съёмка через Camera2.
+ *
+ * Открытие и закрытие — из главного потока ([open] под [openLock]); [capture] и [live] — из фонового. Каждое [open] и
+ * [close] меняет [generation]: открытие, отменённое или перебитое закрытием, закрывает то, что успело открыть само
+ * (в том числе устройство, пришедшее в `onOpened` уже после отмены). Обратные вызовы идут через исполнитель,
+ * привязанный к потоку своего открытия ([fallbackExecutor]). Отключение камеры (`onDisconnected`/`onError`) обнуляет
+ * устройство и сессию, будит ждущий кадр ошибкой и переводит состояние в [CamState.Error] — превью, фокус и конец
+ * серии его не затирают.
+ */
 class Camera2ManualCamera(private val context: Context) : ManualCamera {
     private val _state = MutableStateFlow<CamState>(CamState.Closed)
     override val state: StateFlow<CamState> = _state
     private val cm = context.getSystemService(CameraManager::class.java)
-    private var thread: HandlerThread? = null
-    private var handler: Handler? = null
-    private var device: CameraDevice? = null
-    private var session: CameraCaptureSession? = null
-    private var jpegReader: ImageReader? = null
-    private var rawReader: ImageReader? = null
-    private var yuvReader: ImageReader? = null
-    private var previewSurface: Surface? = null
-    private var hw: CameraHardware? = null
-    private var physicalId: String? = null
-    private var zoomRatio: Float? = null
-    private var chars: CameraCharacteristics? = null
+    private val openLock = Mutex()
+    private val generation = AtomicInteger()
+    @Volatile private var thread: HandlerThread? = null
+    @Volatile private var handler: Handler? = null
+    @Volatile private var executor: Executor = fallbackExecutor { false }
+    @Volatile private var device: CameraDevice? = null
+    @Volatile private var session: CameraCaptureSession? = null
+    @Volatile private var jpegReader: ImageReader? = null
+    @Volatile private var rawReader: ImageReader? = null
+    @Volatile private var yuvReader: ImageReader? = null
+    @Volatile private var previewSurface: Surface? = null
+    @Volatile private var hw: CameraHardware? = null
+    @Volatile private var physicalId: String? = null
+    @Volatile private var zoomRatio: Float? = null
+    @Volatile private var chars: CameraCharacteristics? = null
+
+    /** Ждущий результат кадра: при отключении или закрытии камеры завершается ошибкой сразу, без тайм-аута. */
+    @Volatile private var pending: CompletableDeferred<*>? = null
     private val json = Json { encodeDefaults = true }
 
-    private val executor = Executor { r -> handler?.post(r) ?: r.run() }
-
-    @SuppressLint("MissingPermission")
     override suspend fun open(hw: CameraHardware, preview: Surface?, previewSize: Size?, settings: CaptureSettings, mainEquivMm: Double?) {
+        openLock.withLock { openLocked(hw, preview, settings, mainEquivMm) }
+    }
+
+    private suspend fun openLocked(hw: CameraHardware, preview: Surface?, settings: CaptureSettings, mainEquivMm: Double?) {
         close()
+        val gen = generation.incrementAndGet()
         _state.value = CamState.Opening
         val t = HandlerThread("manual-camera").apply { start() }
+        val h = Handler(t.looper)
         thread = t
-        handler = Handler(t.looper)
+        handler = h
+        executor = fallbackExecutor { h.post(it) }
         this.hw = hw
         previewSurface = preview
         try {
             val parent = hw.physicalOf
             // 1) физическая камера через логическую; 2) если не вышло — логическая с зумом
             if (parent != null) {
-                val ok = runCatching { openSession(parent, hw.id, settings) }.isSuccess
+                val ok = try {
+                    openSession(gen, parent, hw.id, settings)
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    false
+                }
                 if (ok) {
                     _state.value = CamState.Ready(usingPhysical = true, zoomFallback = false)
                 } else {
                     closeDevice()
                     val ratio = if (mainEquivMm != null && hw.equiv35mm != null) (hw.equiv35mm!! / mainEquivMm).toFloat() else null
                     zoomRatio = ratio
-                    openSession(parent, null, settings)
+                    openSession(gen, parent, null, settings)
                     _state.value = CamState.Ready(usingPhysical = false, zoomFallback = true)
                 }
             } else {
-                openSession(hw.id, null, settings)
+                openSession(gen, hw.id, null, settings)
                 _state.value = CamState.Ready(usingPhysical = false, zoomFallback = false)
             }
             startPreview(settings)
+        } catch (e: CancellationException) {
+            // отменено (новое открытие, уход с экрана): закрыть то, что успело открыться этим вызовом
+            if (generation.get() == gen) close()
+            throw e
         } catch (e: Exception) {
-            _state.value = CamState.Error(e.message ?: e.javaClass.simpleName)
-            close()
+            if (generation.get() == gen) {
+                _state.value = CamState.Error(e.message ?: e.javaClass.simpleName)
+                close()
+            }
+        }
+    }
+
+    /** Отключение или ошибка устройства [cd]: до открытия — ошибка открытия, после — устройство потеряно. */
+    private fun lost(cd: CameraDevice, cont: CancellableContinuation<CameraDevice>, message: String) {
+        closeQuietly(cd)
+        if (cont.isActive) {
+            cont.resumeWithException(IllegalStateException(message))
+            return
+        }
+        if (device === cd) {
+            device = null
+            session = null
+            pending?.completeExceptionally(IllegalStateException(message))
+            _state.value = CamState.Error(message)
         }
     }
 
     @SuppressLint("MissingPermission")
-    private suspend fun openSession(openId: String, physical: String?, settings: CaptureSettings) {
+    private suspend fun openSession(gen: Int, openId: String, physical: String?, settings: CaptureSettings) {
+        val ex = executor
         val d = suspendCancellableCoroutine<CameraDevice> { cont ->
-            cm.openCamera(openId, executor, object : CameraDevice.StateCallback() {
-                override fun onOpened(cd: CameraDevice) { if (cont.isActive) cont.resume(cd) else cd.close() }
-                override fun onDisconnected(cd: CameraDevice) {
-                    cd.close()
-                    if (cont.isActive) cont.resumeWithException(IllegalStateException("camera disconnected")) else _state.value = CamState.Error("camera disconnected")
+            cm.openCamera(openId, ex, object : CameraDevice.StateCallback() {
+                override fun onOpened(cd: CameraDevice) {
+                    // открытие отменено до onOpened или сразу после: устройство никому не достанется — закрыть
+                    if (cont.isActive) cont.resume(cd) { _, value, _ -> closeQuietly(value) } else closeQuietly(cd)
                 }
-                override fun onError(cd: CameraDevice, error: Int) {
-                    cd.close()
-                    if (cont.isActive) cont.resumeWithException(IllegalStateException("camera error $error")) else _state.value = CamState.Error("camera error $error")
-                }
+                override fun onDisconnected(cd: CameraDevice) = lost(cd, cont, "camera disconnected")
+                override fun onError(cd: CameraDevice, error: Int) = lost(cd, cont, "camera error $error")
             })
+        }
+        if (generation.get() != gen) {
+            closeQuietly(d)
+            throw CancellationException("camera closed while opening")
         }
         device = d
         physicalId = physical
@@ -167,8 +277,10 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
             if (size != null) yuvReader = ImageReader.newInstance(size.width, size.height, ImageFormat.YUV_420_888, 3).also { outputs += cfg(it.surface) }
         }
         val s = suspendCancellableCoroutine<CameraCaptureSession> { cont ->
-            val sc = SessionConfiguration(SessionConfiguration.SESSION_REGULAR, outputs, executor, object : CameraCaptureSession.StateCallback() {
-                override fun onConfigured(cs: CameraCaptureSession) { if (cont.isActive) cont.resume(cs) }
+            val sc = SessionConfiguration(SessionConfiguration.SESSION_REGULAR, outputs, ex, object : CameraCaptureSession.StateCallback() {
+                override fun onConfigured(cs: CameraCaptureSession) {
+                    if (cont.isActive) cont.resume(cs) { _, value, _ -> closeQuietly(value) } else closeQuietly(cs)
+                }
                 override fun onConfigureFailed(cs: CameraCaptureSession) { if (cont.isActive) cont.resumeWithException(IllegalStateException("session configuration failed")) }
             })
             if (physical != null && Build.VERSION.SDK_INT >= 29 && runCatching { d.isSessionConfigurationSupported(sc) }.getOrDefault(true) == false) {
@@ -177,17 +289,27 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
             }
             d.createCaptureSession(sc)
         }
+        if (generation.get() != gen || device !== d) {
+            closeQuietly(s)
+            if (generation.get() != gen) throw CancellationException("camera closed while opening")
+            error("camera disconnected")
+        }
         session = s
     }
 
+    /** Повторяющийся запрос превью. Не бросает: устройство могло отключиться, поверхность — исчезнуть. */
     private fun startPreview(settings: CaptureSettings) {
-        val d = device ?: return
-        val s = session ?: return
-        val surface = previewSurface ?: return
-        val b = request(d, CameraDevice.TEMPLATE_PREVIEW)
-        b.addTarget(surface)
-        applyFocusAndZoom(b, settings)
-        runCatching { s.setRepeatingRequest(b.build(), null, handler) }
+        try {
+            val d = device ?: return
+            val s = session ?: return
+            val surface = previewSurface ?: return
+            val b = request(d, CameraDevice.TEMPLATE_PREVIEW)
+            b.addTarget(surface)
+            applyFocusAndZoom(b, settings)
+            s.setRepeatingRequest(b.build(), null, handler)
+        } catch (e: Exception) {
+            // камера закрыта или поверхность превью уничтожена — превью просто нет
+        }
     }
 
     private fun request(d: CameraDevice, template: Int): CaptureRequest.Builder =
@@ -212,13 +334,56 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
         if (z != null && Build.VERSION.SDK_INT >= 30) b.set(CaptureRequest.CONTROL_ZOOM_RATIO, z)
     }
 
-    fun updatePreview(settings: CaptureSettings) = startPreview(settings)
+    override fun updatePreview(settings: CaptureSettings) = startPreview(settings)
+
+    /** Конец серии: Ready — только если камера на месте (ошибку отключения не затирать), и снова превью. */
+    private fun backToPreview(settings: CaptureSettings) {
+        if (_state.value !is CamState.Error && device != null) _state.value = CamState.Ready(physicalId != null, zoomRatio != null)
+        startPreview(settings)
+    }
+
+    /**
+     * Слушатель ImageReader на время серии: образы отдаются в ячейку текущего кадра [slot], всё остальное (кадр уже
+     * закончился, лишний образ) закрывается. Никогда не бросает — исключение в потоке камеры уронило бы процесс.
+     */
+    private fun slotListener(slot: AtomicReference<ImageSlot<Image>?>) = ImageReader.OnImageAvailableListener { r ->
+        try {
+            while (true) {
+                val img = r.acquireNextImage() ?: break
+                val s = slot.get()
+                if (s == null) closeQuietly(img) else s.offer(img)
+            }
+        } catch (t: Throwable) {
+            // ImageReader закрыт или исчерпан maxImages: образы закроются вместе с ним
+        }
+    }
+
+    /** Выбросить из ImageReader всё накопившееся (поздние образы прошлых кадров) — в потоке камеры, как и слушатели. */
+    private suspend fun drain(vararg readers: ImageReader?) {
+        val done = CompletableDeferred<Unit>()
+        val task = Runnable {
+            for (r in readers) {
+                if (r == null) continue
+                try {
+                    while (true) closeQuietly(r.acquireNextImage() ?: break)
+                } catch (t: Throwable) {
+                    // закрыт
+                }
+            }
+            done.complete(Unit)
+        }
+        executor.execute(task)
+        withTimeoutOrNull(2_000) { done.await() }
+    }
 
     override suspend fun capture(settings: CaptureSettings, sessionId: String, sessionDir: File, startIndex: Int, count: Int, dark: Boolean, isCancelled: () -> Boolean, onFrame: (CapturedFrame) -> Unit) {
         val d = device ?: error("camera is not open")
         val s = session ?: error("camera is not open")
         val c = chars ?: error("camera is not open")
         val h = hw ?: error("camera is not open")
+        val hnd = handler
+        val jr = jpegReader
+        val rr = rawReader
         val manual = h.manualSensor
         val expRange = c.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
         val isoRange = c.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
@@ -228,6 +393,11 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
         val sensorOrientation = c.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
         sessionDir.mkdirs()
         runCatching { s.stopRepeating() }
+        // ячейки текущего кадра; null — кадра нет, всё пришедшее закрывается
+        val jpegSlot = AtomicReference<ImageSlot<Image>?>(null)
+        val rawSlot = AtomicReference<ImageSlot<Image>?>(null)
+        runCatching { jr?.setOnImageAvailableListener(slotListener(jpegSlot), hnd) }
+        runCatching { rr?.setOnImageAvailableListener(slotListener(rawSlot), hnd) }
         try {
             if (startIndex == 0 && settings.delayS > 0 && !dark) {
                 for (left in settings.delayS downTo 1) {
@@ -238,45 +408,50 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
             }
             for (k in 0 until count) {
                 if (isCancelled()) return
+                if (device !== d) error("camera disconnected")
                 val index = startIndex + k
                 _state.value = CamState.Capturing(k + 1, count, dark, CamState.Phase.EXPOSING, (expNs / 1_000_000_000L).toInt())
-                val b = request(d, if (manual) CameraDevice.TEMPLATE_MANUAL else CameraDevice.TEMPLATE_STILL_CAPTURE)
-                jpegReader?.let { b.addTarget(it.surface) }
-                rawReader?.let { b.addTarget(it.surface) }
-                b.both(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_AUTO)
-                b.both(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
-                b.both(CaptureRequest.CONTROL_AWB_MODE, CameraMetadata.CONTROL_AWB_MODE_DAYLIGHT)
-                b.both(CaptureRequest.SENSOR_EXPOSURE_TIME, expNs)
-                b.both(CaptureRequest.SENSOR_SENSITIVITY, iso)
-                b.both(CaptureRequest.SENSOR_FRAME_DURATION, expNs)
-                if (CameraMetadata.NOISE_REDUCTION_MODE_OFF in nrModes) b.both(CaptureRequest.NOISE_REDUCTION_MODE, CameraMetadata.NOISE_REDUCTION_MODE_OFF)
-                b.both(CaptureRequest.EDGE_MODE, CameraMetadata.EDGE_MODE_OFF)
-                b.both(CaptureRequest.HOT_PIXEL_MODE, CameraMetadata.HOT_PIXEL_MODE_FAST)
-                b.both(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF)
-                b.set(CaptureRequest.JPEG_QUALITY, 95.toByte())
-                b.set(CaptureRequest.JPEG_ORIENTATION, sensorOrientation)
-                applyFocusAndZoom(b, settings)
+                drain(jr, rr)
+                val jpeg = jr?.let { ImageSlot<Image>() }
+                val raw = rr?.let { ImageSlot<Image>() }
+                jpegSlot.set(jpeg)
+                rawSlot.set(raw)
+                try {
+                    val b = request(d, if (manual) CameraDevice.TEMPLATE_MANUAL else CameraDevice.TEMPLATE_STILL_CAPTURE)
+                    jr?.let { b.addTarget(it.surface) }
+                    rr?.let { b.addTarget(it.surface) }
+                    b.both(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_AUTO)
+                    b.both(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
+                    b.both(CaptureRequest.CONTROL_AWB_MODE, CameraMetadata.CONTROL_AWB_MODE_DAYLIGHT)
+                    b.both(CaptureRequest.SENSOR_EXPOSURE_TIME, expNs)
+                    b.both(CaptureRequest.SENSOR_SENSITIVITY, iso)
+                    b.both(CaptureRequest.SENSOR_FRAME_DURATION, expNs)
+                    if (CameraMetadata.NOISE_REDUCTION_MODE_OFF in nrModes) b.both(CaptureRequest.NOISE_REDUCTION_MODE, CameraMetadata.NOISE_REDUCTION_MODE_OFF)
+                    b.both(CaptureRequest.EDGE_MODE, CameraMetadata.EDGE_MODE_OFF)
+                    b.both(CaptureRequest.HOT_PIXEL_MODE, CameraMetadata.HOT_PIXEL_MODE_FAST)
+                    b.both(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF)
+                    b.set(CaptureRequest.JPEG_QUALITY, 95.toByte())
+                    b.set(CaptureRequest.JPEG_ORIENTATION, sensorOrientation)
+                    applyFocusAndZoom(b, settings)
 
-                val jpegImg = jpegReader?.let { r -> CompletableDeferred<Image>().also { def -> r.setOnImageAvailableListener({ rr -> rr.acquireNextImage()?.let(def::complete) }, handler) } }
-                val rawImg = rawReader?.let { r -> CompletableDeferred<Image>().also { def -> r.setOnImageAvailableListener({ rr -> rr.acquireNextImage()?.let(def::complete) }, handler) } }
-                val result = CompletableDeferred<TotalCaptureResult>()
-                s.capture(b.build(), object : CameraCaptureSession.CaptureCallback() {
-                    override fun onCaptureCompleted(cs: CameraCaptureSession, r: CaptureRequest, res: TotalCaptureResult) { result.complete(res) }
-                    override fun onCaptureFailed(cs: CameraCaptureSession, r: CaptureRequest, f: CaptureFailure) { result.completeExceptionally(IllegalStateException("capture failed (${f.reason})")) }
-                }, handler)
-                val timeout = expNs / 1_000_000 + 15_000
-                val res = withTimeout(timeout) { result.await() }
-                val phys = physicalId?.let { if (Build.VERSION.SDK_INT >= 31) res.physicalCameraTotalResults[it] else null }
-                val meta: CaptureResult = phys ?: res
-                _state.value = CamState.Capturing(k + 1, count, dark, CamState.Phase.SAVING, 0)
-                val folder = sessionId
-                val base = "SG_${sessionId}_${if (dark) "dark" else "light"}_${"%03d".format(index + 1)}"
-                var dngUri: String? = null
-                var jpegUri: String? = null
-                var rawFile: String? = null
-                rawImg?.let { def ->
-                    val img = withTimeout(10_000) { def.await() }
-                    img.use { im ->
+                    val result = CompletableDeferred<TotalCaptureResult>()
+                    pending = result
+                    s.capture(b.build(), object : CameraCaptureSession.CaptureCallback() {
+                        override fun onCaptureCompleted(cs: CameraCaptureSession, r: CaptureRequest, res: TotalCaptureResult) { result.complete(res) }
+                        override fun onCaptureFailed(cs: CameraCaptureSession, r: CaptureRequest, f: CaptureFailure) { result.completeExceptionally(IllegalStateException("capture failed (${f.reason})")) }
+                    }, hnd)
+                    // тайм-аут — обычная ошибка серии, а не отмена корутины
+                    val res = withTimeoutOrNull(expNs / 1_000_000 + 15_000) { result.await() } ?: error("capture timed out")
+                    val phys = physicalId?.let { if (Build.VERSION.SDK_INT >= 31) res.physicalCameraTotalResults[it] else null }
+                    val meta: CaptureResult = phys ?: res
+                    _state.value = CamState.Capturing(k + 1, count, dark, CamState.Phase.SAVING, 0)
+                    val folder = sessionId
+                    val base = "SG_${sessionId}_${if (dark) "dark" else "light"}_${"%03d".format(index + 1)}"
+                    var dngUri: String? = null
+                    var jpegUri: String? = null
+                    var rawFile: String? = null
+                    raw?.let { slot ->
+                        val im = slot.await(10_000) ?: error("RAW image did not arrive")
                         dngUri = MediaSaver.save(context, folder, "$base.dng", "image/x-adobe-dng") { out ->
                             DngCreator(c, res).use { dng ->
                                 dng.setOrientation(orientationExif(sensorOrientation))
@@ -285,30 +460,34 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
                         }.toString()
                         rawFile = writeRaw16(im, meta, c, File(sessionDir, "$base.raw16")).name
                     }
-                }
-                jpegImg?.let { def ->
-                    val img = withTimeout(10_000) { def.await() }
-                    img.use { im ->
+                    jpeg?.let { slot ->
+                        val im = slot.await(10_000) ?: error("JPEG image did not arrive")
                         val buf = im.planes[0].buffer
                         val bytes = ByteArray(buf.remaining()).also { buf.get(it) }
                         jpegUri = MediaSaver.save(context, folder, "$base.jpg", "image/jpeg") { it.write(bytes) }.toString()
                     }
+                    onFrame(
+                        CapturedFrame(
+                            index = index, dark = dark, timeMs = System.currentTimeMillis(),
+                            exposureNs = meta.get(CaptureResult.SENSOR_EXPOSURE_TIME), iso = meta.get(CaptureResult.SENSOR_SENSITIVITY),
+                            dngUri = dngUri, jpegUri = jpegUri, rawFile = rawFile,
+                        ),
+                    )
+                } finally {
+                    // каждый образ кадра закрывается при любом исходе: тайм-аут, ошибка записи, отмена
+                    pending = null
+                    jpegSlot.set(null)
+                    rawSlot.set(null)
+                    jpeg?.close()
+                    raw?.close()
                 }
-                onFrame(
-                    CapturedFrame(
-                        index = index, dark = dark, timeMs = System.currentTimeMillis(),
-                        exposureNs = meta.get(CaptureResult.SENSOR_EXPOSURE_TIME), iso = meta.get(CaptureResult.SENSOR_SENSITIVITY),
-                        dngUri = dngUri, jpegUri = jpegUri, rawFile = rawFile,
-                    ),
-                )
                 if (settings.intervalS > 0 && k < count - 1) {
                     _state.value = CamState.Capturing(k + 1, count, dark, CamState.Phase.WAITING, settings.intervalS.toInt())
                     delay((settings.intervalS * 1000).toLong())
                 }
             }
         } finally {
-            _state.value = CamState.Ready(physicalId != null, zoomRatio != null)
-            startPreview(settings)
+            backToPreview(settings)
         }
     }
 
@@ -316,10 +495,6 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
         val d = device ?: return false
         val s = session ?: return false
         val surface = previewSurface ?: return false
-        val b = request(d, CameraDevice.TEMPLATE_PREVIEW)
-        b.addTarget(surface)
-        applyFocusAndZoom(b, settings.copy(afLock = true))
-        b.both(CaptureRequest.CONTROL_AF_TRIGGER, CameraMetadata.CONTROL_AF_TRIGGER_START)
         val done = CompletableDeferred<Boolean>()
         val cb = object : CameraCaptureSession.CaptureCallback() {
             override fun onCaptureCompleted(cs: CameraCaptureSession, r: CaptureRequest, res: TotalCaptureResult) {
@@ -329,15 +504,22 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
                 }
             }
         }
-        return runCatching {
+        try {
+            val b = request(d, CameraDevice.TEMPLATE_PREVIEW)
+            b.addTarget(surface)
+            applyFocusAndZoom(b, settings.copy(afLock = true))
+            b.both(CaptureRequest.CONTROL_AF_TRIGGER, CameraMetadata.CONTROL_AF_TRIGGER_START)
             s.capture(b.build(), cb, handler)
             // повтор превью в режиме AUTO без триггера держит линзу заблокированной
             val rep = request(d, CameraDevice.TEMPLATE_PREVIEW)
             rep.addTarget(surface)
             applyFocusAndZoom(rep, settings.copy(afLock = true))
             s.setRepeatingRequest(rep.build(), cb, handler)
-            withTimeout(6_000) { done.await() }
-        }.getOrDefault(false)
+        } catch (e: Exception) {
+            // камера отключена или закрыта
+            return false
+        }
+        return withTimeoutOrNull(6_000) { done.await() } ?: false
     }
 
     override suspend fun live(settings: CaptureSettings, isCancelled: () -> Boolean, onFrame: suspend (starguide.core.image.FloatImage, LiveMeta) -> Unit) {
@@ -366,52 +548,59 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
         val frames = kotlinx.coroutines.channels.Channel<Pair<starguide.core.image.FloatImage, LiveMeta>>(capacity = 1)
         var rawBuf: ShortArray? = null
         reader.setOnImageAvailableListener({ r ->
-            val img = r.acquireLatestImage() ?: return@setOnImageAvailableListener
-            img.use { im ->
-                if (!busy.compareAndSet(false, true)) { dropped.incrementAndGet(); return@use }
-                try {
-                    val res = lastResultRef.get()
-                    val rgb = if (isRaw) {
-                        val plane = im.planes[0]
-                        val strideEl = plane.rowStride / 2
-                        val need = strideEl * im.height
-                        val buf = rawBuf?.takeIf { it.size >= need } ?: ShortArray(need).also { rawBuf = it }
-                        val sb = plane.buffer.duplicate().order(java.nio.ByteOrder.nativeOrder()).asShortBuffer()
-                        sb.get(buf, 0, minOf(need, sb.remaining()))
-                        val black = (if (Build.VERSION.SDK_INT >= 28) res?.get(CaptureResult.SENSOR_DYNAMIC_BLACK_LEVEL) else null) ?: staticBlack ?: floatArrayOf(64f)
-                        val gains = res?.get(CaptureResult.COLOR_CORRECTION_GAINS)?.let { floatArrayOf(it.red, it.greenEven, it.greenOdd, it.blue) } ?: floatArrayOf(2f, 1f, 1f, 1.6f)
-                        starguide.core.image.Bayer.superpixel(buf, im.width, im.height, strideEl, cfa, black, white, gains)
-                    } else {
-                        yuvToLinearRgb(im)
+            // никогда не бросает: исключение в потоке камеры уронило бы процесс
+            try {
+                val img = r.acquireLatestImage() ?: return@setOnImageAvailableListener
+                img.use { im ->
+                    if (!busy.compareAndSet(false, true)) { dropped.incrementAndGet(); return@use }
+                    try {
+                        val res = lastResultRef.get()
+                        val rgb = if (isRaw) {
+                            val plane = im.planes[0]
+                            val strideEl = plane.rowStride / 2
+                            val need = strideEl * im.height
+                            val buf = rawBuf?.takeIf { it.size >= need } ?: ShortArray(need).also { rawBuf = it }
+                            val sb = plane.buffer.duplicate().order(java.nio.ByteOrder.nativeOrder()).asShortBuffer()
+                            sb.get(buf, 0, minOf(need, sb.remaining()))
+                            val black = (if (Build.VERSION.SDK_INT >= 28) res?.get(CaptureResult.SENSOR_DYNAMIC_BLACK_LEVEL) else null) ?: staticBlack ?: floatArrayOf(64f)
+                            val gains = res?.get(CaptureResult.COLOR_CORRECTION_GAINS)?.let { floatArrayOf(it.red, it.greenEven, it.greenOdd, it.blue) } ?: floatArrayOf(2f, 1f, 1f, 1.6f)
+                            starguide.core.image.Bayer.superpixel(buf, im.width, im.height, strideEl, cfa, black, white, gains)
+                        } else {
+                            yuvToLinearRgb(im)
+                        }
+                        val meta = LiveMeta(res?.get(CaptureResult.SENSOR_EXPOSURE_TIME), res?.get(CaptureResult.SENSOR_SENSITIVITY), res?.get(CaptureResult.LENS_FOCUS_DISTANCE), im.timestamp, dropped.get())
+                        if (frames.trySend(rgb to meta).isFailure) { dropped.incrementAndGet(); busy.set(false) }
+                    } catch (e: Throwable) {
+                        busy.set(false)
                     }
-                    val meta = LiveMeta(res?.get(CaptureResult.SENSOR_EXPOSURE_TIME), res?.get(CaptureResult.SENSOR_SENSITIVITY), res?.get(CaptureResult.LENS_FOCUS_DISTANCE), im.timestamp, dropped.get())
-                    if (frames.trySend(rgb to meta).isFailure) { dropped.incrementAndGet(); busy.set(false) }
-                } catch (e: Exception) {
-                    busy.set(false)
                 }
+            } catch (t: Throwable) {
+                // ImageReader закрыт или исчерпан maxImages
             }
         }, handler)
-        val b = request(d, if (hw?.manualSensor == true) CameraDevice.TEMPLATE_MANUAL else CameraDevice.TEMPLATE_PREVIEW)
-        previewSurface?.let { b.addTarget(it) }
-        b.addTarget(reader.surface)
-        b.both(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_AUTO)
-        b.both(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
-        b.both(CaptureRequest.CONTROL_AWB_MODE, CameraMetadata.CONTROL_AWB_MODE_DAYLIGHT)
-        b.both(CaptureRequest.SENSOR_EXPOSURE_TIME, expNs)
-        b.both(CaptureRequest.SENSOR_SENSITIVITY, iso)
-        b.both(CaptureRequest.SENSOR_FRAME_DURATION, expNs)
-        if (CameraMetadata.NOISE_REDUCTION_MODE_OFF in nrModes) b.both(CaptureRequest.NOISE_REDUCTION_MODE, CameraMetadata.NOISE_REDUCTION_MODE_OFF)
-        b.both(CaptureRequest.HOT_PIXEL_MODE, CameraMetadata.HOT_PIXEL_MODE_FAST)
-        b.both(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF)
-        applyFocusAndZoom(b, settings)
-        s.setRepeatingRequest(b.build(), object : CameraCaptureSession.CaptureCallback() {
-            override fun onCaptureCompleted(cs: CameraCaptureSession, r: CaptureRequest, res: TotalCaptureResult) {
-                lastResultRef.set(physicalId?.let { if (Build.VERSION.SDK_INT >= 31) res.physicalCameraTotalResults[it] else null } ?: res)
-            }
-        }, handler)
-        _state.value = CamState.Capturing(0, 0, false, CamState.Phase.EXPOSING, 0)
         try {
+            val b = request(d, if (hw?.manualSensor == true) CameraDevice.TEMPLATE_MANUAL else CameraDevice.TEMPLATE_PREVIEW)
+            previewSurface?.let { b.addTarget(it) }
+            b.addTarget(reader.surface)
+            b.both(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_AUTO)
+            b.both(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
+            b.both(CaptureRequest.CONTROL_AWB_MODE, CameraMetadata.CONTROL_AWB_MODE_DAYLIGHT)
+            b.both(CaptureRequest.SENSOR_EXPOSURE_TIME, expNs)
+            b.both(CaptureRequest.SENSOR_SENSITIVITY, iso)
+            b.both(CaptureRequest.SENSOR_FRAME_DURATION, expNs)
+            if (CameraMetadata.NOISE_REDUCTION_MODE_OFF in nrModes) b.both(CaptureRequest.NOISE_REDUCTION_MODE, CameraMetadata.NOISE_REDUCTION_MODE_OFF)
+            b.both(CaptureRequest.HOT_PIXEL_MODE, CameraMetadata.HOT_PIXEL_MODE_FAST)
+            b.both(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF)
+            applyFocusAndZoom(b, settings)
+            s.setRepeatingRequest(b.build(), object : CameraCaptureSession.CaptureCallback() {
+                override fun onCaptureCompleted(cs: CameraCaptureSession, r: CaptureRequest, res: TotalCaptureResult) {
+                    lastResultRef.set(physicalId?.let { if (Build.VERSION.SDK_INT >= 31) res.physicalCameraTotalResults[it] else null } ?: res)
+                }
+            }, handler)
+            _state.value = CamState.Capturing(0, 0, false, CamState.Phase.EXPOSING, 0)
             while (!isCancelled()) {
+                // камера отключилась — живое сложение заканчивается ошибкой, а не ждёт кадров вечно
+                if (device !== d) error("camera disconnected")
                 val next = kotlinx.coroutines.withTimeoutOrNull(500) { frames.receive() } ?: continue
                 try {
                     onFrame(next.first, next.second)
@@ -421,10 +610,17 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
             }
         } finally {
             runCatching { s.stopRepeating() }
-            reader.setOnImageAvailableListener(null, null)
+            runCatching { reader.setOnImageAvailableListener({ r -> drainQuietly(r) }, handler) }
             frames.close()
-            _state.value = CamState.Ready(physicalId != null, zoomRatio != null)
-            startPreview(settings)
+            backToPreview(settings)
+        }
+    }
+
+    private fun drainQuietly(r: ImageReader) {
+        try {
+            while (true) closeQuietly(r.acquireNextImage() ?: break)
+        } catch (t: Throwable) {
+            // закрыт
         }
     }
 
@@ -495,24 +691,31 @@ class Camera2ManualCamera(private val context: Context) : ManualCamera {
         return file
     }
 
+
     private fun closeDevice() {
-        runCatching { session?.close() }
-        runCatching { device?.close() }
-        runCatching { jpegReader?.close() }
-        runCatching { rawReader?.close() }
-        runCatching { yuvReader?.close() }
-        yuvReader = null
+        pending?.completeExceptionally(IllegalStateException("camera closed"))
+        val s = session
+        val d = device
+        val readers = listOf(jpegReader, rawReader, yuvReader)
         session = null
         device = null
         jpegReader = null
         rawReader = null
+        yuvReader = null
+        closeQuietly(s)
+        closeQuietly(d)
+        readers.forEach(::closeQuietly)
     }
 
     override fun close() {
+        // прежние открытия, ещё ждущие onOpened/onConfigured, увидят смену номера и закроют своё сами
+        generation.incrementAndGet()
         closeDevice()
+        // поток камеры останавливается после закрытия устройства; поздние обратные вызовы выполнит fallbackExecutor
         thread?.quitSafely()
         thread = null
         handler = null
+        executor = fallbackExecutor { false }
         physicalId = null
         zoomRatio = null
         if (_state.value !is CamState.Error) _state.value = CamState.Closed

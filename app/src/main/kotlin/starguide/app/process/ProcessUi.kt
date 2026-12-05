@@ -2,7 +2,6 @@ package starguide.app.process
 
 import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -33,7 +32,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import starguide.app.R
 import starguide.app.ui.theme.LocalNightColors
 
@@ -104,9 +102,13 @@ fun NightChip(text: String, selected: Boolean, modifier: Modifier = Modifier, on
     )
 }
 
-/** Открыть снимок в галерее/просмотрщике. */
-fun openImage(context: Context, uri: String) {
-    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri.toUri(), "image/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+/** Открыть снимок в галерее/просмотрщике (право чтения — только на свои снимки и снимки с постоянным правом). */
+fun openImage(context: Context, uri: String, grants: starguide.app.data.UriGrants) {
+    val intent = starguide.app.data.viewIntent(uri, grants)
+    if (intent == null) {
+        Toast.makeText(context, R.string.proc_no_viewer, Toast.LENGTH_SHORT).show()
+        return
+    }
     try {
         context.startActivity(intent)
     } catch (e: ActivityNotFoundException) {

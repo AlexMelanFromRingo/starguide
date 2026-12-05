@@ -75,6 +75,8 @@ class FileJournalRepository(
     scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val nowMillis: () -> Long = System::currentTimeMillis,
+    /** Постоянные права на фото записей: берутся, когда ссылка попадает в журнал, отдаются, когда её больше нет. */
+    private val grants: UriGrants = UriGrants.NONE,
 ) : JournalRepository {
     private val atomic = AtomicFile(file)
     private val mutex = Mutex()
@@ -131,6 +133,7 @@ class FileJournalRepository(
             } catch (e: IOException) {
                 return@withContext Result.failure(e)
             }
+            syncGrants(current, merged)
             Result.success(merged.count { it.id !in known })
         }
     }
@@ -138,9 +141,26 @@ class FileJournalRepository(
     private suspend fun edit(transform: (List<JournalEntry>) -> List<JournalEntry>) = withContext(io) {
         mutex.withLock {
             loadIfNeeded()
-            val next = sorted(transform(_entries.value))
-            if (next != _entries.value) persist(next)
+            val before = _entries.value
+            val next = sorted(transform(before))
+            if (next != before) {
+                persist(next)
+                syncGrants(before, next)
+            }
         }
+    }
+
+    /**
+     * Под [mutex], после записи. Новые ссылки журнала — взять постоянное право (фото из Photo Picker переживёт
+     * перезапуск; у своих и чужих без права это просто не удаётся); ссылки, которых в журнале больше нет (запись
+     * удалена, фото убрано), — отдать право.
+     */
+    private fun syncGrants(before: List<JournalEntry>, after: List<JournalEntry>) {
+        if (grants === UriGrants.NONE) return
+        val was = journalUris(before)
+        val now = journalUris(after)
+        for (u in now) if (u !in was) runCatching { grants.take(u) }
+        grants.releaseUnused(was - now, keep = now)
     }
 
     /**

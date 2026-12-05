@@ -184,8 +184,10 @@ class SkyPainter(private val density: Float) {
         }
         // рамка кадра выбранного объектива (портрет: длинная сторона — вертикаль)
         if (frame != null) {
-            val hw = (cam.focalPx * tan(Math.toRadians(frame.shortFovDeg / 2))).toFloat()
-            val hh = (cam.focalPx * tan(Math.toRadians(frame.longFovDeg / 2))).toFloat()
+            // кадр снимка — в ориентации экрана: в альбомном виде длинная сторона по горизонтали
+            val landscape = cam.widthPx > cam.heightPx
+            val hw = (cam.focalPx * tan(Math.toRadians((if (landscape) frame.longFovDeg else frame.shortFovDeg) / 2))).toFloat()
+            val hh = (cam.focalPx * tan(Math.toRadians((if (landscape) frame.shortFovDeg else frame.longFovDeg) / 2))).toFloat()
             val cx = cam.widthPx / 2; val cy = cam.heightPx / 2
             if (hw < cam.widthPx / 2 * 0.98f || hh < cam.heightPx / 2 * 0.98f) {
                 drawRect(c.accent.copy(alpha = 0.8f), Offset(cx - hw, cy - hh), Size(hw * 2, hh * 2), style = Stroke(width = 1.5f * d))

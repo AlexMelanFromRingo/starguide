@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plat_stop_series_title">Зупинити серію?</string>
+    <string name="plat_stop_series_text">Уже зняті кадри залишаться в галереї.</string>
+    <string name="plat_keep_shooting">Продовжити зйомку</string>
+    <string name="plat_live_stop_title">Зберегти результат складання?</string>
+    <string name="plat_live_stop_text">Живе складання зупиниться. Зберегти результат у галерею чи відкинути його?</string>
+    <string name="plat_storage">Пам’ять</string>
+    <string name="plat_raw_copies">Тимчасові копії RAW: %1$s</string>
+    <string name="plat_raw_none">Тимчасових копій RAW немає</string>
+    <string name="plat_raw_copies_hint">Зберігаються в застосунку лише для складання. Самі знімки залишаються в галереї.</string>
+    <string name="plat_raw_auto">Копії, старші за 14 днів, видаляються самі, якщо серія вже в галереї або складена.</string>
+    <string name="plat_raw_delete_title">Видалити тимчасові копії RAW?</string>
+    <string name="plat_raw_delete_text">Після цього зняті серії можна буде скласти лише з галереї (JPEG або DNG). Знімки в галереї не постраждають.</string>
+    <string name="plat_stack_open_app">Відкрийте застосунок, щоб продовжити складання.</string>
+    <string name="plat_stack_gave_up">Складання переривалося надто багато разів і зупинене. Відкрийте застосунок і запустіть його знову — і не закривайте застосунок до кінця.</string>
+</resources>

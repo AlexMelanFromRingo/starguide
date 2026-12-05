@@ -50,6 +50,10 @@ class FakeAppContainer(
     override val media: starguide.app.data.MediaSink = FakeMediaSink()
     override val sessionsDir: java.io.File =
         java.io.File(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "test-sessions")
+    override val uiBusy = MutableStateFlow(false)
+    override val sessions = starguide.app.data.SessionStore(sessionsDir)
+    override val uriGrants: starguide.app.data.UriGrants =
+        starguide.app.data.AndroidUriGrants(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext)
 
     companion object {
         val NOW: Instant = Instant.parse("2026-12-03T19:30:00Z")
