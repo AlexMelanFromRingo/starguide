@@ -129,13 +129,14 @@ fun CaptureScreen(nav: Nav, targetId: String?) {
                                 override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
                             }
                         }
-                    }, modifier = Modifier.fillMaxSize())
+                    }, modifier = Modifier.fillMaxSize(), update = { v -> starguide.app.sky.applyRedPreview(v, c.red) })
                     when (val s = cam) {
                         is CamState.Opening -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = c.accent)
                         is CamState.Error -> Text(stringResource(R.string.cap_error, s.message), Modifier.align(Alignment.Center).padding(12.dp), color = c.bad)
                         else -> {}
                     }
-                    if (c.red) Box(Modifier.fillMaxSize().background(Color(0x99300000)))
+                    // красный монохром как в «Небе»; без RenderEffect (Android 10–11) — плотная тёмно-красная вуаль
+                    if (c.red && starguide.app.sky.redPreviewNeedsOverlay) Box(Modifier.fillMaxSize().background(Color(0xD9300000)))
                 }
                 if ((cam as? CamState.Ready)?.zoomFallback == true) Muted(stringResource(R.string.cap_zoom_fallback), Modifier.padding(top = 6.dp))
                 Settings(vm, ui)
