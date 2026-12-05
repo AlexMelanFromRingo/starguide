@@ -38,4 +38,7 @@
     <string name="proc_fail_bright_title">The frame is too bright</string>
     <string name="proc_tip_fov">Check the field of view: use the original, uncropped photo — a crop, digital zoom or a screenshot changes the scale.</string>
     <string name="proc_tip_exposure">A shorter exposure or lower ISO, so the sky background stays dark.</string>
+    <string name="sky_voice_no_data">Voice guide is silent: no voice data for %1$s.</string>
+    <string name="sky_voice_no_engine">Voice guide is silent: no text-to-speech engine on this phone.</string>
+    <string name="sky_voice_install">Install voice</string>
 </resources>
