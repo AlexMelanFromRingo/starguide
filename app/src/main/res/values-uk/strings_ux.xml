@@ -38,4 +38,7 @@
     <string name="proc_fail_bright_title">Кадр занадто світлий</string>
     <string name="proc_tip_fov">Перевірте поле зору: потрібен вихідний знімок без кадрування — обрізання, цифровий зум або знімок екрана змінюють масштаб.</string>
     <string name="proc_tip_exposure">Коротша витримка або нижче ISO, щоб тло неба лишалося темним.</string>
+    <string name="sky_voice_no_data">Голосові підказки мовчать: немає голосових даних для мови «%1$s».</string>
+    <string name="sky_voice_no_engine">Голосові підказки мовчать: на телефоні немає синтезу мовлення.</string>
+    <string name="sky_voice_install">Встановити голос</string>
 </resources>

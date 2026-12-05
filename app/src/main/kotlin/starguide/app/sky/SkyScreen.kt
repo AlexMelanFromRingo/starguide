@@ -84,6 +84,8 @@ import starguide.app.ui.components.Muted
 import starguide.app.ui.components.PrimaryButton
 import starguide.app.ui.components.SecondaryButton
 import starguide.app.ui.components.WarningText
+import starguide.app.ui.components.rememberBrightScreenGuard
+import starguide.app.ui.components.startSafely
 import starguide.app.ui.components.rememberPermissions
 import starguide.app.ui.currentLocale
 import starguide.app.ui.rememberFmt
@@ -159,6 +161,12 @@ fun SkyScreen(nav: Nav, targetId: String?, onPlace: () -> Unit) {
     val voiceOn by rememberUpdatedState(settings.voiceGuide)
     val voice = remember(settings.voiceGuide, locale) { if (settings.voiceGuide) VoiceGuide(context, locale) else null }
     DisposableEffect(voice) { onDispose { voice?.shutdown() } }
+    // вернулись из установки голосовых данных — проверить язык снова
+    androidx.lifecycle.compose.LifecycleResumeEffect(voice) {
+        voice?.recheck()
+        onPauseOrDispose { }
+    }
+    val guard = rememberBrightScreenGuard()
     LaunchedEffect(vm) {
         vm.events.collect { e ->
             when (e) {
@@ -243,6 +251,22 @@ fun SkyScreen(nav: Nav, targetId: String?, onPlace: () -> Unit) {
                 )
             }
             if (ui.needPlace) SecondaryButton(stringResource(R.string.settings_change_place), onPlace, Modifier.padding(top = 6.dp))
+            // голос включён, но молчит: нет движка или голосовых данных для языка
+            voice?.problem?.let { problem ->
+                Row(Modifier.padding(top = 4.dp).testTag("voiceProblem"), verticalAlignment = Alignment.CenterVertically) {
+                    WarningText(
+                        stringResource(if (problem == VoiceProblem.NO_ENGINE) R.string.sky_voice_no_engine else R.string.sky_voice_no_data, locale.getDisplayLanguage(locale)),
+                        Modifier.weight(1f), style = androidx.compose.ui.text.TextStyle(fontSize = 14.sp), maxLines = 3,
+                    )
+                    TextButton(onClick = {
+                        guard.launch {
+                            val install = android.content.Intent(android.speech.tts.TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startSafely(install)
+                        }
+                    }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.sky_voice_install), color = c.accent) }
+                }
+            }
             if (ui.mode == SkyMode.CAMERA && !camPerm.granted) {
                 Muted(stringResource(R.string.sky_need_camera), Modifier.padding(top = 6.dp))
                 PrimaryButton(stringResource(if (camPerm.permanentlyDenied) R.string.action_open_settings else R.string.action_allow), camPerm::request, Modifier.padding(top = 4.dp).testTag("skyAllowCamera"))
