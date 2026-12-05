@@ -115,7 +115,7 @@ object Annotator {
             )
             // полное название — отдельной подписью, если оно не повторяет обозначение
             val name = d.name
-            if (name.isNotBlank() && !name.startsWith(d.designation)) {
+            if (name.isNotBlank() && (d.designation.isEmpty() || !name.startsWith(d.designation))) {
                 labels.add(AnnoLabel(p.first.toFloat(), p.second.toFloat(), name, AnnoLabel.Kind.DSO))
             }
         }

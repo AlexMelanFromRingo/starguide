@@ -5,6 +5,7 @@ import starguide.core.i18n.Lang
 import kotlin.system.measureTimeMillis
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -132,6 +133,19 @@ class CatalogTest {
         // поиск и обозначения
         assertEquals("HYADES", catalog.search("гиады").first().id)
         assertTrue(catalog.dso("HYADES")!!.nameRu.contains("Гиад"))
+        // внутренние id объектов вне каталогов — не обозначения: в заголовках их быть не должно
+        for (id in listOf("HYADES", "BARNARD_LOOP", "MWCYG", "GC", "RHOOPH", "PIPE", "LMC", "SMC", "MWSCT")) {
+            val d = catalog.dso(id) ?: continue
+            assertFalse(d.isCatalogued, id)
+            assertEquals("", d.designation, id)
+            assertTrue(d.name.isNotBlank(), "у $id должно быть название")
+        }
+        assertEquals("M31", catalog.dso("M31")!!.designation)
+        assertEquals("NGC 7000", catalog.dso("NGC7000")!!.designation)
+        assertEquals("Cr 399", catalog.dso("Cr399")!!.designation)
+        assertEquals("Mel 20", catalog.dso("Mel20")!!.designation)
+        // у всех объектов каталога: либо каталожный номер, либо название
+        for (d in catalog.dsos) assertTrue(d.designation.isNotEmpty() || d.name.isNotBlank(), d.id)
         assertEquals("NGC7000", catalog.search("северная америка").first().id)
         assertEquals("NGC7000", catalog.dso("NGC 7000")!!.id)
         assertEquals("M1", catalog.search("Крабоподібна").first().id)

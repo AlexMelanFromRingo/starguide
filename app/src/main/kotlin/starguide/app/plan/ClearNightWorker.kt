@@ -173,7 +173,7 @@ class ClearNightWorker(context: Context, params: WorkerParameters) : CoroutineWo
 
         /** Короткое имя для уведомления: «Плеяды», а длинное название — обозначением («M31»). */
         private fun shortName(t: Target): String = when (t) {
-            is Target.Dso -> t.name.takeIf { it.isNotBlank() && it.length <= 16 } ?: t.dso.designation
+            is Target.Dso -> t.name.takeIf { it.isNotBlank() && (it.length <= 16 || t.dso.designation.isEmpty()) } ?: t.dso.designation
             is Target.Planet -> t.name
         }
     }

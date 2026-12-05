@@ -141,7 +141,8 @@ class JournalFormTest {
     fun `form tracks unsaved changes until saved`() = runTest {
         val repo = MemJournal()
         val vm = form(repo, target = "M42")
-        // объект, с которым открыта форма, — не правка пользователя
+        // объект, с которым открыта форма (подставляется в фоне), — не правка пользователя
+        waitFor { vm.targets.isNotEmpty() }
         assertFalse(vm.dirty)
         vm.onNotesChange("Ветрено")
         assertTrue(vm.dirty)

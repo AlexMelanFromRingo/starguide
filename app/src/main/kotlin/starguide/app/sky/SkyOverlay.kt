@@ -176,7 +176,7 @@ class SkyPainter(private val density: Float) {
             val ry = max(minPx, 7f * d)
             drawOval(if (sel) c.accent else dsoColor.copy(alpha = 0.7f), Offset(px - rx, py - ry), Size(rx * 2, ry * 2), style = Stroke(width = (if (sel) 2.5f else 1.2f) * d))
             if (sel || (o.altDeg > 5 && (o.dso.messier != null || o.dso.difficulty <= 1))) {
-                label(if (sel) o.dso.name else o.dso.designation, px + rx * 0.7f, py - ry * 0.7f, if (sel) c.accent else dsoColor, bold = sel, priority = if (sel) 100 else 30)
+                label(if (sel) o.dso.name else o.dso.designation.ifEmpty { o.dso.name }, px + rx * 0.7f, py - ry * 0.7f, if (sel) c.accent else dsoColor, bold = sel, priority = if (sel) 100 else 30)
             }
         }
         // Луна и планеты

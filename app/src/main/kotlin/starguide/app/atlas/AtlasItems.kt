@@ -58,7 +58,7 @@ data class AtlasItem(val hit: CatalogHit) {
     /** Обозначение для подзаголовка: «M31», «NGC 7000», «α Lyr», «Ori»; null — нечего добавить к названию. */
     val designation: String?
         get() = when (hit) {
-            is CatalogHit.DsoHit -> hit.dso.designation.takeUnless { it.equals(title, ignoreCase = true) }
+            is CatalogHit.DsoHit -> hit.dso.designation.takeUnless { it.isEmpty() || it.equals(title, ignoreCase = true) }
             is CatalogHit.StarHit -> (hit.star.designation ?: "HIP ${hit.star.hip}").takeUnless { it == title }
             is CatalogHit.ConstellationHit -> hit.constellation.abbr
             is CatalogHit.BodyHit -> null
