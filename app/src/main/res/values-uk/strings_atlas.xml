@@ -68,7 +68,7 @@
     <string name="atlas_time_range">%1$s–%2$s</string>
     <string name="atlas_window_note">Вище %1$s°, поки небо темне</string>
     <string name="atlas_no_window">Цієї ночі в темряві не піднімається вище %1$s°</string>
-    <string name="atlas_k_best">Найкращий час</string>
+    <string name="atlas_k_best">Найвище в темряві</string>
     <string name="atlas_best_value">%1$s · %2$s° %3$s</string>
     <string name="atlas_k_moon">Місяць</string>
     <string name="atlas_moon_value">за %1$s° від об\'єкта, освітлений на %2$s %%</string>

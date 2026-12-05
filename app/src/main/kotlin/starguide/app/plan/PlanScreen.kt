@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -117,6 +118,7 @@ fun PlanScreen(nav: Nav, onPlace: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var exportResult by remember { mutableStateOf<ExportResult?>(null) }
+    var targetsAnyway by rememberSaveable(ui.tonightDate?.toString()) { mutableStateOf(false) }
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     val notif = rememberNotificationAccess()
 
@@ -168,11 +170,25 @@ fun PlanScreen(nav: Nav, onPlace: () -> Unit) {
                             WindowsPanel(ui.windows, fmt, astronomyOnly = !n.hasForecast)
                         }
                         item("targetsTitle") { SectionTitle(stringResource(R.string.plan_targets_tonight)) }
+                        // пасмурная ночь: не предлагаем пять «Снять» — список свёрнут под «Цели всё равно»
+                        val overcast = n.hasForecast && n.score < OVERCAST_SCORE
                         if (n.topTargets.isEmpty()) {
                             item("noTargets") { Panel { Muted(stringResource(R.string.plan_targets_none)) } }
+                        } else if (overcast && !targetsAnyway) {
+                            item("noWindow") {
+                                Panel(Modifier.testTag("noGoodWindow")) {
+                                    Text(stringResource(R.string.plan_no_window_title), style = MaterialTheme.typography.titleMedium)
+                                    Muted(stringResource(R.string.plan_no_window_text), Modifier.padding(top = 4.dp))
+                                    TextButton(onClick = { targetsAnyway = true }, Modifier.heightIn(min = 48.dp).testTag("targetsAnyway")) {
+                                        Text(stringResource(R.string.plan_targets_anyway, n.topTargets.size), color = LocalNightColors.current.accent)
+                                    }
+                                }
+                            }
                         }
-                        items(n.topTargets, key = { "t_" + it.target.id }) { r ->
-                            TargetCard(r, fmt, nav, Modifier.padding(bottom = 8.dp))
+                        if (!overcast || targetsAnyway) {
+                            items(n.topTargets, key = { "t_" + it.target.id }) { r ->
+                                TargetCard(r, fmt, nav, Modifier.padding(bottom = 8.dp), byWeather = n.hasForecast)
+                            }
                         }
                     }
                     item("calendar") {
@@ -480,6 +496,9 @@ internal fun ScorePill(score: Int, modifier: Modifier = Modifier) {
 
 // ---------- цели ----------
 
+/** Ночь с лучшей оценкой ниже этой — «хорошего окна нет»: цели свёрнуты. */
+internal const val OVERCAST_SCORE = 20
+
 /** Название цели с обозначением каталога: «M31 · Туманность Андромеды». */
 internal fun targetTitle(t: Target): String = when (t) {
     is Target.Dso -> {
@@ -509,7 +528,7 @@ private val DIRECTIONS = intArrayOf(
 )
 
 @Composable
-internal fun TargetCard(r: RankedTarget, fmt: Fmt, nav: Nav, modifier: Modifier = Modifier) {
+internal fun TargetCard(r: RankedTarget, fmt: Fmt, nav: Nav, modifier: Modifier = Modifier, byWeather: Boolean = false) {
     val c = LocalNightColors.current
     val id = r.target.id
     val v = r.visibility
@@ -523,7 +542,8 @@ internal fun TargetCard(r: RankedTarget, fmt: Fmt, nav: Nav, modifier: Modifier 
             ScorePill(r.score, Modifier.padding(start = 8.dp))
         }
         Text(
-            stringResource(R.string.plan_target_best, fmt.time(v.best), v.bestAltDeg.roundToInt(), directionText(v.bestAzDeg)),
+            // «лучше всего по погоде» — с прогнозом время выбрано по облачности и Луне; иначе — по высоте в темноте
+            stringResource(if (byWeather) R.string.plan_target_best_weather else R.string.plan_target_best, fmt.time(v.best), v.bestAltDeg.roundToInt(), directionText(v.bestAzDeg)),
             style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
             modifier = Modifier.padding(top = 4.dp),
         )

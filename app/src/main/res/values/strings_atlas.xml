@@ -68,7 +68,7 @@
     <string name="atlas_time_range">%1$s–%2$s</string>
     <string name="atlas_window_note">Above %1$s° while the sky is dark</string>
     <string name="atlas_no_window">Doesn\'t climb above %1$s° in the dark tonight</string>
-    <string name="atlas_k_best">Best time</string>
+    <string name="atlas_k_best">Highest when dark</string>
     <string name="atlas_best_value">%1$s · %2$s° %3$s</string>
     <string name="atlas_k_moon">Moon</string>
     <string name="atlas_moon_value">%1$s° away, %2$s%% lit</string>
