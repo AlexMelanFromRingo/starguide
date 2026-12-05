@@ -21,4 +21,10 @@
     <string name="place_err_no_signal">No GPS signal. Go outside with an open view of the sky and try again, or enter the coordinates manually.</string>
     <string name="place_err_unknown">Could not get a location. Try again or enter the coordinates manually.</string>
     <string name="place_turn_on_location">Turn on location</string>
+    <string name="journal_discard_title">Discard changes?</string>
+    <string name="journal_discard_text">The entry has unsaved changes. If you leave now, they will be lost.</string>
+    <string name="journal_discard">Discard</string>
+    <string name="journal_keep_editing">Keep editing</string>
+    <string name="atlas_marked">Marked as shot</string>
+    <string name="atlas_marked_edit">Edit</string>
 </resources>

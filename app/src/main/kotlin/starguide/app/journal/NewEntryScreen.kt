@@ -1,6 +1,7 @@
 package starguide.app.journal
 
 import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -95,9 +96,27 @@ fun NewEntryScreen(nav: Nav, targetId: String?, editId: String? = null) {
     val zone = settings.place?.zone() ?: ZoneId.systemDefault()
     val c = LocalNightColors.current
     val save = { vm.save(onSaved = nav::back) }
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    val leave = { if (vm.dirty && !vm.saving) confirmDiscard = true else nav.back() }
+    BackHandler(enabled = vm.dirty && !vm.saving) { confirmDiscard = true }
+    if (confirmDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmDiscard = false },
+            containerColor = c.panel,
+            modifier = Modifier.testTag("entry_discard_dialog"),
+            title = { Text(stringResource(R.string.journal_discard_title)) },
+            text = { Text(stringResource(R.string.journal_discard_text)) },
+            confirmButton = {
+                TextButton(onClick = { confirmDiscard = false; nav.back() }, Modifier.testTag("entry_discard")) {
+                    Text(stringResource(R.string.journal_discard), color = c.accent)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.journal_keep_editing), color = c.ink) } },
+        )
+    }
 
     Column(Modifier.fillMaxSize()) {
-        SubTopBar(stringResource(if (editId != null) R.string.journal_edit_title else R.string.journal_new), onBack = nav::back) {
+        SubTopBar(stringResource(if (editId != null) R.string.journal_edit_title else R.string.journal_new), onBack = leave) {
             TextButton(
                 onClick = save,
                 enabled = vm.ready && !vm.notFound && !vm.saving,

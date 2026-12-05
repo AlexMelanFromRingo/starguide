@@ -21,4 +21,10 @@
     <string name="place_err_no_signal">Немає сигналу GPS. Вийдіть туди, де відкрите небо, і спробуйте знову або введіть координати вручну.</string>
     <string name="place_err_unknown">Не вдалося визначити місце. Спробуйте знову або введіть координати вручну.</string>
     <string name="place_turn_on_location">Увімкнути геолокацію</string>
+    <string name="journal_discard_title">Скасувати зміни?</string>
+    <string name="journal_discard_text">У записі є незбережені зміни. Якщо піти зараз, вони пропадуть.</string>
+    <string name="journal_discard">Не зберігати</string>
+    <string name="journal_keep_editing">Продовжити редагування</string>
+    <string name="atlas_marked">Позначено як зняте</string>
+    <string name="atlas_marked_edit">Змінити</string>
 </resources>

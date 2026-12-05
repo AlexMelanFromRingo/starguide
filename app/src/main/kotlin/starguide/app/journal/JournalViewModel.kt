@@ -23,6 +23,7 @@ import kotlinx.coroutines.withContext
 import starguide.app.data.Clock
 import starguide.app.data.JournalRepository
 import starguide.app.data.JournalWarning
+import starguide.app.data.Settings
 import starguide.app.data.SettingsRepository
 import starguide.core.catalog.Catalog
 import starguide.core.i18n.L10n
@@ -248,6 +249,10 @@ class EntryFormViewModel(
     var photos by mutableStateOf(emptyList<String>())
         private set
 
+    /** Пользователь что-то изменил после открытия формы (для вопроса «Отменить изменения?» по «назад»). */
+    var dirty by mutableStateOf(false)
+        private set
+
     /** Название по выбранным объектам: подставляется, если своё не введено. */
     val autoTitle: String get() = targets.joinToString(", ") { it.label }
 
@@ -302,61 +307,74 @@ class EntryFormViewModel(
     }
 
     fun addTarget(t: TargetUi) {
+        dirty = true
         if (targets.none { it.id == t.id }) targets = targets + t
         query = ""
         errors = errors - FormError.TARGET
     }
 
     fun removeTarget(id: String) {
+        dirty = true
         targets = targets.filter { it.id != id }
     }
 
     fun onTitleChange(v: String) {
+        dirty = true
         title = v.truncateSafe(120)
         errors = errors - FormError.TARGET
     }
 
     fun onLensChange(v: String) {
+        dirty = true
         lens = v.truncateSafe(80)
     }
 
     fun onExposureChange(v: String) {
+        dirty = true
         exposure = v.truncateSafe(12)
         errors = errors - FormError.EXPOSURE
     }
 
     fun onIsoChange(v: String) {
+        dirty = true
         iso = v.filter { it.isDigit() }.take(6)
         errors = errors - FormError.ISO
     }
 
     fun onFramesChange(v: String) {
+        dirty = true
         frames = v.filter { it.isDigit() }.take(6)
         errors = errors - FormError.FRAMES
     }
 
     fun onNotesChange(v: String) {
+        dirty = true
         notes = v.truncateSafe(4000)
     }
 
     fun onRatingChange(v: Int) {
+        dirty = true
         rating = v.coerceIn(0, 5)
     }
 
     fun setDate(date: LocalDate, zone: ZoneId) {
+        dirty = true
         observedAt = date.atTime(observedAt.atZone(zone).toLocalTime()).atZone(zone).toInstant()
     }
 
     fun setTime(hour: Int, minute: Int, zone: ZoneId) {
+        dirty = true
         val d = observedAt.atZone(zone).toLocalDate()
         observedAt = d.atTime(LocalTime.of(hour, minute)).atZone(zone).toInstant()
     }
 
     fun addPhotos(uris: List<String>) {
+        dirty = true
         photos = (photos + uris).distinct().take(50)
     }
 
     fun removePhoto(uri: String) {
+        dirty = true
         photos = photos - uri
     }
 
@@ -410,6 +428,7 @@ class EntryFormViewModel(
         viewModelScope.launch {
             try {
                 if (base == null) repo.add(entry) else repo.update(entry)
+                dirty = false
                 onSaved()
             } catch (e: IOException) {
                 saveFailed = true
@@ -421,4 +440,26 @@ class EntryFormViewModel(
     }
 
     private fun round2(x: Double) = (x * 100).roundToLong() / 100.0
+}
+
+/**
+ * «Отметить снятым» из атласа: короткая запись — объект [targetId], сейчас, без фото и настроек; место и засветка — из
+ * настроек. Подробности дописываются правкой записи. Возвращает id записи; ошибка записи журнала — исключение.
+ */
+suspend fun quickMarkShot(repo: JournalRepository, settings: Settings, clock: Clock, catalog: Catalog, targetId: String): String {
+    val now = clock.now().toEpochMilli()
+    val t = withContext(Dispatchers.Default) { targetUi(catalog, targetId) }
+    val entry = JournalEntry(
+        id = UUID.randomUUID().toString(),
+        createdAt = now,
+        observedAt = now,
+        title = t.label,
+        targetIds = listOf(t.id),
+        latRounded = settings.place?.let { (it.location.latDeg * 100).roundToLong() / 100.0 },
+        lonRounded = settings.place?.let { (it.location.lonDeg * 100).roundToLong() / 100.0 },
+        bortle = settings.skyBortle.takeIf { settings.loaded },
+        source = "manual",
+    )
+    repo.add(entry)
+    return entry.id
 }
