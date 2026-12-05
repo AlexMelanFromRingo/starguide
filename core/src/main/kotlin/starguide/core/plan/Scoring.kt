@@ -130,7 +130,7 @@ object Scoring {
                 dew = true
                 notes += tr("Dew risk: the temperature is close to the dew point — warm the lens",
                     "Риск росы: температура близка к точке росы — подогрейте объектив",
-                    "Ризик роси: температура близька до точки роси — підігрійте об'єктив")
+                    "Ризик роси: температура близька до точки роси — підігрійте об’єктив")
             }
             val wind = maxOf(w.windKmh ?: 0.0, w.gustKmh ?: 0.0)
             if (wind > 25.0) {

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="plan_weather_err_generic">Не вдалося завантажити прогноз погоди</string>
-    <string name="plan_weather_err_offline">Немає з\'єднання з інтернетом</string>
+    <string name="plan_weather_err_offline">Немає з’єднання з інтернетом</string>
     <string name="plan_weather_err_timeout">Сервіс погоди не відповів вчасно</string>
     <string name="plan_weather_err_server">Сервіс погоди повернув помилку</string>
     <string name="plan_weather_err_format">Незрозуміла відповідь сервісу погоди</string>
@@ -64,7 +64,7 @@
     <string name="plan_exposure_line">%1$s с × %2$d, ISO %3$d</string>
     <string name="plan_point">Навести</string>
     <string name="plan_shoot">Зняти</string>
-    <string name="plan_open_object">відкрити картку об\'єкта</string>
+    <string name="plan_open_object">відкрити картку об’єкта</string>
     <string name="plan_calendar_title">Календар зйомки</string>
     <string name="plan_cal_prev">Попередні шість тижнів</string>
     <string name="plan_cal_next">Наступні шість тижнів</string>

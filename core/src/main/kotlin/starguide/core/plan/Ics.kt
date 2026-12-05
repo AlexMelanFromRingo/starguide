@@ -92,9 +92,9 @@ object Ics {
                         val s = ExposureAdvisor.formatExposure(e.recommendedS)
                         val f = e.frames
                         val iso = e.iso
-                        tr("• $name — $time, lens $lens, $s s × $f, ISO $iso", "• $name — $time, объектив $lens, $s с × $f, ISO $iso", "• $name — $time, об'єктив $lens, $s с × $f, ISO $iso")
+                        tr("• $name — $time, lens $lens, $s s × $f, ISO $iso", "• $name — $time, объектив $lens, $s с × $f, ISO $iso", "• $name — $time, об’єктив $lens, $s с × $f, ISO $iso")
                     }
-                    lens != null -> tr("• $name — $time, lens $lens", "• $name — $time, объектив $lens", "• $name — $time, об'єктив $lens")
+                    lens != null -> tr("• $name — $time, lens $lens", "• $name — $time, объектив $lens", "• $name — $time, об’єктив $lens")
                     else -> "• $name — $time"
                 }
             }
