@@ -7,4 +7,5 @@
     <string name="sky_calibrate_too_large_title">Завелика поправка</string>
     <string name="sky_calibrate_too_large_text">За об’єктом «%1$s» компас довелося б повернути на %2$s° — більше ніж на %3$s°. Найімовірніше, у прицілі інший об’єкт. Перевірте, що вибраний об’єкт точно в центрі, або виберіть інший.</string>
     <string name="sky_calibrate_undo">Скасувати останнє калібрування</string>
+    <string name="sky_more">Ще</string>
 </resources>

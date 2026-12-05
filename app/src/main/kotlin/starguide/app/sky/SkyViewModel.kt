@@ -128,6 +128,7 @@ class SkyViewModel(
     private var viewW = 0f
     private var viewH = 0f
     private var wasOnTarget = false
+    private var lastTurnRight: Boolean? = null
     private var lastSpoken = 0L
     private var lastSpokenState: GuidanceState? = null
     private var correction: Mat3 = Mat3.IDENTITY
@@ -465,10 +466,11 @@ class SkyViewModel(
         val t = targetEnu
         val g = if (axes != null && cam != null && t != null) {
             val thr = Guide.onTargetThresholdDeg(u.frameLens?.shortFovDeg?.takeIf { validFov(it) } ?: u.previewFov.second)
-            Guide.compute(axes, t, cam, thr, wasOnTarget)
+            Guide.compute(axes, t, cam, thr, wasOnTarget, turnRightHint = lastTurnRight)
         } else {
             null
         }
+        lastTurnRight = g?.turnRight
         if (g != null && u.isLive) {
             val on = g.state == GuidanceState.ON_TARGET
             if (on && !wasOnTarget) _events.tryEmit(SkyEvent.EnteredTarget)

@@ -20,8 +20,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.Role
+import starguide.app.ui.AppIcons
+import starguide.app.ui.components.Panel
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -91,8 +106,12 @@ fun SkyScreen(nav: Nav, targetId: String?, onPlace: () -> Unit) {
     val fmt = rememberFmt(settings.place?.zone() ?: java.time.ZoneId.systemDefault())
     var picker by rememberSaveable { mutableStateOf(false) }
     var calib by rememberSaveable { mutableStateOf(false) }
-    var fovDialog by rememberSaveable { mutableStateOf(false) }
+    var fovPanel by rememberSaveable { mutableStateOf(false) }
     var timePanel by rememberSaveable { mutableStateOf(false) }
+    var more by rememberSaveable { mutableStateOf(false) }
+    // нижняя граница подсказки и верх панели кнопок (px): подписи неба туда не рисуются
+    var hudBottom by remember { mutableFloatStateOf(0f) }
+    var controlsTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
 
     LaunchedEffect(targetId) { if (targetId != null && targetId != ui.target?.id) vm.setTarget(targetId) }
     LifecycleStartEffect(Unit) {
@@ -142,16 +161,22 @@ fun SkyScreen(nav: Nav, targetId: String?, onPlace: () -> Unit) {
             val axes = live.axes
             val cam = live.cam
             if (axes != null && cam != null) {
+                val reserved = listOf(
+                    androidx.compose.ui.geometry.Rect(0f, 0f, size.width, hudBottom),
+                    androidx.compose.ui.geometry.Rect(0f, controlsTop.coerceAtMost(size.height), size.width, size.height),
+                )
                 with(painter) {
-                    draw(snap, axes, cam, c, texts, ui.target, live.targetEnu, live.guidance?.state, live.guidance?.arrowAngleRad, ui.frameLens)
+                    draw(snap, axes, cam, c, texts, ui.target, live.targetEnu, live.guidance?.state, live.guidance?.arrowAngleRad, ui.frameLens, reserved = reserved)
                 }
             }
         }
 
         // верхняя подсказка
         Column(
-            Modifier.fillMaxWidth().statusBarsPadding()
+            Modifier.fillMaxWidth()
+                .onGloballyPositioned { hudBottom = it.boundsInParent().bottom }
                 .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent)))
+                .statusBarsPadding()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             val g = live.guidance
@@ -177,11 +202,21 @@ fun SkyScreen(nav: Nav, targetId: String?, onPlace: () -> Unit) {
                 }
                 g?.level?.let { add(it) }
                 if (!ui.sensorAvailable) add(stringResource(R.string.sky_no_sensor))
-                else if (!ui.hasCompass && !ui.calibrated) add(stringResource(R.string.sky_no_compass))
-                else if (ui.compassWarning && !ui.calibrated) add(stringResource(R.string.sky_compass_warning))
                 if (ui.calibrated) add(stringResource(R.string.sky_calibrated, ui.calibrationSteps))
             }
             for (l in lines) Text(l, fontSize = 14.sp, color = c.ink.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val compassHint = when {
+                !ui.sensorAvailable || ui.calibrated -> null
+                !ui.hasCompass -> stringResource(R.string.sky_no_compass)
+                ui.compassWarning -> stringResource(R.string.sky_compass_warning)
+                else -> null
+            }
+            compassHint?.let { h ->
+                WarningText(
+                    h, Modifier.padding(top = 2.dp).clickable(role = Role.Button, onClickLabel = stringResource(R.string.sky_calibrate)) { calib = true },
+                    style = androidx.compose.ui.text.TextStyle(fontSize = 14.sp), maxLines = 3,
+                )
+            }
             if (ui.needPlace) SecondaryButton(stringResource(R.string.settings_change_place), onPlace, Modifier.padding(top = 6.dp))
             if (ui.mode == SkyMode.CAMERA && !camPerm.granted) {
                 Muted(stringResource(R.string.sky_need_camera), Modifier.padding(top = 6.dp))
@@ -189,44 +224,53 @@ fun SkyScreen(nav: Nav, targetId: String?, onPlace: () -> Unit) {
             }
         }
 
-        // нижние элементы управления
+        // нижние элементы управления: одна строка главных действий, остальное — в «Ещё»
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .onGloballyPositioned { controlsTop = it.boundsInParent().top }
                 .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
-                .padding(10.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            if (fovPanel) FovCard(ui.fovScale, vm::setFovScale, onDismiss = { fovPanel = false })
             if (timePanel) {
-                Text(if (ui.isLive) stringResource(R.string.sky_now) else stringResource(R.string.sky_position_at, fmt.time(ui.time)), color = c.ink)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (ui.isLive) stringResource(R.string.sky_now) else stringResource(R.string.sky_position_at, fmt.time(ui.time)), color = c.ink, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { timePanel = false }) { Icon(AppIcons.Close, stringResource(R.string.action_close), tint = c.dim) }
+                }
                 AppSlider(ui.timeOffsetMin.toFloat(), -120f..720f, 0, { vm.setTimeOffsetMinutes((it / 10).roundToInt() * 10) }, {}, Modifier.testTag("timeSlider"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SecondaryButton(stringResource(R.string.sky_now), { vm.setTimeOffsetMinutes(0) })
                     SecondaryButton(stringResource(R.string.sky_best_time), vm::jumpToBestTime, enabled = ui.target != null)
                 }
             }
-            if (ui.frameLenses.isNotEmpty()) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.sky_frame), color = c.dim, fontSize = 13.sp)
-                    Chip(stringResource(R.string.sky_frame_none), ui.frameLens == null) { vm.setFrameLens(null) }
-                    for (l in ui.frameLenses) Chip(stringResource(R.string.sky_lens_mm, l.equivMm.roundToInt().toString()), ui.frameLens?.id == l.id) { vm.setFrameLens(l) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                PrimaryButton(
+                    ui.target?.title?.truncateSafe(22) ?: stringResource(R.string.sky_target), { picker = true },
+                    Modifier.weight(1f).heightIn(min = 48.dp).testTag("pickTarget"), maxLines = 1,
+                )
+                if (ui.target != null) {
+                    SecondaryButton(stringResource(R.string.sky_capture), { nav.tab(CaptureRoute(ui.target?.id)) }, Modifier.heightIn(min = 48.dp).testTag("skyShoot"), maxLines = 1)
                 }
-            }
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PrimaryButton(ui.target?.title?.truncateSafe(22) ?: stringResource(R.string.sky_target), { picker = true }, Modifier.testTag("pickTarget"))
-                SecondaryButton(stringResource(R.string.sky_calibrate), { calib = true })
-                SecondaryButton(stringResource(R.string.sky_time), { timePanel = !timePanel })
-                SecondaryButton(stringResource(if (ui.mode == SkyMode.CAMERA) R.string.sky_mode_map else R.string.sky_mode_camera), {
-                    vm.setMode(if (ui.mode == SkyMode.CAMERA) SkyMode.MAP else SkyMode.CAMERA)
-                })
-                SecondaryButton(stringResource(R.string.sky_fov), { fovDialog = true })
-                if (ui.target != null) SecondaryButton(stringResource(R.string.sky_capture), { nav.to(CaptureRoute(ui.target?.id)) })
+                OutlinedIconButton(
+                    onClick = { more = true }, modifier = Modifier.size(48.dp).testTag("skyMore"),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, c.line),
+                    colors = IconButtonDefaults.outlinedIconButtonColors(containerColor = c.panel, contentColor = c.ink),
+                ) { Icon(AppIcons.More, stringResource(R.string.sky_more)) }
             }
         }
     }
 
+    if (more) {
+        MoreSheet(
+            ui, onDismiss = { more = false },
+            onCalibrate = { calib = true }, onTime = { timePanel = !timePanel }, onFov = { fovPanel = true },
+            onMode = { vm.setMode(if (ui.mode == SkyMode.CAMERA) SkyMode.MAP else SkyMode.CAMERA) },
+            onLens = vm::setFrameLens,
+        )
+    }
     if (picker) TargetPicker(vm, onDismiss = { picker = false })
     if (calib) CalibrationDialog(vm, ui, directions, onDismiss = { calib = false })
-    if (fovDialog) FovDialog(ui.fovScale, vm::setFovScale, onDismiss = { fovDialog = false })
 }
 
 private class VoiceWords(val left: String, val right: String, val up: String, val down: String, val on: String, val behind: String, val below: String) {
@@ -343,20 +387,54 @@ private fun CalibrationDialog(vm: SkyViewModel, ui: SkyUi, directions: List<Stri
     }
 }
 
+/** Подстройка поля зрения — маленькая карточка внизу: небо и подписи остаются видны, чтобы совмещать их. */
 @Composable
-private fun FovDialog(value: Double, onChange: (Double) -> Unit, onDismiss: () -> Unit) {
+private fun FovCard(value: Double, onChange: (Double) -> Unit, onDismiss: () -> Unit) {
     val c = LocalNightColors.current
-    var v by remember { mutableStateOf(value.toFloat()) }
-    AlertDialog(
-        onDismissRequest = onDismiss, containerColor = c.panel,
-        title = { Text(stringResource(R.string.sky_fov_title)) },
-        text = {
-            Column {
-                Muted(stringResource(R.string.sky_fov_text))
-                Text("×" + String.format(currentLocale(), "%.2f", v), Modifier.padding(top = 8.dp))
-                AppSlider(v, 0.8f..1.25f, 0, { v = it }, { onChange(v.toDouble()) })
+    var v by remember { mutableFloatStateOf(value.toFloat()) }
+    Panel(Modifier.testTag("fovCard"), padding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.sky_fov_title) + " ×" + String.format(currentLocale(), "%.2f", v), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+            TextButton(onClick = { onChange(v.toDouble()); onDismiss() }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_ok), color = c.accent) }
+        }
+        Muted(stringResource(R.string.sky_fov_text), maxLines = 2)
+        AppSlider(v, 0.8f..1.25f, 0, { v = it }, { onChange(v.toDouble()) })
+    }
+}
+
+/** «Ещё»: калибровка, время, карта/камера, поле зрения, рамка кадра. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun MoreSheet(
+    ui: SkyUi,
+    onDismiss: () -> Unit,
+    onCalibrate: () -> Unit,
+    onTime: () -> Unit,
+    onFov: () -> Unit,
+    onMode: () -> Unit,
+    onLens: (FrameLens?) -> Unit,
+) {
+    val c = LocalNightColors.current
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.panel, contentColor = c.ink, scrimColor = Color.Black.copy(alpha = 0.4f)) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp).navigationBarsPadding().testTag("skyMoreSheet")) {
+            SheetRow(stringResource(R.string.sky_calibrate)) { onDismiss(); onCalibrate() }
+            SheetRow(stringResource(R.string.sky_time)) { onDismiss(); onTime() }
+            SheetRow(stringResource(if (ui.mode == SkyMode.CAMERA) R.string.sky_mode_map else R.string.sky_mode_camera)) { onDismiss(); onMode() }
+            SheetRow(stringResource(R.string.sky_fov_title)) { onDismiss(); onFov() }
+            if (ui.frameLenses.isNotEmpty()) {
+                Text(stringResource(R.string.sky_frame), color = c.dim, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Chip(stringResource(R.string.sky_frame_none), ui.frameLens == null) { onLens(null) }
+                    for (l in ui.frameLenses) Chip(stringResource(R.string.sky_lens_mm, l.equivMm.roundToInt().toString()), ui.frameLens?.id == l.id) { onLens(l) }
+                }
             }
-        },
-        confirmButton = { TextButton(onClick = { onChange(v.toDouble()); onDismiss() }) { Text(stringResource(R.string.action_ok), color = c.accent) } },
-    )
+        }
+    }
+}
+
+@Composable
+private fun SheetRow(text: String, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+        Text(text, style = androidx.compose.material3.MaterialTheme.typography.bodyLarge)
+    }
 }

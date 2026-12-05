@@ -77,7 +77,7 @@ fun Tag(text: String, color: Color? = null, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, maxLines: Int = Int.MAX_VALUE) {
     val c = LocalNightColors.current
     Button(
         onClick = onClick,
@@ -85,11 +85,11 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
         enabled = enabled,
         shape = RoundedCornerShape(10.dp),
         colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent, disabledContainerColor = c.line, disabledContentColor = c.dim),
-    ) { Text(text, fontWeight = FontWeight.Bold) }
+    ) { Text(text, fontWeight = FontWeight.Bold, maxLines = maxLines, overflow = TextOverflow.Ellipsis) }
 }
 
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, maxLines: Int = Int.MAX_VALUE) {
     val c = LocalNightColors.current
     OutlinedButton(
         onClick = onClick,
@@ -98,7 +98,7 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
         shape = RoundedCornerShape(10.dp),
         border = BorderStroke(1.dp, c.line),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = c.panel, contentColor = c.ink),
-    ) { Text(text) }
+    ) { Text(text, maxLines = maxLines, overflow = TextOverflow.Ellipsis) }
 }
 
 @Composable

@@ -69,8 +69,12 @@ class SkyPainter(private val density: Float) {
         pending += PendingLabel(text, x, y, color, bold, dx, priority)
     }
 
+    /** Области экрана под текстом подсказки и кнопками: подписи туда не попадают. */
+    private var reserved: List<androidx.compose.ui.geometry.Rect> = emptyList()
+
     private fun DrawScope.flushLabels() {
         placed.clear()
+        for (r in reserved) if (!r.isEmpty) placed += android.graphics.RectF(r.left, r.top, r.right, r.bottom)
         pending.sortByDescending { it.priority }
         val canvas = drawContext.canvas.nativeCanvas
         for (l in pending) {
@@ -100,7 +104,9 @@ class SkyPainter(private val density: Float) {
         arrowAngle: Double?,
         frame: FrameLens?,
         showConstellations: Boolean = true,
+        reserved: List<androidx.compose.ui.geometry.Rect> = emptyList(),
     ) {
+        this@SkyPainter.reserved = reserved
         val d = density
         // сетка высот и горизонт
         for ((alt, isHorizon) in listOf(0.0 to true, 30.0 to false, 60.0 to false)) {
