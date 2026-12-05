@@ -1,6 +1,5 @@
 package starguide.app.journal
 
-import android.content.Intent
 import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -297,17 +296,13 @@ private fun NumberField(value: String, onChange: (String) -> Unit, label: String
 
 @Composable
 private fun PhotoPickerRow(vm: EntryFormViewModel) {
-    val context = LocalContext.current
     val c = LocalNightColors.current
     val thumbPx = with(LocalDensity.current) { 96.dp.roundToPx() }
     val guard = rememberBrightScreenGuard()
+    // Постоянное право чтения берёт журнал при сохранении записи (и отдаёт, когда фото убрано или запись удалена):
+    // брошенная форма не тратит права.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
-        val kept = uris.map { u ->
-            // Постоянное право чтения: ссылка останется рабочей после перезапуска. Не у всех источников оно есть.
-            runCatching { context.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            u.toString()
-        }
-        vm.addPhotos(kept)
+        vm.addPhotos(uris.map { it.toString() })
     }
     if (vm.photos.isNotEmpty()) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {

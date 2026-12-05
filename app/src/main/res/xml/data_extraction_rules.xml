@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Облачная копия и перенос на новый телефон (Android 12+): только журнал. Настройки (datastore/) не переносятся:
+    в них точные координаты места и поправка компаса, привязанная к датчикам конкретного телефона.
+-->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="journal.json" />
-        <include domain="file" path="datastore/" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="journal.json" />
-        <include domain="file" path="datastore/" />
     </device-transfer>
 </data-extraction-rules>

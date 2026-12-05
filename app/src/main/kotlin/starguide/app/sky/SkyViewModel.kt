@@ -127,6 +127,10 @@ class SkyViewModel(
     private var manualAz = 180.0
     private var viewW = 0f
     private var viewH = 0f
+
+    /** Поворот дисплея (Display.getRotation в градусах) и альбомный ли он: на экранах ≥ 600 dp портрет не держится. */
+    private var displayRotation = 0
+    private var landscapeDisplay = false
     private var wasOnTarget = false
     private var lastTurnRight: Boolean? = null
     private var lastSpoken = 0L
@@ -231,6 +235,21 @@ class SkyViewModel(
         }
     }
 
+    /**
+     * Поворот дисплея [deg] (0/90/180/270, как Display.getRotation): оси камеры считаются относительно экрана, а не
+     * естественной ориентации телефона. [landscape] — дисплей сейчас альбомный (кадр превью лежит длинной стороной
+     * по горизонтали); у телефонов это повороты 90° и 270°.
+     */
+    fun setDisplayRotation(deg: Int, landscape: Boolean = Math.floorMod(deg, 180) == 90) = post {
+        val d = Math.floorMod(deg, 360)
+        if (d != displayRotation || landscape != landscapeDisplay) {
+            displayRotation = d
+            landscapeDisplay = landscape
+            lastForward = null
+            recompute()
+        }
+    }
+
     fun setTarget(id: String?) = post {
         _ui.update { it.copy(target = SkyTarget.resolve(catalog, id)) }
         wasOnTarget = false
@@ -313,9 +332,8 @@ class SkyViewModel(
      */
     fun calibrationCandidates(): List<CalibrationCandidate> {
         if (_live.value.axes == null) return emptyList()
-        // у зенита азимут по одной звезде не определяется: такой объект годится только вторым (для полного поворота)
-        val firstStep = lastCalibration == null
-        return brightObjects().filter { it.offsetDeg <= CALIBRATION_RADIUS_DEG && !(firstStep && it.altDeg >= Calibration.YAW_NONE_ALT_DEG) }
+        // у зенита поправка по одной звезде гасится в Calibration.yawOnly — такие объекты тоже годятся (для второго шага)
+        return brightObjects().filter { it.offsetDeg <= CALIBRATION_RADIUS_DEG }
     }
 
     /**
@@ -425,10 +443,11 @@ class SkyViewModel(
     }
 
     private fun currentAxes(): CameraAxes? {
-        val r = rotation ?: if (!orientation.available || sensorJob == null) Orientation.rotationLookingAt(manualAlt, manualAz) else return null
+        val r = rotation
+            ?: if (!orientation.available || sensorJob == null) Orientation.rotationLookingAt(manualAlt, manualAz, displayRotationDeg = displayRotation) else return null
         val corr = if (rotation == null) Mat3.IDENTITY else correction
         val decl = if (rotation == null || !orientation.hasCompass) 0.0 else _ui.value.declinationDeg
-        return runCatching { Orientation.axes(r, 0, decl, corr) }.getOrNull()
+        return runCatching { Orientation.axes(r, displayRotation, decl, corr) }.getOrNull()
     }
 
     /**
@@ -447,9 +466,9 @@ class SkyViewModel(
     private fun screenCamera(u: SkyUi): ScreenCamera? {
         if (!(viewW > 0f && viewH > 0f)) return null
         val scale = sanitizeFovScale(u.fovScale)
-        val f = runCatching { Projection.focalPxForView(u.previewFov.first, u.previewFov.second, viewW, viewH, 1.0, scale) }.getOrNull()
+        val f = runCatching { Projection.focalPxForView(u.previewFov.first, u.previewFov.second, viewW, viewH, 1.0, scale, landscapeDisplay) }.getOrNull()
             ?.takeIf { it.isFinite() && it > 0f }
-            ?: Projection.focalPxForView(SkyUi.DEFAULT_FOV.first, SkyUi.DEFAULT_FOV.second, viewW, viewH, 1.0, scale)
+            ?: Projection.focalPxForView(SkyUi.DEFAULT_FOV.first, SkyUi.DEFAULT_FOV.second, viewW, viewH, 1.0, scale, landscapeDisplay)
         return ScreenCamera(viewW, viewH, f)
     }
 

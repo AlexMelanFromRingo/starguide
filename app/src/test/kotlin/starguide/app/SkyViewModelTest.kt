@@ -70,6 +70,35 @@ class SkyViewModelTest {
         vm.stopSensors()
     }
 
+    /**
+     * Планшет на Android 16 в альбомном положении (портрет на экранах ≥ 600 dp не держится): дисплей повёрнут на 90°.
+     * Оси AR и масштаб превью должны считаться от поворота дисплея: цель по центру, крен 0, длинное поле по горизонтали.
+     */
+    @Test
+    fun landscapeDisplayRotationIsUsedForAxesAndFocalLength() = runTest(dispatcher) {
+        val c = TestContainer()
+        val vm = SkyViewModel(c, c.fakeOrientation, "M42", compute = dispatcher, refreshMs = 0)
+        vm.setViewport(2000f, 1080f)
+        vm.setDisplayRotation(90)
+        advanceUntilIdle()
+        val sky = SkyModel(c.settings.settings.value.place!!.location)
+        val aa = Spherical.altAz(SkyTarget.resolve(c.catalog, "M42")!!.enu(sky, c.clock.now()))
+        vm.startSensors()
+        repeat(40) {
+            // телефон повёрнут в альбом (верх экрана — +X устройства) и смотрит на M42 без крена относительно экрана
+            c.fakeOrientation.emit(Orientation.rotationLookingAt(aa.altDeg, aa.azDeg, 0.0, displayRotationDeg = 90))
+            advanceUntilIdle()
+            Thread.sleep(2)
+        }
+        val axes = assertNotNull(vm.live.value.axes)
+        assertEquals("крен относительно экрана", 0.0, axes.rollDeg, 0.5)
+        assertEquals(GuidanceState.ON_TARGET, assertNotNull(vm.live.value.guidance).state)
+        val fov = vm.ui.value.previewFov
+        val expected = starguide.core.guide.Projection.focalPxForView(fov.first, fov.second, 2000f, 1080f, landscapeDisplay = true)
+        assertEquals(expected, assertNotNull(vm.live.value.cam).focalPx, 0.01f)
+        vm.stopSensors()
+    }
+
     @Test
     fun timeOffsetMakesItNotLive() = runTest(dispatcher) {
         val c = TestContainer()

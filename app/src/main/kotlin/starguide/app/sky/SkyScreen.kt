@@ -1,6 +1,10 @@
 package starguide.app.sky
 
 import android.Manifest
+import android.content.res.Configuration
+import android.hardware.display.DisplayManager
+import android.os.Handler
+import android.os.Looper
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -47,6 +51,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -57,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -123,6 +129,25 @@ fun SkyScreen(nav: Nav, targetId: String?, onPlace: () -> Unit) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
+    // Поворот дисплея: на Android 16 экраны ≥ 600 dp не держат портрет. Читается при смене конфигурации и через
+    // DisplayListener (поворот на 180° конфигурацию не меняет); оси AR и масштаб превью считаются от него.
+    val configuration = LocalConfiguration.current
+    var displayRotation by remember { mutableIntStateOf(displayRotationDeg(view)) }
+    DisposableEffect(view) {
+        val dm = context.getSystemService(DisplayManager::class.java)
+        val listener = object : DisplayManager.DisplayListener {
+            override fun onDisplayChanged(displayId: Int) {
+                if (displayId == view.display?.displayId) displayRotation = displayRotationDeg(view)
+            }
+            override fun onDisplayAdded(displayId: Int) {}
+            override fun onDisplayRemoved(displayId: Int) {}
+        }
+        dm?.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
+        onDispose { dm?.unregisterDisplayListener(listener) }
+    }
+    LaunchedEffect(configuration) { displayRotation = displayRotationDeg(view) }
+    val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    LaunchedEffect(displayRotation, landscape) { vm.setDisplayRotation(displayRotation, landscape) }
 
     // вибрация и голос
     val voiceWords = VoiceWords(
@@ -363,7 +388,7 @@ private fun CalibrationDialog(vm: SkyViewModel, ui: SkyUi, directions: List<Stri
         dismissButton = { if (ui.calibrated) TextButton(onClick = { vm.resetCalibration(); onDismiss() }) { Text(stringResource(R.string.sky_calibrate_reset), color = c.ink) } },
     )
     proposal?.let { p ->
-        val deg = maxOf(1, p.deg.roundToInt()).toString()
+        val deg = if (p.deg < 0.95) String.format(currentLocale(), "%.1f", p.deg) else p.deg.roundToInt().toString()
         if (p.tooLarge) {
             AlertDialog(
                 onDismissRequest = { proposal = null }, containerColor = c.panel,
@@ -437,4 +462,12 @@ private fun SheetRow(text: String, onClick: () -> Unit) {
     Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
         Text(text, style = androidx.compose.material3.MaterialTheme.typography.bodyLarge)
     }
+}
+
+/** Поворот дисплея окна в градусах (Display.getRotation: 0/90/180/270). */
+private fun displayRotationDeg(view: android.view.View): Int = when (view.display?.rotation) {
+    android.view.Surface.ROTATION_90 -> 90
+    android.view.Surface.ROTATION_180 -> 180
+    android.view.Surface.ROTATION_270 -> 270
+    else -> 0
 }

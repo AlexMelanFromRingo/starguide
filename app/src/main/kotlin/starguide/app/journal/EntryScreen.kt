@@ -2,8 +2,6 @@ package starguide.app.journal
 
 import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
-import androidx.core.net.toUri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,7 +90,7 @@ fun EntryScreen(nav: Nav, id: String) {
     val guard = rememberBrightScreenGuard()
 
     fun openPhoto(uri: String) = guard.launch {
-        if (!openInViewer(context, uri)) scope.launch { snackbar.showSnackbar(noViewer) }
+        if (!openInViewer(context, uri, container.uriGrants)) scope.launch { snackbar.showSnackbar(noViewer) }
     }
 
     fun openAtlas(targetId: String) {
@@ -245,11 +243,13 @@ private fun PhotoStrip(uris: List<String>, onPhoto: (String) -> Unit) {
     }
 }
 
-/** Открыть фото в просмотрщике телефона с временным правом чтения. false — некому открыть или нет доступа. */
-private fun openInViewer(context: Context, uri: String): Boolean {
-    val u = uri.toUri()
-    if (u.scheme != "content") return false
-    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(u, "image/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+/**
+ * Открыть фото в просмотрщике телефона. Право чтения передаётся только на свои снимки и снимки с постоянным правом
+ * ([starguide.app.data.viewerAccess]); чужая ссылка (например, из импортированного журнала) не открывается.
+ * false — некому открыть или нет доступа.
+ */
+private fun openInViewer(context: Context, uri: String, grants: starguide.app.data.UriGrants): Boolean {
+    val intent = starguide.app.data.viewIntent(uri, grants) ?: return false
     return try {
         context.startActivity(intent)
         true

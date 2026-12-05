@@ -11,6 +11,7 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import starguide.app.R
@@ -79,7 +80,9 @@ class OpenMeteoWeatherRepository(
     private val cacheFile: File,
     private val clock: Clock,
     private val io: CoroutineDispatcher = Dispatchers.IO,
-    private val fetch: (String) -> String = ::httpGet,
+    /** Общий предел на всю загрузку (соединение, ответ, тело): медленный сервер не держит «Загрузку» бесконечно. */
+    private val deadlineMs: Long = FETCH_DEADLINE_MS,
+    private val fetch: (String) -> String = { httpGet(it) },
 ) : WeatherRepository {
     private val _state = MutableStateFlow<WeatherState>(WeatherState.Idle)
     override val state: StateFlow<WeatherState> = _state.asStateFlow()
@@ -114,7 +117,8 @@ class OpenMeteoWeatherRepository(
 
         val url = OpenMeteo.url(loc)
         _state.value = try {
-            val body = withContext(io) { runInterruptible { fetch(url) } }
+            val body = withTimeoutOrNull(deadlineMs) { withContext(io) { runInterruptible { fetch(url) } } }
+                ?: throw SocketTimeoutException("no forecast in $deadlineMs ms")
             val fetchedAt = clock.now()
             val forecast = OpenMeteo.parse(body, fetchedAt)
             memory = Cached(key, forecast)
@@ -182,11 +186,26 @@ class OpenMeteoWeatherRepository(
         const val MAX_BODY = 5 * 1024 * 1024
         private const val TIMEOUT_MS = 10_000
 
+        /** Общий предел загрузки прогноза. */
+        const val FETCH_DEADLINE_MS = 30_000L
+
+        /** Обезличенный User-Agent (без сведений о телефоне и пользователе); версию подставляет контейнер. */
+        @Volatile var userAgent: String = "StarGuide"
+
+        /** Разрывает соединение, когда истёк общий предел (блокирующее чтение сокета иначе не прервать). */
+        private val WATCHDOG = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "http-deadline").apply { isDaemon = true } }
+
         private val JSON = Json { ignoreUnknownKeys = true }
 
-        /** GET с таймаутами 10 с; код ответа не 200 → [HttpStatusException], тело больше 5 МБ → [TooLargeException]. */
-        fun httpGet(url: String): String {
+        /**
+         * GET с таймаутами 10 с на соединение и каждое чтение и общим пределом [deadlineMs] (по его истечении соединение
+         * разрывается → [SocketTimeoutException]); код ответа не 200 → [HttpStatusException], тело больше 5 МБ →
+         * [TooLargeException]. Заголовок User-Agent — обезличенный [agent].
+         */
+        fun httpGet(url: String, agent: String = userAgent, deadlineMs: Long = FETCH_DEADLINE_MS): String {
             val conn = URL(url).openConnection() as HttpURLConnection
+            val deadlineAt = System.nanoTime() + deadlineMs * 1_000_000
+            val watchdog = WATCHDOG.schedule({ conn.disconnect() }, deadlineMs, java.util.concurrent.TimeUnit.MILLISECONDS)
             try {
                 conn.connectTimeout = TIMEOUT_MS
                 conn.readTimeout = TIMEOUT_MS
@@ -194,16 +213,31 @@ class OpenMeteoWeatherRepository(
                 conn.instanceFollowRedirects = false
                 conn.useCaches = false
                 conn.setRequestProperty("Accept", "application/json")
+                conn.setRequestProperty("User-Agent", agent)
                 val code = conn.responseCode
                 if (code != HttpURLConnection.HTTP_OK) throw HttpStatusException(code)
                 if (conn.contentLengthLong > MAX_BODY) throw TooLargeException()
-                return conn.inputStream.use { readLimited(it, MAX_BODY) }
+                val input = conn.inputStream
+                try {
+                    return readLimited(input, MAX_BODY, deadlineAt)
+                } finally {
+                    // сначала разорвать соединение: закрытие потока иначе дочитывает остаток ответа
+                    conn.disconnect()
+                    runCatching { input.close() }
+                }
+            } catch (e: IOException) {
+                if ((watchdog.isDone || System.nanoTime() > deadlineAt) && e !is HttpStatusException && e !is TooLargeException) {
+                    throw SocketTimeoutException("no response in $deadlineMs ms").apply { initCause(e) }
+                }
+                throw e
             } finally {
+                watchdog.cancel(false)
                 conn.disconnect()
             }
         }
 
-        internal fun readLimited(input: InputStream, limit: Int): String {
+        /** Тело ответа до [limit] байт; [deadlineAt] (System.nanoTime) — к этому моменту чтение должно закончиться. */
+        internal fun readLimited(input: InputStream, limit: Int, deadlineAt: Long = Long.MAX_VALUE): String {
             val out = ByteArrayOutputStream()
             val buf = ByteArray(16 * 1024)
             var total = 0
@@ -213,6 +247,8 @@ class OpenMeteoWeatherRepository(
                 total += n
                 if (total > limit) throw TooLargeException()
                 out.write(buf, 0, n)
+                // сервер, отдающий по байту чаще таймаута чтения, не держит загрузку дольше общего предела
+                if (System.nanoTime() - deadlineAt > 0) throw SocketTimeoutException("response is too slow")
             }
             return out.toString(Charsets.UTF_8.name())
         }

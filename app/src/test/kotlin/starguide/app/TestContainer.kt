@@ -72,6 +72,8 @@ open class TestContainer(
         override fun close() {}
     }
     override val sessionsDir: File = File(tmp, "sessions")
+    override val sessions = starguide.app.data.SessionStore(sessionsDir)
+    override val uriGrants: starguide.app.data.UriGrants = starguide.app.data.UriGrants.NONE
     override val journal = InMemoryJournal()
     val savedMedia = java.util.concurrent.CopyOnWriteArrayList<String>()
     override val media: starguide.app.data.MediaSink = object : starguide.app.data.MediaSink {
@@ -79,6 +81,21 @@ open class TestContainer(
         override suspend fun saveStretchedJpeg(folder: String, name: String, linear: starguide.core.image.FloatImage) = "content://test/$folder/$name.jpg".also { savedMedia += it }
     }
     override val weather = FakeWeather()
+    override val io: kotlinx.coroutines.CoroutineDispatcher = TestIo
+    override val uiBusy = MutableStateFlow(false)
+}
+
+/**
+ * «Ввод-вывод» для JVM-тестов: задачи встают в очередь главного диспетчера теста (под runTest — детерминированно,
+ * advanceUntilIdle их выполняет), а исполняются в отдельном потоке «test-io», пока главный ждёт. Так проверяется,
+ * что работа ушла с главного потока, и тесты остаются упорядоченными.
+ */
+object TestIo : kotlinx.coroutines.CoroutineDispatcher() {
+    private val thread = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "test-io").apply { isDaemon = true } }
+
+    override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+        Dispatchers.Main.dispatch(context, Runnable { thread.submit(block).get() })
+    }
 }
 
 /** Погода без сети: [onRefresh] задаёт новое состояние, [refreshes] — число вызовов. */
