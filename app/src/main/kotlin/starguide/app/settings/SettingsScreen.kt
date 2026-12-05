@@ -49,7 +49,8 @@ import starguide.app.ui.components.Muted
 import starguide.app.ui.components.Panel
 import starguide.app.ui.components.SecondaryButton
 import starguide.app.ui.components.SectionTitle
-import starguide.app.ui.components.rememberPermissions
+import starguide.app.ui.components.WarningText
+import starguide.app.ui.components.rememberNotificationAccess
 import starguide.app.ui.rememberFmt
 import starguide.app.ui.theme.LocalNightColors
 
@@ -66,9 +67,7 @@ fun SettingsScreen(nav: Nav, onPlace: () -> Unit) {
     val s by container.settings.settings.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     fun update(f: (Settings) -> Settings) = scope.launch { container.settings.update(f) }
-    val notifPerm = rememberPermissions(*(if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray())) { ok ->
-        update { it.copy(notifyEnabled = ok) }
-    }
+    val notif = rememberNotificationAccess { ok -> if (ok) update { it.copy(notifyEnabled = true) } }
 
     Column(Modifier.fillMaxSize()) {
         SubTopBar(stringResource(R.string.settings_title), onBack = nav::back)
@@ -93,8 +92,13 @@ fun SettingsScreen(nav: Nav, onPlace: () -> Unit) {
 
             SectionTitle(stringResource(R.string.settings_section_notify))
             Panel {
-                SwitchRow(stringResource(R.string.settings_notify), null, s.notifyEnabled && (notifPerm.granted || Build.VERSION.SDK_INT < 33)) { on ->
-                    if (on && Build.VERSION.SDK_INT >= 33 && !notifPerm.granted) notifPerm.request() else update { it.copy(notifyEnabled = on) }
+                // переключатель «вкл» только если уведомления и включены в приложении, и разрешены системой
+                SwitchRow(stringResource(R.string.settings_notify), null, s.notifyEnabled && notif.allowed, Modifier.testTag("notifySwitch")) { on ->
+                    update { it.copy(notifyEnabled = on) }
+                    if (on && !notif.allowed) notif.request()
+                }
+                if (s.notifyEnabled && !notif.allowed) {
+                    WarningText(stringResource(R.string.notify_blocked), Modifier.padding(top = 4.dp).clickable(role = Role.Button) { notif.request() })
                 }
                 var min by remember(s.notifyMinScore) { mutableIntStateOf(s.notifyMinScore) }
                 Text(stringResource(R.string.settings_notify_min, min), Modifier.padding(top = 8.dp))

@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import starguide.app.ui.components.rememberBrightScreenGuard
 import starguide.app.R
 import starguide.app.data.JournalWarning
 import starguide.app.ui.AppIcons
@@ -85,6 +86,7 @@ fun JournalScreen(nav: Nav) {
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
 
+    val guard = rememberBrightScreenGuard()
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) vm.export { context.contentResolver.openOutputStream(uri, "wt") }
     }
@@ -108,8 +110,8 @@ fun JournalScreen(nav: Nav) {
         ) {
             item(key = "header") {
                 Header(
-                    onExport = { exportLauncher.launch("starguide-journal-${LocalDate.now(zone)}.json") },
-                    onImport = { importLauncher.launch(arrayOf("application/json", "text/json", "text/plain", "application/octet-stream")) },
+                    onExport = { guard.launch { exportLauncher.launch("starguide-journal-${LocalDate.now(zone)}.json") } },
+                    onImport = { guard.launch { importLauncher.launch(arrayOf("application/json", "text/json", "text/plain", "application/octet-stream")) } },
                 )
             }
             warning?.let { w -> item(key = "warning") { WarningPanel(w, vm::dismissWarning) } }

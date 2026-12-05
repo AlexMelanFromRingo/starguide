@@ -8,4 +8,12 @@
     <string name="sky_calibrate_too_large_text">По объекту «%1$s» компас пришлось бы повернуть на %2$s° — больше %3$s°. Скорее всего, в прицеле другой объект. Проверьте, что выбранный объект точно в центре, или выберите другой.</string>
     <string name="sky_calibrate_undo">Отменить последнюю калибровку</string>
     <string name="sky_more">Ещё</string>
+    <string name="bright_screen_title">Откроется яркий системный экран</string>
+    <string name="bright_screen_text">Android показывает этот экран в своих ярких цветах — красный режим его не перекрасит. Убавьте яркость или прикройте экран, чтобы сохранить ночное зрение.</string>
+    <string name="bright_screen_continue">Продолжить</string>
+    <string name="notify_allow_plan">Разрешите уведомления, чтобы получать оповещения о ясной ночи — без разрешения Android их не покажет.</string>
+    <string name="notify_turn_off">Выключить оповещения</string>
+    <string name="notify_allow_stack">Разрешите уведомления, чтобы видеть ход сложения, когда приложение свёрнуто.</string>
+    <string name="notify_blocked">Уведомления запрещены системой — нажмите, чтобы разрешить.</string>
+    <string name="action_open_settings">Открыть настройки</string>
 </resources>

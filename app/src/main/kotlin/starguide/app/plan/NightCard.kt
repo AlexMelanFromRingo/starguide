@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+import starguide.app.ui.components.rememberBrightScreenGuard
 import starguide.app.R
 import starguide.app.data.WeatherState
 import starguide.app.ui.Fmt
@@ -85,6 +86,7 @@ private fun NightContent(nav: Nav, day: LocalDate, onPlace: () -> Unit) {
     val c = LocalNightColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val guard = rememberBrightScreenGuard()
     var exportResult by remember { mutableStateOf<ExportResult?>(null) }
     SyncLanguage(vm::setLanguage)
 
@@ -109,12 +111,12 @@ private fun NightContent(nav: Nav, day: LocalDate, onPlace: () -> Unit) {
                     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PrimaryButton(
                             stringResource(R.string.plan_add_calendar),
-                            { exportResult = CalendarExport.addToCalendar(context, n, ui.zone) },
+                            { guard.launch { exportResult = CalendarExport.addToCalendar(context, n, ui.zone) } },
                             Modifier.weight(1f).heightIn(min = 48.dp).testTag("addCalendar"),
                         )
                         SecondaryButton(
                             stringResource(R.string.plan_share_ics),
-                            { scope.launch { exportResult = CalendarExport.shareIcs(context, vm.icsExport()) } },
+                            { guard.launch { scope.launch { exportResult = CalendarExport.shareIcs(context, vm.icsExport()) } } },
                             Modifier.weight(1f).heightIn(min = 48.dp).testTag("shareIcsNight"),
                         )
                     }

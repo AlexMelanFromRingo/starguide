@@ -220,7 +220,7 @@ fun SkyScreen(nav: Nav, targetId: String?, onPlace: () -> Unit) {
             if (ui.needPlace) SecondaryButton(stringResource(R.string.settings_change_place), onPlace, Modifier.padding(top = 6.dp))
             if (ui.mode == SkyMode.CAMERA && !camPerm.granted) {
                 Muted(stringResource(R.string.sky_need_camera), Modifier.padding(top = 6.dp))
-                PrimaryButton(stringResource(R.string.action_allow), camPerm::request, Modifier.padding(top = 4.dp))
+                PrimaryButton(stringResource(if (camPerm.permanentlyDenied) R.string.action_open_settings else R.string.action_allow), camPerm::request, Modifier.padding(top = 4.dp).testTag("skyAllowCamera"))
             }
         }
 

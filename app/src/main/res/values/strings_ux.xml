@@ -8,4 +8,12 @@
     <string name="sky_calibrate_too_large_text">%1$s would turn the compass by %2$s° — more than %3$s°. Most likely another object is in the crosshair. Check that the chosen object is exactly in the centre, or pick a different one.</string>
     <string name="sky_calibrate_undo">Undo last calibration</string>
     <string name="sky_more">More</string>
+    <string name="bright_screen_title">A bright system screen will open</string>
+    <string name="bright_screen_text">Android shows this screen in its own bright colours — red mode can’t repaint it. Turn the brightness down or shade the screen to keep your night vision.</string>
+    <string name="bright_screen_continue">Continue</string>
+    <string name="notify_allow_plan">Allow notifications for clear-night alerts — without permission Android won’t show them.</string>
+    <string name="notify_turn_off">Turn off alerts</string>
+    <string name="notify_allow_stack">Allow notifications to see stacking progress while the app is in the background.</string>
+    <string name="notify_blocked">Notifications are blocked by the system — tap to allow.</string>
+    <string name="action_open_settings">Open settings</string>
 </resources>

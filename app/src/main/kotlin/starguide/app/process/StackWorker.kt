@@ -282,6 +282,9 @@ class StackWorker(appContext: Context, params: WorkerParameters) : CoroutineWork
         }
     }
 
+    /** Красный режим по текущим настройкам (на момент показа уведомления). */
+    private fun redMode(ctx: Context): Boolean = (ctx as? StarGuideApp)?.container?.settings?.settings?.value?.redMode == true
+
     private fun foregroundInfo(text: String, fraction: Float?): ForegroundInfo {
         val ctx = applicationContext
         ensureChannel(ctx)
@@ -291,7 +294,7 @@ class StackWorker(appContext: Context, params: WorkerParameters) : CoroutineWork
         )
         val n = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_process)
-            .setColor(ContextCompat.getColor(ctx, R.color.night_accent))
+            .setColor(ContextCompat.getColor(ctx, if (redMode(ctx)) R.color.night_red_dark else R.color.night_accent))
             .setContentTitle(ctx.getString(R.string.proc_notify_title))
             .setContentText(text)
             .setProgress(100, ((fraction ?: 0f) * 100).toInt(), fraction == null)

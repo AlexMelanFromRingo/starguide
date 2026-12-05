@@ -2,4 +2,6 @@
 <resources>
     <color name="night_bg">#05070D</color>
     <color name="night_accent">#FFB547</color>
+    <!-- значок уведомлений в красном режиме: тёмно-красный, не янтарный -->
+    <color name="night_red_dark">#7A160C</color>
 </resources>

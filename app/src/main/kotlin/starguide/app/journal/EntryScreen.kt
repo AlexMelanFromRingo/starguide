@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+import starguide.app.ui.components.rememberBrightScreenGuard
 import starguide.app.R
 import starguide.app.camera.exposureText
 import starguide.app.settings.bortleText
@@ -88,7 +89,9 @@ fun EntryScreen(nav: Nav, id: String) {
     val noViewer = stringResource(R.string.journal_no_viewer)
     val saveFailed = stringResource(R.string.journal_save_failed, stringResource(R.string.journal_file_error))
 
-    fun openPhoto(uri: String) {
+    val guard = rememberBrightScreenGuard()
+
+    fun openPhoto(uri: String) = guard.launch {
         if (!openInViewer(context, uri)) scope.launch { snackbar.showSnackbar(noViewer) }
     }
 

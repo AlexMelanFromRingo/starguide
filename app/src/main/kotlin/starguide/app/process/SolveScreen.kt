@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import starguide.app.ui.components.rememberBrightScreenGuard
 import starguide.app.R
 import starguide.app.ui.AppIcons
 import starguide.app.ui.EntryRoute
@@ -67,7 +68,8 @@ fun SolveScreen(nav: Nav, uri: String?, entryId: String?) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val image by vm.image.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) vm.pick(u) }
-    val pick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val guard = rememberBrightScreenGuard()
+    val pick = { guard.launch { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }
 
     LaunchedEffect(ui.message) {
         ui.message?.let {

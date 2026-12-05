@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.work.WorkManager
+import starguide.app.ui.components.rememberBrightScreenGuard
 import starguide.app.R
 import starguide.app.journal.PhotoImage
 import starguide.app.ui.JournalRoute
@@ -57,7 +58,9 @@ import starguide.app.ui.SolveRoute
 import starguide.app.ui.SubTopBar
 import starguide.app.ui.components.Muted
 import starguide.app.ui.components.Panel
+import starguide.app.ui.components.NotificationCard
 import starguide.app.ui.components.PrimaryButton
+import starguide.app.ui.components.rememberNotificationAccess
 import starguide.app.ui.components.SecondaryButton
 import starguide.app.ui.components.SectionTitle
 import starguide.app.ui.theme.LocalNightColors
@@ -82,6 +85,7 @@ fun StackScreen(nav: Nav, sessionId: String?) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val preview by vm.preview.collectAsStateWithLifecycle()
     val limit = remember { pickLimit() }
+    val guard = rememberBrightScreenGuard()
     val lightsPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(limit)) { vm.addLights(it) }
     val darksPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(limit)) { vm.addDarks(it) }
     val images = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -97,7 +101,7 @@ fun StackScreen(nav: Nav, sessionId: String?) {
         SubTopBar(stringResource(R.string.proc_stack_title), nav::back)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
             when (val run = ui.run) {
-                is StackRun.Idle -> Setup(ui, vm, limit, { lightsPicker.launch(images) }, { darksPicker.launch(images) })
+                is StackRun.Idle -> Setup(ui, vm, limit, { guard.launch { lightsPicker.launch(images) } }, { guard.launch { darksPicker.launch(images) } })
                 is StackRun.Running -> Running(run, vm::cancel)
                 is StackRun.Done -> Done(run.result, preview, nav, vm::reset)
                 is StackRun.Failed -> Ended(stringResource(R.string.proc_stack_failed), run.message, vm::reset)
@@ -189,6 +193,8 @@ private fun Setup(ui: StackUi, vm: StackViewModel, limit: Int, pickLights: () ->
         ),
         Modifier.padding(top = 4.dp),
     )
+    val notif = rememberNotificationAccess()
+    if (!notif.allowed) NotificationCard(stringResource(R.string.notify_allow_stack), notif, Modifier.padding(top = 16.dp))
     PrimaryButton(stringResource(R.string.proc_stack_start), vm::start, Modifier.padding(top = 16.dp).fillMaxWidth().testTag("stack_start"), enabled = ui.canStart)
     if (!ui.canStart) Muted(stringResource(R.string.proc_stack_need), Modifier.padding(top = 4.dp))
 }
@@ -251,6 +257,7 @@ private fun Running(run: StackRun.Running, onCancel: () -> Unit) {
 private fun Done(r: StackResultUi, preview: androidx.compose.ui.graphics.ImageBitmap?, nav: Nav, onAgain: () -> Unit) {
     val c = LocalNightColors.current
     val context = LocalContext.current
+    val guard = rememberBrightScreenGuard()
     if (preview != null) {
         ZoomableImage(preview, stringResource(R.string.proc_stack_result), Modifier.testTag("stack_preview"), tint = c.red)
     }
@@ -270,7 +277,7 @@ private fun Done(r: StackResultUi, preview: androidx.compose.ui.graphics.ImageBi
         if (r.tiffUri != null) Muted(stringResource(R.string.proc_tiff_saved), Modifier.padding(top = 8.dp))
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PrimaryButton(stringResource(R.string.proc_recognise), { nav.to(SolveRoute(r.jpegUri)) }, Modifier.weight(1f).testTag("stack_solve"))
-            SecondaryButton(stringResource(R.string.proc_open_gallery), { openImage(context, r.jpegUri) }, Modifier.weight(1f))
+            SecondaryButton(stringResource(R.string.proc_open_gallery), { guard.launch { openImage(context, r.jpegUri) } }, Modifier.weight(1f))
         }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SecondaryButton(
