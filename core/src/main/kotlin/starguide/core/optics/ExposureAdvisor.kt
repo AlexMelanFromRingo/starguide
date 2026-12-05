@@ -98,7 +98,7 @@ object ExposureAdvisor {
                 val s = formatExposure(lens.exposureMaxS)
                 add(tr("The phone limits apps to $s s per frame: use live stacking — hundreds of short frames are aligned and added up on the fly. It works for the Moon, planets, bright stars and constellations; for faint galaxies and nebulae shoot in the built-in Expert RAW astro mode (≈25 s frames), then use “Stack from gallery”.",
                     "Телефон даёт приложениям не больше $s с на кадр: используйте живое сложение — сотни коротких кадров совмещаются и складываются на лету. Это подходит для Луны, планет, ярких звёзд и созвездий; слабые галактики и туманности снимайте в штатном Expert RAW (астрорежим, кадры ≈25 с), а затем «Сложить из галереи».",
-                    "Телефон дає застосункам не більше $s с на кадр: використовуйте живе складання — сотні коротких кадрів суміщаються й складаються на льоту. Це підходить для Місяця, планет, яскравих зір і сузір'їв; слабкі галактики й туманності знімайте в штатному Expert RAW (астрорежим, кадри ≈25 с), а потім «Скласти з галереї»."))
+                    "Телефон дає застосункам не більше $s с на кадр: використовуйте живе складання — сотні коротких кадрів суміщаються й складаються на льоту. Це підходить для Місяця, планет, яскравих зір і сузір’їв; слабкі галактики й туманності знімайте в штатному Expert RAW (астрорежим, кадри ≈25 с), а потім «Скласти з галереї»."))
             } else if (limited) {
                 val s = formatExposure(lens.exposureMaxS)
                 add(tr("The camera won't expose longer than $s s — take more frames instead.",
@@ -113,7 +113,7 @@ object ExposureAdvisor {
             if (!lens.supportsManual) {
                 add(tr("This lens has no manual mode — use the camera's built-in night or astro mode.",
                     "У этого объектива нет ручного режима — используйте встроенный ночной или астрорежим камеры.",
-                    "Цей об'єктив не має ручного режиму — скористайтеся вбудованим нічним або астрорежимом камери."))
+                    "Цей об’єктив не має ручного режиму — скористайтеся вбудованим нічним або астрорежимом камери."))
             }
             if (lens.supportsRaw) {
                 add(tr("Shoot RAW (DNG): after stacking you get noticeably more detail.",
@@ -123,7 +123,7 @@ object ExposureAdvisor {
             when (sky) {
                 SkyBrightness.CITY, SkyBrightness.SUBURB -> add(tr("Light pollution brightens the sky quickly: if frames look grey, lower ISO and take more of them.",
                     "Засветка быстро «съедает» небо: если кадр серый, снизьте ISO и снимите больше кадров.",
-                    "Світлове забруднення швидко «з'їдає» небо: якщо кадр сірий, знизьте ISO і зніміть більше кадрів."))
+                    "Світлове забруднення швидко «з’їдає» небо: якщо кадр сірий, знизьте ISO і зніміть більше кадрів."))
                 SkyBrightness.DARK -> add(tr("Under a dark sky you can raise ISO one step if the frames look too dark.",
                     "Под тёмным небом можно поднять ISO на ступень, если кадры слишком тёмные.",
                     "Під темним небом можна підняти ISO на сходинку, якщо кадри надто темні."))
@@ -131,7 +131,7 @@ object ExposureAdvisor {
             }
             add(tr("At the end, take 10–20 dark frames with the lens covered at the same settings.",
                 "В конце снимите 10–20 тёмных кадров с закрытым объективом при тех же настройках.",
-                "Наприкінці зніміть 10–20 темнових кадрів із закритим об'єктивом за тих самих налаштувань."))
+                "Наприкінці зніміть 10–20 темнових кадрів із закритим об’єктивом за тих самих налаштувань."))
         }
 
         return ExposurePlan(
@@ -146,7 +146,7 @@ object ExposureAdvisor {
         if (sizeArcmin == null || sizeArcmin <= 0.0) {
             return Framing(0.0, true, tr("Size unknown — treated as a point-like object.",
                 "Размер неизвестен — считается точечным объектом.",
-                "Розмір невідомий — вважається точковим об'єктом."))
+                "Розмір невідомий — вважається точковим об’єктом."))
         }
         val fraction = sizeArcmin / 60.0 / lens.shortSideFovDeg
         val fits = fraction <= FIT_FRACTION
@@ -154,7 +154,7 @@ object ExposureAdvisor {
         val verdict = when {
             !fits -> tr("Doesn't fit: the object is larger than the frame ($p of the short side). Use a wider lens or a mosaic.",
                 "Не влезает: объект больше кадра ($p короткой стороны). Нужен более широкий объектив или мозаика.",
-                "Не вміщується: об'єкт більший за кадр ($p короткої сторони). Потрібен ширший об'єктив або мозаїка.")
+                "Не вміщується: об’єкт більший за кадр ($p короткої сторони). Потрібен ширший об’єктив або мозаїка.")
             fraction > 0.6 -> tr("A tight fit: about $p of the short side — aim carefully.",
                 "Впритык: около $p короткой стороны — наводитесь точно.",
                 "Впритул: близько $p короткої сторони — наводьтеся точно.")
@@ -166,7 +166,7 @@ object ExposureAdvisor {
                 "Дрібно: близько $p короткої сторони — результат доведеться кадрувати.")
             else -> tr("Tiny: under 3% of the frame, it will look like a dot — a longer lens is better.",
                 "Крошечный: меньше 3 % кадра, будет точкой — лучше длиннофокусный объектив.",
-                "Крихітний: менше 3 % кадру, буде цяткою — краще довгофокусний об'єктив.")
+                "Крихітний: менше 3 % кадру, буде цяткою — краще довгофокусний об’єктив.")
         }
         return Framing(fraction, fits, verdict)
     }

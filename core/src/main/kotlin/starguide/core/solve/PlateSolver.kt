@@ -77,7 +77,7 @@ class PlateSolver(private val catalog: Catalog) {
             val search = Search(lum, hints, cancel, t0)
             search.run().also { lastStats = search.stats() + " tier=" + search.lastTier }
         } catch (e: OutOfMemoryError) {
-            SolveOutcome.Failed(tr("Not enough memory to process the image", "Недостаточно памяти для обработки снимка", "Недостатньо пам'яті для обробки знімка"), 0, SolveFailure.ERROR)
+            SolveOutcome.Failed(tr("Not enough memory to process the image", "Недостаточно памяти для обработки снимка", "Недостатньо пам’яті для обробки знімка"), 0, SolveFailure.ERROR)
         } catch (e: RuntimeException) {
             SolveOutcome.Failed(
                 tr("Internal recognition error", "Внутренняя ошибка распознавания", "Внутрішня помилка розпізнавання") + ": ${e.message}",
