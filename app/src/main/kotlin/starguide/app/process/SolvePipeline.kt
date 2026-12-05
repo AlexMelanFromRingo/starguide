@@ -136,7 +136,8 @@ object SolvePipeline {
             val d = hit.dso
             val name = d.name.trim()
             val label = when {
-                name.isEmpty() -> d.designation
+                name.isEmpty() -> d.designation.ifEmpty { d.nameEn.ifBlank { d.nameRu } }
+            d.designation.isEmpty() -> name
                 name.replace(" ", "").startsWith(d.designation.replace(" ", ""), ignoreCase = true) -> name
                 else -> "${d.designation} — $name"
             }

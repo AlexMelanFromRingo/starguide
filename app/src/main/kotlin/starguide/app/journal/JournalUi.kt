@@ -82,7 +82,8 @@ fun targetUi(hit: CatalogHit): TargetUi = when (hit) {
         val d = hit.dso
         val name = d.name.trim()
         val label = when {
-            name.isEmpty() -> d.designation
+            name.isEmpty() -> d.designation.ifEmpty { d.nameEn.ifBlank { d.nameRu } }
+            d.designation.isEmpty() -> name
             // имя уже содержит обозначение: «M1 — остаток сверхновой», «NGC 7000»
             name.replace(" ", "").startsWith(d.designation.replace(" ", ""), ignoreCase = true) -> name
             else -> "${d.designation} — $name"

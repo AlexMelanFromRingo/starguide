@@ -46,6 +46,16 @@ data class DeepSkyObject(
     /** Описание на текущем языке. */
     val description: String get() = LocalizedText(descriptionEn, descriptionRu, descriptionUk).get()
 
-    /** Обозначение для подписи: «M31», «NGC 7000». */
-    val designation: String get() = id.replace(Regex("^(NGC|IC|Mel|Cr|Sh2-|B)(\\d)"), "$1 $2")
+    /**
+     * Есть ли у объекта каталожное обозначение (Мессье, NGC, IC, Колдуэлл, Мелотт, Коллиндер, Шарплесс, Барнард).
+     * Внутренние id объектов вне каталогов («HYADES», «BARNARD_LOOP», «MWCYG», «GC», «RHOOPH») — не обозначения.
+     */
+    val isCatalogued: Boolean get() = CATALOGUE_ID.matches(id)
+
+    /** Обозначение для подписи: «M31», «NGC 7000»; пустая строка — у объекта нет каталожного номера (см. [isCatalogued]). */
+    val designation: String get() = if (isCatalogued) id.replace(Regex("^(NGC|IC|Mel|Cr|Sh2-|B)(\\d)"), "$1 $2") else ""
+
+    private companion object {
+        val CATALOGUE_ID = Regex("^(M|NGC|IC|C|Mel|Cr|Sh2-|B)\\d+[A-Za-z]?$")
+    }
 }

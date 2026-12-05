@@ -485,7 +485,13 @@ internal fun targetTitle(t: Target): String = when (t) {
     is Target.Dso -> {
         val d = t.dso.designation
         val n = t.name
-        if (n.isBlank() || n.equals(d, ignoreCase = true)) d else if (n.contains(d)) n else "$d · $n"
+        // у объектов вне каталогов (Гиады, Петля Барнарда) обозначения нет — только название
+        when {
+            d.isEmpty() -> n.ifBlank { t.dso.nameEn.ifBlank { t.dso.nameRu } }
+            n.isBlank() || n.equals(d, ignoreCase = true) -> d
+            n.contains(d) -> n
+            else -> "$d · $n"
+        }
     }
     is Target.Planet -> t.name
 }
