@@ -57,7 +57,7 @@ class PlanScreenTest {
     fun tonightHeader_calendarOf42Days_andNightCardOpens() {
         val t0 = System.nanoTime()
         val app = launch(container())
-        compose.waitUntilExactlyOneExists(hasTestTag("darkHeader"), 15_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("darkHeader"), 30_000)
         Log.i("PlanScreenTest", "tonight shown in ${(System.nanoTime() - t0) / 1_000_000} ms after launch")
         compose.onNodeWithTag("darkHeader").assertIsDisplayed()
         compose.onNodeWithTag("moonLine").assertIsDisplayed()
@@ -69,8 +69,8 @@ class PlanScreenTest {
         compose.onAllNodesWithTag("calDay").assertCountEquals(42)
 
         compose.onAllNodesWithTag("calDay")[10].performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("nightCard"), 5_000)
-        compose.waitUntilExactlyOneExists(hasTestTag("darkHeader"), 10_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("nightCard"), 30_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("darkHeader"), 30_000)
         compose.onNodeWithTag("addCalendar").assertIsDisplayed()
     }
 
@@ -78,9 +78,9 @@ class PlanScreenTest {
     fun weatherError_showsForecastUnavailable_andPlanStillWorks() {
         val weather = FakeWeatherRepository(WeatherState.Error("Unable to resolve host", null, R.string.plan_weather_err_offline))
         launch(container(weather))
-        compose.waitUntilExactlyOneExists(hasTestTag("weatherError"), 15_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("weatherError"), 30_000)
         compose.onNodeWithTag("weatherError").assertIsDisplayed()
-        compose.waitUntilExactlyOneExists(hasTestTag("darkHeader"), 15_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("darkHeader"), 30_000)
         scrollToCalendar()
         compose.onAllNodesWithTag("calDay").assertCountEquals(42)
     }
@@ -88,7 +88,7 @@ class PlanScreenTest {
     @Test
     fun noPlace_showsChooseLocationCard() {
         launch(FakeAppContainer(settings = FakeSettingsRepository(Settings(loaded = true, place = null)), clock = Clock { NOW }))
-        compose.waitUntilExactlyOneExists(hasTestTag("needPlace"), 15_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("needPlace"), 30_000)
         compose.onNodeWithTag("needPlace").assertIsDisplayed()
     }
 

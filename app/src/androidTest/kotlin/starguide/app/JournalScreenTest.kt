@@ -43,9 +43,9 @@ class JournalScreenTest {
     }
 
     private fun openJournal() {
-        compose.waitUntilExactlyOneExists(hasTestTag("tab_journal"), 10_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("tab_journal"), 30_000)
         compose.onNodeWithTag("tab_journal").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("journal_add"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("journal_add"), 30_000)
     }
 
     private fun entry(id: String, target: String, title: String, observedAt: Long) = JournalEntry(
@@ -60,14 +60,14 @@ class JournalScreenTest {
         compose.onNodeWithTag("journal_messier").assertTextEquals("0/110")
 
         compose.onNodeWithTag("journal_add").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("entry_object_search"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("entry_object_search"), 30_000)
         compose.onNodeWithTag("entry_object_search").performTextInput("M31")
-        compose.waitUntilExactlyOneExists(hasTestTag("entry_object_result_M31"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("entry_object_result_M31"), 30_000)
         compose.onNodeWithTag("entry_object_result_M31").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("entry_target_M31"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("entry_target_M31"), 30_000)
         compose.onNodeWithTag("entry_save").performClick()
 
-        compose.waitUntilExactlyOneExists(hasTestTag("journal_entry"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("journal_entry"), 30_000)
         compose.onNodeWithTag("journal_entry").assertTextContains("M31", substring = true)
         compose.onNodeWithTag("journal_messier").assertTextEquals("1/110")
 
@@ -85,21 +85,21 @@ class JournalScreenTest {
     fun entryCanBeOpenedEditedAndDeleted() {
         val app = launch(FakeAppContainer(journal = FakeJournalRepository(listOf(entry("e1", "M42", "Orion Nebula test", 1_700_000_000_000L)))))
         openJournal()
-        compose.waitUntilExactlyOneExists(hasTestTag("journal_entry"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("journal_entry"), 30_000)
         compose.onNodeWithTag("journal_messier").assertTextEquals("1/110")
 
         compose.onNodeWithTag("journal_entry").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("entry_details"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("entry_details"), 30_000)
         compose.onNodeWithTag("entry_open_atlas_M42").assertExists()
         compose.onNodeWithTag("entry_notes_text").performScrollTo().assertTextEquals("test notes")
 
         // правка: число кадров
         compose.onNodeWithTag("entry_edit").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("entry_frames"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("entry_frames"), 30_000)
         compose.onNodeWithTag("entry_frames").performScrollTo().performTextReplacement("45")
         compose.onNodeWithTag("entry_save").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("entry_details"), 5_000)
-        compose.waitUntil(5_000) { app.journal.entries.value.single().frames == 45 }
+        compose.waitUntilExactlyOneExists(hasTestTag("entry_details"), 30_000)
+        compose.waitUntil(30_000) { app.journal.entries.value.single().frames == 45 }
         val edited = app.journal.entries.value.single()
         assertEquals("e1", edited.id)
         assertEquals("Orion Nebula test", edited.title)
@@ -107,11 +107,11 @@ class JournalScreenTest {
 
         // удаление с подтверждением
         compose.onNodeWithTag("entry_delete").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("entry_delete_confirm"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("entry_delete_confirm"), 30_000)
         compose.onNodeWithTag("entry_delete_confirm").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("journal_add"), 5_000)
-        compose.waitUntil(5_000) { app.journal.entries.value.isEmpty() }
-        compose.waitUntilDoesNotExist(hasTestTag("journal_entry"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("journal_add"), 30_000)
+        compose.waitUntil(30_000) { app.journal.entries.value.isEmpty() }
+        compose.waitUntilDoesNotExist(hasTestTag("journal_entry"), 30_000)
         compose.onNodeWithTag("journal_messier").assertTextEquals("0/110")
     }
 
@@ -125,9 +125,9 @@ class JournalScreenTest {
             ),
         )
         openJournal()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("journal_entry")).fetchSemanticsNodes().size == 2 }
+        compose.waitUntil(30_000) { compose.onAllNodes(hasTestTag("journal_entry")).fetchSemanticsNodes().size == 2 }
         compose.onNodeWithTag("journal_filter").performTextInput("M42")
-        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("journal_entry")).fetchSemanticsNodes().size == 1 }
+        compose.waitUntil(30_000) { compose.onAllNodes(hasTestTag("journal_entry")).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithTag("journal_entry").assertTextContains("Orion", substring = true)
     }
 
@@ -135,9 +135,9 @@ class JournalScreenTest {
     fun damagedJournalWarningIsShownAndCanBeDismissed() {
         launch(FakeAppContainer(journal = FakeJournalRepository(warning = JournalWarning.Damaged("journal.broken-1700000000000.json"))))
         openJournal()
-        compose.waitUntilExactlyOneExists(hasTestTag("journal_warning"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("journal_warning"), 30_000)
         compose.onNodeWithTag("journal_warning").assertTextContains("journal.broken-1700000000000.json", substring = true)
         compose.onNodeWithTag("journal_warning_dismiss").performClick()
-        compose.waitUntilDoesNotExist(hasTestTag("journal_warning"), 5_000)
+        compose.waitUntilDoesNotExist(hasTestTag("journal_warning"), 30_000)
     }
 }

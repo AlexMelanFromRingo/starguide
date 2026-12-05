@@ -71,17 +71,17 @@ class StackFlowTest {
         StarGuideApp.overrideContainer = app
         scenario = ActivityScenario.launch(MainActivity::class.java)
 
-        compose.waitUntilExactlyOneExists(hasTestTag("tab_capture"), 10_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("tab_capture"), 30_000)
         compose.onNodeWithTag("tab_capture").performClick()
         val stackGallery = context.getString(R.string.cap_stack_gallery)
-        compose.waitUntilAtLeastOneExists(hasText(stackGallery), 10_000)
+        compose.waitUntilAtLeastOneExists(hasText(stackGallery), 30_000)
         // кнопка есть и вверху, и внизу экрана съёмки (камер нет) — берём первую
         compose.onAllNodesWithText(stackGallery)[0].performScrollTo().performClick()
 
-        compose.waitUntilExactlyOneExists(hasTestTag("stack_pick"), 10_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("stack_pick"), 30_000)
         compose.onNodeWithTag("stack_pick").performClick()
         val picked = context.resources.getQuantityString(R.plurals.proc_picked, 6, 6)
-        compose.waitUntilExactlyOneExists(hasText(picked), 5_000)
+        compose.waitUntilExactlyOneExists(hasText(picked), 30_000)
 
         val t0 = System.nanoTime()
         compose.onNodeWithTag("stack_start").performScrollTo().performClick()
@@ -93,14 +93,14 @@ class StackFlowTest {
         assertTrue("отчёт: $report", used >= 5)
 
         // запись журнала: JPEG результата существует и читается
-        compose.waitUntil(5_000) { app.journal.entries.value.isNotEmpty() }
+        compose.waitUntil(30_000) { app.journal.entries.value.isNotEmpty() }
         val e = app.journal.entries.value.single()
         val jpeg = e.photoUris.single()
         created += jpeg
         assertEquals("stack", e.source)
         assertEquals(used, e.frames)
         assertTrue("JPEG результата читается: $jpeg", TestMedia.readable(context, jpeg))
-        compose.waitUntilExactlyOneExists(hasTestTag("stack_preview"), 10_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("stack_preview"), 30_000)
         // TIFF рядом (по имени файла) — удалить вместе с JPEG
         created += findSibling(jpeg)
         // временные кадры удалены

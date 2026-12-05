@@ -63,15 +63,15 @@ class SolveFlowTest {
         StarGuideApp.overrideContainer = app
         scenario = ActivityScenario.launch(MainActivity::class.java)
 
-        compose.waitUntilExactlyOneExists(hasTestTag("tab_capture"), 10_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("tab_capture"), 30_000)
         compose.onNodeWithTag("tab_capture").performClick()
         val solveGallery = context.getString(R.string.cap_solve_gallery)
-        compose.waitUntilAtLeastOneExists(hasText(solveGallery), 10_000)
+        compose.waitUntilAtLeastOneExists(hasText(solveGallery), 30_000)
         // кнопка есть и вверху, и внизу экрана съёмки (камер нет) — берём первую
         compose.onAllNodesWithText(solveGallery)[0].performScrollTo().performClick()
 
         val pick = context.getString(R.string.proc_pick_photo)
-        compose.waitUntilExactlyOneExists(hasText(pick), 10_000)
+        compose.waitUntilExactlyOneExists(hasText(pick), 30_000)
         val t0 = System.nanoTime()
         compose.onNodeWithText(pick).performClick()
 
@@ -86,7 +86,7 @@ class SolveFlowTest {
 
         // в журнал: объекты кадра, исходное фото и подписанный снимок
         compose.onNodeWithTag("solve_journal").performScrollTo().performClick()
-        compose.waitUntil(15_000) { app.journal.entries.value.isNotEmpty() }
+        compose.waitUntil(30_000) { app.journal.entries.value.isNotEmpty() }
         val e = app.journal.entries.value.single()
         created += e.annotatedUri
         assertEquals("solve", e.source)

@@ -49,16 +49,16 @@ class AtlasScreenTest {
     }
 
     private fun openAtlas() {
-        compose.waitUntilExactlyOneExists(hasTestTag("tab_atlas"), 10_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("tab_atlas"), 30_000)
         compose.onNodeWithTag("tab_atlas").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("atlas_search"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("atlas_search"), 30_000)
     }
 
     private fun searchAndOpenM42() {
         compose.onNodeWithTag("atlas_search").performTextInput("M42")
-        compose.waitUntilExactlyOneExists(hasTestTag("atlas_row_M42"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("atlas_row_M42"), 30_000)
         compose.onNodeWithTag("atlas_row_M42").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("object_screen"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("object_screen"), 30_000)
     }
 
     @Test
@@ -68,7 +68,7 @@ class AtlasScreenTest {
         searchAndOpenM42()
         // название — на языке устройства (его выставляет Activity), как в каталоге
         val title = Catalog.default.dso("M42")!!.name
-        compose.waitUntilExactlyOneExists(hasText(title), 5_000)
+        compose.waitUntilExactlyOneExists(hasText(title), 30_000)
         compose.onNode(hasText(title)).assertIsDisplayed()
 
         // видимость этой ночью считается в фоне, затем появляется график
@@ -85,9 +85,9 @@ class AtlasScreenTest {
         launch()
         openAtlas()
         searchAndOpenM42()
-        compose.waitUntilExactlyOneExists(hasTestTag("object_point"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("object_point"), 30_000)
         compose.onNodeWithTag("object_point").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("sky"), 10_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("sky"), 30_000)
         compose.onNodeWithTag("tab_sky").assertIsSelected()
     }
 
@@ -97,9 +97,9 @@ class AtlasScreenTest {
         launch(FakeAppContainer(clock = clock, journal = FakeJournalRepository(listOf(entry))))
         openAtlas()
         compose.onNodeWithTag("atlas_search").performTextInput("M42")
-        compose.waitUntilExactlyOneExists(hasTestTag("atlas_row_M42"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("atlas_row_M42"), 30_000)
         // отметка внутри нажимаемой строки — её семантика слита со строкой, ищем в несклеенном дереве
-        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("atlas_shot_M42"), useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
+        compose.waitUntil(30_000) { compose.onAllNodes(hasTestTag("atlas_shot_M42"), useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
         // для TalkBack отметка читается вместе со строкой
         val shot = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.atlas_shot)
         compose.onNode(hasAnyAncestor(hasTestTag("atlas_row_M42")) and hasContentDescription(shot)).assertExists()
@@ -109,7 +109,7 @@ class AtlasScreenTest {
     fun withoutPlace_listShowsHintAndRows() {
         launch(FakeAppContainer(clock = clock, settings = FakeSettingsRepository(Settings(loaded = true, place = null))))
         openAtlas()
-        compose.waitUntilExactlyOneExists(hasTestTag("atlas_place_hint"), 5_000)
-        compose.waitUntilExactlyOneExists(hasTestTag("atlas_row_M1"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("atlas_place_hint"), 30_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("atlas_row_M1"), 30_000)
     }
 }

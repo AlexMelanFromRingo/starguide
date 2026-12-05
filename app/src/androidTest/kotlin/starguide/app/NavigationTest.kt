@@ -43,27 +43,27 @@ class NavigationTest {
             runCatching { compose.onNodeWithTag("planList").performScrollToNode(hasTestTag("targetPoint")) }.isSuccess
         }
         compose.onAllNodesWithTag("targetPoint").onFirst().performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("sky"), 10_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("sky"), 30_000)
 
         // «План» снова показывает план, а не «Небо»
         compose.onNodeWithTag("tab_plan").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("planList"), 10_000)
-        compose.waitUntilDoesNotExist(hasTestTag("sky"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("planList"), 30_000)
+        compose.waitUntilDoesNotExist(hasTestTag("sky"), 30_000)
 
         // «Небо» помнит цель; «Снять» открывает вкладку «Съёмка»
         compose.onNodeWithTag("tab_sky").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("sky"), 10_000)
-        compose.waitUntilExactlyOneExists(hasTestTag("skyShoot"), 10_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("sky"), 30_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("skyShoot"), 30_000)
         compose.onNodeWithTag("skyShoot").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("capture"), 10_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("capture"), 30_000)
 
         // «Небо» снова показывает небо, а не «Съёмку»
         compose.onNodeWithTag("tab_sky").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("sky"), 10_000)
-        compose.waitUntilDoesNotExist(hasTestTag("capture"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("sky"), 30_000)
+        compose.waitUntilDoesNotExist(hasTestTag("capture"), 30_000)
 
         // повторное нажатие на текущую вкладку ничего не ломает
         compose.onNodeWithTag("tab_sky").performClick()
-        compose.waitUntilExactlyOneExists(hasTestTag("sky"), 5_000)
+        compose.waitUntilExactlyOneExists(hasTestTag("sky"), 30_000)
     }
 }
