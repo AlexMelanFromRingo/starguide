@@ -32,4 +32,10 @@
     <string name="plan_no_window_text">Всю ночь облака или светлое небо: по прогнозу нет часа, пригодного для съёмки.</string>
     <string name="plan_targets_anyway">Цели всё равно (%1$d)</string>
     <string name="atlas_best_note">Только по высоте; лучшее время по погоде — в «Плане».</string>
+    <string name="proc_fail_nomatch_title">Звёзды найдены, но не совпали с атласом</string>
+    <string name="proc_fail_nomatch_text">Звёзд достаточно, поэтому обычно дело в масштабе: распознавание ждёт полный кадр того объектива, которым сделан снимок.</string>
+    <string name="proc_fail_few_title">Слишком мало звёзд для распознавания</string>
+    <string name="proc_fail_bright_title">Кадр слишком светлый</string>
+    <string name="proc_tip_fov">Проверьте поле зрения: нужен исходный снимок без кадрирования — обрезка, цифровой зум или скриншот меняют масштаб.</string>
+    <string name="proc_tip_exposure">Короче выдержка или ниже ISO, чтобы фон неба оставался тёмным.</string>
 </resources>

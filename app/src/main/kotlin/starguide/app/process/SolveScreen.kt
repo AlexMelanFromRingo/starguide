@@ -203,14 +203,22 @@ private fun Failed(f: SolveOutcomeUi.Failed, onRetry: () -> Unit, pick: () -> Un
     val c = LocalNightColors.current
     val cancelled = f.kind == SolveFailure.CANCELLED
     Panel(Modifier.padding(top = 12.dp).testTag("solve_failed"), border = if (cancelled) null else c.bad) {
+        // заголовок и советы — по виду отказа: при 150 найденных звёздах «снимите хотя бы 10 звёзд» не поможет
+        val advice = failureAdvice(f.kind, f.detectedStars)
         Text(
-            if (cancelled) f.reason else stringResource(R.string.proc_solve_failed, f.reason),
+            when {
+                cancelled -> f.reason
+                advice.title != null -> stringResource(advice.title)
+                else -> stringResource(R.string.proc_solve_failed, f.reason)
+            },
             style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.testTag("solve_failed_title"),
         )
         if (!cancelled) {
             if (f.detectedStars > 0) Muted(pluralStringResource(R.plurals.proc_stars_found, f.detectedStars, f.detectedStars), Modifier.padding(top = 4.dp))
+            advice.text?.let { Text(stringResource(it), Modifier.padding(top = 6.dp)) }
             Text(stringResource(R.string.proc_tips_title), Modifier.padding(top = 10.dp), fontWeight = FontWeight.SemiBold)
-            for (tip in listOf(R.string.proc_tip_stars, R.string.proc_tip_light, R.string.proc_tip_focal, R.string.proc_tip_focus)) {
+            for (tip in advice.tips) {
                 Muted("• " + stringResource(tip), Modifier.padding(top = 4.dp))
             }
         }
@@ -218,5 +226,26 @@ private fun Failed(f: SolveOutcomeUi.Failed, onRetry: () -> Unit, pick: () -> Un
             PrimaryButton(stringResource(R.string.action_retry), onRetry, Modifier.testTag("solve_retry"))
             SecondaryButton(stringResource(R.string.proc_pick_another), pick)
         }
+    }
+}
+
+/** Что сказать при отказе распознавания: заголовок (null — причина из ядра), пояснение и советы. */
+internal class FailureAdvice(val title: Int?, val text: Int?, val tips: List<Int>)
+
+/** Звёзд достаточно для распознавания: дело не в их количестве, а в масштабе или кадрировании. */
+internal const val ENOUGH_STARS = 20
+
+internal fun failureAdvice(kind: SolveFailure, stars: Int): FailureAdvice {
+    val fewTips = listOf(R.string.proc_tip_stars, R.string.proc_tip_light, R.string.proc_tip_focus)
+    return when (kind) {
+        SolveFailure.NO_MATCH, SolveFailure.TIMEOUT ->
+            if (stars >= ENOUGH_STARS) {
+                FailureAdvice(R.string.proc_fail_nomatch_title, R.string.proc_fail_nomatch_text, listOf(R.string.proc_tip_fov, R.string.proc_tip_focal, R.string.proc_tip_focus))
+            } else {
+                FailureAdvice(R.string.proc_fail_few_title, null, fewTips)
+            }
+        SolveFailure.TOO_FEW_STARS, SolveFailure.EMPTY -> FailureAdvice(R.string.proc_fail_few_title, null, fewTips)
+        SolveFailure.OVEREXPOSED -> FailureAdvice(R.string.proc_fail_bright_title, null, listOf(R.string.proc_tip_exposure, R.string.proc_tip_light))
+        else -> FailureAdvice(null, null, listOf(R.string.proc_tip_stars, R.string.proc_tip_light, R.string.proc_tip_focal, R.string.proc_tip_focus))
     }
 }

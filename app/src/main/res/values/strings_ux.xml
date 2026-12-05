@@ -32,4 +32,10 @@
     <string name="plan_no_window_text">Clouds or a bright sky all night: the forecast has no hour worth shooting.</string>
     <string name="plan_targets_anyway">Targets anyway (%1$d)</string>
     <string name="atlas_best_note">By altitude only; the Plan picks the best time by weather.</string>
+    <string name="proc_fail_nomatch_title">Stars found, but they don’t match the atlas</string>
+    <string name="proc_fail_nomatch_text">There are plenty of stars, so the usual cause is the scale: recognition expects the full frame of the lens the photo was taken with.</string>
+    <string name="proc_fail_few_title">Too few stars to recognise</string>
+    <string name="proc_fail_bright_title">The frame is too bright</string>
+    <string name="proc_tip_fov">Check the field of view: use the original, uncropped photo — a crop, digital zoom or a screenshot changes the scale.</string>
+    <string name="proc_tip_exposure">A shorter exposure or lower ISO, so the sky background stays dark.</string>
 </resources>
