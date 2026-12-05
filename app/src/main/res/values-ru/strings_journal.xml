@@ -23,7 +23,7 @@
     <string name="journal_progress_constellations">Созвездия</string>
     <string name="journal_progress_hours">Накопление</string>
     <string name="journal_progress_value">%1$d/%2$d</string>
-    <string name="journal_hours_value">%1$s ч</string>
+    <string name="journal_hours_value">%1$s ч</string>
     <string name="journal_loading">Загрузка журнала…</string>
     <string name="journal_empty_title">Записей пока нет</string>
     <string name="journal_empty_text">Нажмите +, чтобы записать съёмку: объект, дату, настройки камеры, фото и заметки. Здесь же копится прогресс по Мессье и созвездиям.</string>
@@ -59,7 +59,7 @@
     <string name="journal_change_time">Изменить время</string>
     <string name="journal_section_settings">Камера и настройки</string>
     <string name="journal_field_lens">Камера / объектив</string>
-    <string name="journal_field_lens_hint">напр. основная 1×, 24 мм f/1,7</string>
+    <string name="journal_field_lens_hint">напр. основная 1×, 24 мм f/1,7</string>
     <string name="journal_field_exposure">Выдержка, с</string>
     <string name="journal_field_iso">ISO</string>
     <string name="journal_field_frames">Кадров</string>
@@ -83,11 +83,11 @@
     <string name="journal_entry_data">Данные</string>
     <string name="journal_entry_date">Дата съёмки</string>
     <string name="journal_entry_focal">Фокусное расстояние</string>
-    <string name="journal_mm">%1$s мм</string>
+    <string name="journal_mm">%1$s мм</string>
     <string name="journal_entry_exposure">Выдержка</string>
     <string name="journal_entry_frames">Кадры</string>
     <string name="journal_entry_integration">Общее накопление</string>
-    <string name="journal_entry_location">Место (≈1 км)</string>
+    <string name="journal_entry_location">Место (≈1 км)</string>
     <string name="journal_entry_bortle">Небо</string>
     <string name="journal_bortle_value">Бортль %1$d — %2$s</string>
     <string name="journal_entry_solved">Центр снимка</string>
@@ -103,6 +103,6 @@
     <string name="journal_edit">Изменить</string>
     <string name="journal_delete_title">Удалить запись?</string>
     <string name="journal_delete_text">Запись «%1$s» будет удалена из журнала. Фото останутся в галерее.</string>
-    <string name="journal_duration_h_min">%1$d ч %2$d мин</string>
-    <string name="journal_duration_min">%1$d мин</string>
+    <string name="journal_duration_h_min">%1$d ч %2$d мин</string>
+    <string name="journal_duration_min">%1$d мин</string>
 </resources>

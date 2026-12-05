@@ -247,7 +247,7 @@ private fun Running(run: StackRun.Running, onCancel: () -> Unit) {
             color = c.accent,
             trackColor = c.line,
         )
-        Text("${(run.fraction * 100).toInt().coerceIn(0, 100)} %", Modifier.padding(top = 4.dp), color = c.dim)
+        Text(stringResource(R.string.plan_pct, (run.fraction * 100).toInt().coerceIn(0, 100)), Modifier.padding(top = 4.dp), color = c.dim)
         Muted(stringResource(R.string.proc_stack_background), Modifier.padding(top = 8.dp))
         Box(Modifier.padding(top = 10.dp)) { SecondaryButton(stringResource(R.string.action_cancel), onCancel, Modifier.testTag("stack_cancel")) }
     }

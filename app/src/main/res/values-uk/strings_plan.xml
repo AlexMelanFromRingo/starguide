@@ -5,7 +5,7 @@
     <string name="plan_weather_err_timeout">Сервіс погоди не відповів вчасно</string>
     <string name="plan_weather_err_server">Сервіс погоди повернув помилку</string>
     <string name="plan_weather_err_format">Незрозуміла відповідь сервісу погоди</string>
-    <string name="plan_pct">%1$d %%</string>
+    <string name="plan_pct">%1$d %%</string>
     <string name="plan_night_of">Ніч %1$s</string>
     <string name="plan_night">Ніч</string>
     <string name="plan_bad_date">Невідома дата</string>
@@ -60,8 +60,8 @@
     <string name="plan_targets_title">Цілі</string>
     <string name="plan_targets_none">Підхожих цілей немає: небо надто світле або хмарне</string>
     <string name="plan_target_best">Найкраще о %1$s · %2$d° · %3$s</string>
-    <string name="plan_exposure_short">%1$s × %2$d · ISO %3$d</string>
-    <string name="plan_exposure_line">%1$s с × %2$d, ISO %3$d</string>
+    <string name="plan_exposure_short">%1$s × %2$d · ISO %3$d</string>
+    <string name="plan_exposure_line">%1$s с × %2$d, ISO %3$d</string>
     <string name="plan_point">Навести</string>
     <string name="plan_shoot">Зняти</string>
     <string name="plan_open_object">відкрити картку об\'єкта</string>
@@ -103,7 +103,7 @@
     <string name="plan_moon_rise">Схід Місяця</string>
     <string name="plan_moon_set">Захід Місяця</string>
     <string name="plan_moonless_hours">Темних годин без Місяця</string>
-    <string name="plan_hours_value">%1$s год</string>
+    <string name="plan_hours_value">%1$s год</string>
     <string name="plan_weather_by_hour">Погода погодинно</string>
     <string name="plan_col_time">Час</string>
     <string name="plan_col_score">Оцінка</string>
@@ -113,8 +113,8 @@
     <string name="plan_cloud_layers">Н%1$d · С%2$d · В%3$d</string>
     <string name="plan_temp">%1$s°</string>
     <string name="plan_dew_point">роса %1$s°</string>
-    <string name="plan_kmh">%1$s км/год</string>
-    <string name="plan_precip">опади %1$d %%</string>
+    <string name="plan_kmh">%1$s км/год</string>
+    <string name="plan_precip">опади %1$d %%</string>
     <string name="plan_event_title">Ніч для зйомки · оцінка %1$d</string>
     <string name="plan_desc_dark">Темрява: %1$s–%2$s</string>
     <string name="plan_desc_window">Ясне вікно: %1$s–%2$s, хмарність близько %3$s</string>

@@ -21,7 +21,7 @@
     <string name="cap_recommend_done">NPF %1$s для этой цели и объектива; %2$s</string>
     <string name="cap_start">Начать серию</string>
     <string name="cap_cancel">Остановить</string>
-    <string name="cap_phase_delay">Старт через %1$d с — не трогайте телефон</string>
+    <string name="cap_phase_delay">Старт через %1$d с — не трогайте телефон</string>
     <string name="cap_phase_exposing">Кадр %1$d из %2$d · экспозиция</string>
     <string name="cap_phase_saving">Кадр %1$d из %2$d · сохранение</string>
     <string name="cap_phase_waiting">Кадр %1$d из %2$d · пауза</string>

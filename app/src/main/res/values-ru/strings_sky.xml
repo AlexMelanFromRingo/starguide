@@ -30,7 +30,7 @@
     <string name="sky_mode_map">Карта</string>
     <string name="sky_frame">Кадр</string>
     <string name="sky_frame_none">Без рамки</string>
-    <string name="sky_lens_mm">%1$s мм</string>
+    <string name="sky_lens_mm">%1$s мм</string>
     <string name="sky_fov">Поле</string>
     <string name="sky_fov_title">Подстройка поля зрения</string>
     <string name="sky_fov_text">Если звёзды на экране расходятся с подписями к краям — подстройте масштаб, пока не совпадут.</string>

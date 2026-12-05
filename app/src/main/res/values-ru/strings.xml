@@ -68,7 +68,7 @@
     <string name="about_text">Звёздный гид планирует ночи для астрофото, наводит телефон на цели, снимает и складывает кадры, распознаёт небо на снимках. Всё считается на телефоне, интернет нужен только для прогноза погоды.</string>
     <string name="about_version">Версия %1$s</string>
     <string name="about_privacy_title">Приватность</string>
-    <string name="about_privacy">Без аккаунтов, рекламы и аналитики. Координаты хранятся только на телефоне. В запрос погоды к Open-Meteo уходят координаты, округлённые до 0,01° (около 1 км). Журнал и снимки остаются на устройстве, пока вы сами их не экспортируете.</string>
+    <string name="about_privacy">Без аккаунтов, рекламы и аналитики. Координаты хранятся только на телефоне. В запрос погоды к Open-Meteo уходят координаты, округлённые до 0,01° (около 1 км). Журнал и снимки остаются на устройстве, пока вы сами их не экспортируете.</string>
     <string name="about_licenses_title">Данные и библиотеки</string>
     <string name="about_lic_astronomy">Astronomy Engine — Don Cross, лицензия MIT: положения Солнца, Луны и планет</string>
     <string name="about_lic_d3">d3-celestial — Olaf Frohn, лицензия BSD-3: звёзды, созвездия, каталоги Мессье и NGC</string>
@@ -86,10 +86,10 @@
     <string name="mycam_front">фронтальная</string>
     <string name="mycam_not_openable">напрямую приложениям недоступна</string>
     <string name="mycam_focal">Фокусное расстояние</string>
-    <string name="mycam_focal_value">%1$s мм (≈ %2$s мм экв.)</string>
+    <string name="mycam_focal_value">%1$s мм (≈ %2$s мм экв.)</string>
     <string name="mycam_aperture">Диафрагма</string>
     <string name="mycam_sensor">Матрица</string>
-    <string name="mycam_sensor_value">%1$s × %2$s мм, пиксель %3$s мкм</string>
+    <string name="mycam_sensor_value">%1$s × %2$s мм, пиксель %3$s мкм</string>
     <string name="mycam_resolution">Размер снимка</string>
     <string name="mycam_iso">ISO</string>
     <string name="mycam_exposure">Выдержка</string>
@@ -103,10 +103,10 @@
     <string name="mycam_verdict_nomanual">Ручной выдержки для приложений нет. Снимайте в штатном Pro / Expert RAW, затем «Сложить из галереи» и «Распознать» здесь.</string>
     <string name="mycam_probe">Проверить длинную выдержку</string>
     <string name="mycam_probe_running">Снимаю пробный кадр %1$s… не двигайте телефон</string>
-    <string name="mycam_probe_ok">Запрошено %1$s, камера применила %2$s (ISO %3$s).</string>
+    <string name="mycam_probe_ok">Запрошено %1$s, камера применила %2$s (ISO %3$s).</string>
     <string name="mycam_probe_fail">Проверка не удалась: %1$s</string>
     <string name="mycam_need_camera">Для проверки нужно разрешение на камеру.</string>
-    <string name="unit_seconds">%1$s с</string>
+    <string name="unit_seconds">%1$s с</string>
     <string name="capture_check_title">Сначала проверьте камеру</string>
     <string name="capture_check_text">Samsung и другие производители часто ограничивают сторонним приложениям ручную выдержку и доступ к телеобъективам. Откройте «Моя камера», чтобы увидеть реальные ограничения этого телефона и проверить длинную выдержку.</string>
 </resources>
