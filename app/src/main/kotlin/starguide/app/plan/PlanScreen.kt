@@ -84,6 +84,7 @@ import starguide.app.ui.components.Panel
 import starguide.app.ui.components.PrimaryButton
 import starguide.app.ui.components.SecondaryButton
 import starguide.app.ui.components.SectionTitle
+import starguide.app.ui.components.WarningText
 import starguide.app.ui.currentLocale
 import starguide.app.ui.rememberFmt
 import starguide.app.ui.theme.BigNumber
@@ -156,7 +157,7 @@ fun PlanScreen(nav: Nav, onPlace: () -> Unit) {
                             secondary = stringResource(R.string.notify_turn_off),
                         ) { scope.launch { container.settings.update { it.copy(notifyEnabled = false) } } }
                     }
-                    if (ui.failed) item("failed") { Text(stringResource(R.string.plan_calc_failed), color = LocalNightColors.current.bad, modifier = Modifier.padding(top = 8.dp)) }
+                    if (ui.failed) item("failed") { WarningText(stringResource(R.string.plan_calc_failed), Modifier.padding(top = 8.dp), error = true) }
                     ui.tonight?.let { n ->
                         item("hours") {
                             SectionTitle(stringResource(R.string.plan_hours_title))
@@ -208,7 +209,7 @@ internal fun ExportMessage(r: ExportResult?, minScore: Int, modifier: Modifier =
         ExportResult.NO_CALENDAR -> stringResource(R.string.plan_no_calendar)
         ExportResult.DONE, null -> return
     }
-    Text(text, modifier, color = LocalNightColors.current.mid, style = MaterialTheme.typography.bodyMedium)
+    WarningText(text, modifier)
 }
 
 /** Язык `core` следует за языком интерфейса; ViewModel пересобирает тексты при его смене. */
@@ -279,7 +280,7 @@ internal fun NightSummary(n: CalendarNight, fmt: Fmt) {
         ScoreBadge(n.score, n.hasForecast)
     }
     if (nb.kind != NightKind.NORMAL) {
-        Text(nb.kind.description, color = c.mid, modifier = Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium)
+        Text(nb.kind.description, color = c.warn, modifier = Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium)
     }
     Muted(
         stringResource(R.string.plan_sun_line, fmt.time(nb.sunset), fmt.time(nb.sunrise)),
@@ -322,13 +323,13 @@ internal fun ScoreBadge(score: Int, hasForecast: Boolean, modifier: Modifier = M
         modifier
             .widthIn(min = 64.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (hasForecast) fill else c.panel)
+            .background(if (hasForecast) c.scoreFill(score) else c.panel)
             .border(1.dp, fill, RoundedCornerShape(12.dp))
             .padding(horizontal = 10.dp, vertical = 6.dp)
             .semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val ink = if (hasForecast && score >= 20) c.bg else c.ink
+        val ink = if (hasForecast) c.onScore(score) else c.ink
         Text(score.toString(), style = BigNumber.copy(fontSize = 28.sp, lineHeight = 30.sp), color = ink)
         Text(label, fontSize = 11.sp, color = ink, maxLines = 1)
     }
@@ -364,9 +365,9 @@ private fun WeatherStatus(w: WeatherState, now: Instant, refreshing: Boolean, on
                     Modifier.testTag("weatherReady"),
                 )
                 is WeatherState.Error -> {
-                    Text(
+                    WarningText(
                         stringResource(R.string.plan_forecast_unavailable) + ": " + stringResource(w.messageRes),
-                        color = c.bad, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("weatherError"),
+                        Modifier.testTag("weatherError"), error = true,
                     )
                     w.cached?.let { Muted(stringResource(R.string.plan_weather_cached, forecastAge(it.fetchedAt, now))) }
                 }
@@ -431,11 +432,11 @@ private fun HourCell(h: HourScore, fmt: Fmt, current: Boolean) {
         val t = h.time.atZone(fmt.zone)
         Text(if (t.minute == 0) t.hour.toString() else fmt.time(h.time), fontSize = 12.sp, color = if (current) c.accent else c.dim, maxLines = 1)
         Box(
-            Modifier.padding(top = 2.dp).fillMaxWidth().height(34.dp).clip(RoundedCornerShape(6.dp)).background(fill)
+            Modifier.padding(top = 2.dp).fillMaxWidth().height(34.dp).clip(RoundedCornerShape(6.dp)).background(c.scoreFill(h.score))
                 .then(if (current) Modifier.border(2.dp, c.accent, RoundedCornerShape(6.dp)) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            Text(h.score.toString(), color = if (h.score >= 20) c.bg else c.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(h.score.toString(), color = if (h.score >= 20) c.onScore(h.score) else c.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
         Text(cloud?.let { "$it%" } ?: "—", fontSize = 11.sp, color = c.dim, modifier = Modifier.padding(top = 2.dp), maxLines = 1)
         Box(Modifier.padding(top = 2.dp).size(6.dp).clip(CircleShape).background(if (h.dewRisk) c.accent else Color.Transparent))
@@ -472,7 +473,7 @@ private fun WindowsPanel(windows: List<ScoreWindow>, fmt: Fmt, astronomyOnly: Bo
 internal fun ScorePill(score: Int, modifier: Modifier = Modifier) {
     val c = LocalNightColors.current
     val fill = c.score(score)
-    Surface(modifier, shape = RoundedCornerShape(99.dp), color = fill, contentColor = if (score >= 20) c.bg else c.ink) {
+    Surface(modifier, shape = RoundedCornerShape(99.dp), color = c.scoreFill(score), contentColor = c.onScore(score), border = if (c.red) BorderStroke(1.dp, fill) else null) {
         Text(score.toString(), Modifier.padding(horizontal = 10.dp, vertical = 2.dp), fontWeight = FontWeight.Bold, fontSize = 14.sp)
     }
 }
@@ -598,7 +599,7 @@ private fun DayCell(n: CalendarNight, fmt: Fmt, tonight: LocalDate?, modifier: M
     val isTonight = date == tonight
     val fill = c.score(n.score)
     val filled = n.hasForecast
-    val ink = if (filled && n.score >= 20) c.bg else c.ink
+    val ink = if (filled) c.onScore(n.score) else c.ink
     val shape = RoundedCornerShape(8.dp)
     val events = n.events.size
     val desc = buildString {
@@ -615,7 +616,7 @@ private fun DayCell(n: CalendarNight, fmt: Fmt, tonight: LocalDate?, modifier: M
             .padding(2.dp)
             .alpha(if (past) 0.4f else 1f)
             .clip(shape)
-            .background(if (filled) fill else c.panel)
+            .background(if (filled) c.scoreFill(n.score) else c.panel)
             .drawBehind {
                 if (!filled) {
                     // штриховка «без прогноза»: цвет оценки по астрономии
@@ -651,7 +652,7 @@ private fun CalendarLegend(modifier: Modifier = Modifier) {
     val c = LocalNightColors.current
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (s in intArrayOf(80, 55, 30, 0)) Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(c.score(s)))
+            for (s in intArrayOf(80, 55, 30, 0)) Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(c.scoreFill(s)).border(1.dp, c.score(s), RoundedCornerShape(3.dp)))
             Muted(stringResource(R.string.plan_legend_score))
         }
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {

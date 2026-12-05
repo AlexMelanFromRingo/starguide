@@ -58,6 +58,7 @@ import starguide.app.ui.NewEntryRoute
 import starguide.app.ui.ObjectRoute
 import starguide.app.ui.SkyRoute
 import starguide.app.ui.SubTopBar
+import starguide.app.ui.components.WarningText
 import starguide.app.ui.components.EmptyState
 import starguide.app.ui.components.KeyValue
 import starguide.app.ui.components.Muted
@@ -142,7 +143,7 @@ fun ObjectScreen(nav: Nav, id: String, onPlace: () -> Unit) {
                     )
                 }
                 if (item.kind == AtlasKind.SUN) {
-                    item(key = "sun") { Panel(border = LocalNightColors.current.bad) { Text(stringResource(R.string.atlas_sun_warning), color = LocalNightColors.current.bad) } }
+                    item(key = "sun") { Panel(border = LocalNightColors.current.error) { WarningText(stringResource(R.string.atlas_sun_warning), error = true) } }
                 }
                 val description = item.dso?.description.orEmpty()
                 if (description.isNotBlank()) {

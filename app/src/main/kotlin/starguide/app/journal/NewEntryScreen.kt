@@ -75,6 +75,7 @@ import starguide.app.ui.components.Muted
 import starguide.app.ui.components.PrimaryButton
 import starguide.app.ui.components.SecondaryButton
 import starguide.app.ui.components.SectionTitle
+import starguide.app.ui.components.WarningText
 import starguide.app.ui.rememberFmt
 import starguide.app.ui.theme.LocalNightColors
 import java.time.Instant
@@ -242,7 +243,7 @@ private fun EntryForm(vm: EntryFormViewModel, zone: ZoneId, onSave: () -> Unit) 
             if (FormError.ISO in vm.errors) add(stringResource(R.string.journal_field_iso) + ": " + stringResource(R.string.journal_err_iso))
             if (FormError.FRAMES in vm.errors) add(stringResource(R.string.journal_field_frames) + ": " + stringResource(R.string.journal_err_frames))
         }
-        for (err in fieldErrors) Text(err, color = c.bad, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+        for (err in fieldErrors) WarningText(err, Modifier.padding(top = 4.dp), error = true)
         vm.integrationPreview()?.let { Muted(stringResource(R.string.journal_total, durationText(it)), Modifier.padding(top = 6.dp)) }
 
         // --- оценка ---
@@ -264,9 +265,9 @@ private fun EntryForm(vm: EntryFormViewModel, zone: ZoneId, onSave: () -> Unit) 
         )
 
         if (vm.saveFailed) {
-            Text(
+            WarningText(
                 stringResource(R.string.journal_save_failed, stringResource(if (vm.saveTooLarge) R.string.journal_too_large else R.string.journal_file_error)),
-                color = c.bad, modifier = Modifier.padding(top = 12.dp),
+                Modifier.padding(top = 12.dp), error = true,
             )
         }
         PrimaryButton(

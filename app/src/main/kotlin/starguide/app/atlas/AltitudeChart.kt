@@ -61,7 +61,16 @@ internal fun darknessLevel(sunAltDeg: Double): Int = when {
 }
 
 /** Цвет фона для степени темноты: светлее в сумерках, фон приложения — в полной темноте (в красном режиме — оттенки красного). */
-internal fun bandColor(level: Int, c: NightColors): Color = when (level) {
+internal fun bandColor(level: Int, c: NightColors): Color = if (c.red) {
+    // на чёрном смесь с тёмным красным почти неразличима: ступени прозрачности основного красного
+    when (level) {
+        0 -> c.ink.copy(alpha = 0.34f)
+        1 -> c.ink.copy(alpha = 0.23f)
+        2 -> c.ink.copy(alpha = 0.14f)
+        3 -> c.ink.copy(alpha = 0.07f)
+        else -> c.bg
+    }
+} else when (level) {
     0 -> lerp(c.bg, c.dim, 0.32f)
     1 -> lerp(c.bg, c.dim, 0.22f)
     2 -> lerp(c.bg, c.dim, 0.13f)
