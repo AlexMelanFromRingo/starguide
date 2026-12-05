@@ -34,7 +34,13 @@ class LiveCaptureTest {
 
     @org.junit.Before fun setUp() = kotlinx.coroutines.Dispatchers.setMain(main)
 
+    /** Хозяин моделей теста: очищается до снятия главного диспетчера, чтобы корутины моделей не пережили тест. */
+    private val store = androidx.lifecycle.ViewModelStore()
+
     @org.junit.After fun tearDown() {
+        // сначала дать модели закончить afterSeries() в «главном» потоке, затем отменить её scope
+        runBlocking { kotlinx.coroutines.delay(200) }
+        store.clear()
         kotlinx.coroutines.Dispatchers.resetMain()
         main.close()
     }
@@ -80,7 +86,12 @@ class LiveCaptureTest {
             }
             override fun newManualCamera(): ManualCamera = cam
         }
-        val vm = CaptureViewModel(c, "M42", c.sessionsDir)
+        val vm = androidx.lifecycle.ViewModelProvider(
+            store,
+            androidx.lifecycle.viewmodel.viewModelFactory {
+                androidx.lifecycle.viewmodel.initializer { CaptureViewModel(c, "M42", c.sessionsDir) }
+            },
+        )[CaptureViewModel::class.java]
         withTimeout(10_000) { vm.ui.first { !it.loading } }
         // android.util.Size в JVM-тестах — заглушка, поэтому объектив S26 (физическая основная камера) задаём напрямую
         val lens = starguide.core.optics.CameraLens("5", "1x · 23 mm f/1.4", 6.5, 1.4, 9.792, 7.344, 4080, 3060, 9, 3200, 43_219e-9, 0.255098784, true, true, 1.0, "5")
