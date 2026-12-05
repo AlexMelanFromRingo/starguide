@@ -86,6 +86,20 @@ class NetworkAndPlaceTest {
         assertTrue("$ms мс", ms < 5_000)
     }
 
+    /** Ошибки геолокации — типизированные: экран сопоставляет причину со своей строкой, а не разбирает текст. */
+    @Test
+    fun locationErrorsAreTypedWithALocalizedFallbackMessage() {
+        L10n.lang = Lang.EN
+        val off = starguide.app.data.LocationFailure(starguide.app.data.LocationFailure.Reason.DISABLED)
+        assertEquals(starguide.app.data.LocationFailure.Reason.DISABLED, off.reason)
+        assertEquals("location is turned off in phone settings", off.message)
+        L10n.lang = Lang.UK
+        assertEquals("немає сигналу GPS", starguide.app.data.LocationFailure(starguide.app.data.LocationFailure.Reason.NO_SIGNAL).message)
+        // без разрешения — по-прежнему SecurityException (диалог показывает просьбу о разрешении)
+        assertTrue(starguide.app.data.LocationPermissionException() is SecurityException)
+        assertEquals("немає дозволу на геолокацію", starguide.app.data.LocationPermissionException().message)
+    }
+
     @Test
     fun gpsPlaceNameFollowsTheInterfaceLanguage() {
         L10n.lang = Lang.EN
