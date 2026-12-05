@@ -316,6 +316,7 @@ private fun TonightDetails(t: ObjectTonight, fmt: Fmt, directions: List<String>)
                 stringResource(R.string.atlas_best_value, fmt.time(it), degText(v.bestAltDeg), directionOf(v.bestAzDeg, directions)),
                 valueColor = c.accent,
             )
+            Muted(stringResource(R.string.atlas_best_note))
         }
     } else {
         Text(stringResource(R.string.atlas_no_window, minAlt), color = c.mid, modifier = Modifier.padding(vertical = 3.dp))

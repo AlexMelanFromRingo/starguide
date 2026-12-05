@@ -27,4 +27,9 @@
     <string name="journal_keep_editing">Keep editing</string>
     <string name="atlas_marked">Marked as shot</string>
     <string name="atlas_marked_edit">Edit</string>
+    <string name="plan_target_best_weather">Best by weather %1$s · %2$d° · %3$s</string>
+    <string name="plan_no_window_title">No good window tonight</string>
+    <string name="plan_no_window_text">Clouds or a bright sky all night: the forecast has no hour worth shooting.</string>
+    <string name="plan_targets_anyway">Targets anyway (%1$d)</string>
+    <string name="atlas_best_note">By altitude only; the Plan picks the best time by weather.</string>
 </resources>

@@ -136,11 +136,8 @@ object TargetRanker {
     }
 
     private fun reason(ns: NightSky, target: Target, vis: Visibility, prox: Double, notShot: Boolean, penalized: Boolean): String {
+        // время, высота и сторона лучшего момента — отдельной строкой карточки, здесь их не повторяем
         val parts = ArrayList<String>()
-        val time = vis.best?.let { hhmm(it, ns.night.zone) } ?: "—"
-        val alt = L10n.num(vis.bestAltDeg, 0)
-        val dir = Compass.name(vis.bestAzDeg)
-        parts += tr("best at $time, $alt° high ($dir)", "лучше всего в $time на высоте $alt° ($dir)", "найкраще о $time на висоті $alt° ($dir)")
         val sep = vis.moonSeparationDeg
         if (prox > 0.25 && sep != null) {
             val s = L10n.num(sep, 0)
@@ -150,7 +147,7 @@ object TargetRanker {
         }
         if (target is Target.Planet) {
             parts += tr("short exposures at low ISO, longest lens", "короткая выдержка и низкий ISO, самый длинный объектив",
-                "коротка витримка й низьке ISO, найдовший об'єктив")
+                "коротка витримка й низьке ISO, найдовший об’єктив")
         }
         if (notShot) parts += tr("not photographed yet", "ещё не снимали", "ще не знімали")
         if (penalized) parts += tr("faint for a light-polluted sky", "тусклый для засвеченного неба", "тьмяний для засвіченого неба")

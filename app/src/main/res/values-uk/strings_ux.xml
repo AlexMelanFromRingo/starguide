@@ -27,4 +27,9 @@
     <string name="journal_keep_editing">Продовжити редагування</string>
     <string name="atlas_marked">Позначено як зняте</string>
     <string name="atlas_marked_edit">Змінити</string>
+    <string name="plan_target_best_weather">Найкраще за погодою о %1$s · %2$d° · %3$s</string>
+    <string name="plan_no_window_title">Доброго вікна цієї ночі немає</string>
+    <string name="plan_no_window_text">Усю ніч хмари або світле небо: за прогнозом немає години, придатної для зйомки.</string>
+    <string name="plan_targets_anyway">Цілі все одно (%1$d)</string>
+    <string name="atlas_best_note">Лише за висотою; найкращий час за погодою — у «Плані».</string>
 </resources>

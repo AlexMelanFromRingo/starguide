@@ -146,7 +146,7 @@ private fun NightContent(nav: Nav, day: LocalDate, onPlace: () -> Unit) {
                 item("hours") { HourTable(n, fmt) }
                 item("targetsTitle") { SectionTitle(stringResource(R.string.plan_targets_title)) }
                 if (n.topTargets.isEmpty()) item("noTargets") { Panel { Muted(stringResource(R.string.plan_targets_none)) } }
-                items(n.topTargets, key = { "t_" + it.target.id }) { r -> TargetCard(r, fmt, nav, Modifier.padding(bottom = 8.dp)) }
+                items(n.topTargets, key = { "t_" + it.target.id }) { r -> TargetCard(r, fmt, nav, Modifier.padding(bottom = 8.dp), byWeather = n.hasForecast) }
                 item("events") {
                     SectionTitle(stringResource(R.string.plan_events_title))
                     EventsPanel(n.events, fmt)
