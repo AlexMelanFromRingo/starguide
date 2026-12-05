@@ -18,7 +18,6 @@
     <string name="sky_calibrate_title">Compass calibration</string>
     <string name="sky_calibrate_text">Put a bright star, planet or the Moon in the centre of the crosshair, hold still and pick it below. The first object corrects the direction; a second one at least 20° away also corrects tilt.</string>
     <string name="sky_calibrate_item">%1$s — %2$s° %3$s, %4$s° from the crosshair</string>
-    <string name="sky_calibrate_none">No bright objects above the horizon right now.</string>
     <string name="sky_calibrate_live_only">Calibration works only in real time — return the time slider to “Now”.</string>
     <string name="sky_calibrate_reset">Reset calibration</string>
     <string name="sky_calibrated">Compass calibrated (%1$d)</string>
@@ -31,7 +30,6 @@
     <string name="sky_frame">Frame</string>
     <string name="sky_frame_none">No frame</string>
     <string name="sky_lens_mm">%1$s mm</string>
-    <string name="sky_fov">Field</string>
     <string name="sky_fov_title">Field of view adjustment</string>
     <string name="sky_fov_text">If stars on the screen drift away from their labels towards the edges, adjust the scale until they match.</string>
     <string name="sky_compass_warning">The compass is inaccurate: move the phone in a figure-8, away from metal, or calibrate by a star.</string>

@@ -14,6 +14,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -54,17 +56,8 @@ private val TABS = listOf(
 
 private fun NavDestination?.isTab(cls: KClass<*>) = this?.hierarchy?.any { it.hasRoute(cls) } == true
 
-/**
- * Вкладка, к которой относится верх стека: последний корень вкладки в [stack]. Вложенные экраны (карточка ночи,
- * объекта, записи) принадлежат вкладке, поверх которой открыты. Null — стек пуст.
- */
-internal fun currentTabIndex(stack: List<NavDestination>): Int? {
-    for (d in stack.asReversed()) {
-        val i = TABS.indexOfFirst { d.hasRoute(it.cls) }
-        if (i >= 0) return i
-    }
-    return null
-}
+/** Индекс вкладки, корнем которой является [d]; null — вложенный экран (карточка ночи, объекта, записи). */
+internal fun tabIndexOf(d: NavDestination): Int? = TABS.indexOfFirst { d.hasRoute(it.cls) }.takeIf { it >= 0 }
 
 /** Действия навигации, доступные экранам. */
 class Nav(private val controller: NavHostController) {
@@ -116,8 +109,13 @@ fun AppRoot() {
     val nav = remember(controller) { Nav(controller) }
     val entry by controller.currentBackStackEntryAsState()
     val dest = entry?.destination
-    val stack by controller.currentBackStack.collectAsStateWithLifecycle()
-    val currentTab = currentTabIndex(stack.map { it.destination })
+    // текущая вкладка — последний открытый корень вкладки: вложенные экраны принадлежат вкладке, поверх которой открыты
+    var currentTab by rememberSaveable { mutableStateOf<Int?>(null) }
+    DisposableEffect(controller) {
+        val listener = NavController.OnDestinationChangedListener { _, d, _ -> tabIndexOf(d)?.let { currentTab = it } }
+        controller.addOnDestinationChangedListener(listener)
+        onDispose { controller.removeOnDestinationChangedListener(listener) }
+    }
     val scope = rememberCoroutineScope()
     var placeDialog by rememberSaveable { mutableStateOf(false) }
     val c = LocalNightColors.current
