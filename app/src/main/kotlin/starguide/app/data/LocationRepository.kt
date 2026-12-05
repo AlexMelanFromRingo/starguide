@@ -17,8 +17,37 @@ import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 
+/**
+ * Почему место не определилось — для интерфейса (текст подбирает экран по [reason]; [message] — запасной текст
+ * на текущем языке `core`).
+ */
+class LocationFailure(val reason: Reason) : IllegalStateException(reason.text()) {
+    enum class Reason {
+        /** Службы геолокации на телефоне нет. */
+        NO_SERVICE,
+
+        /** Геолокация выключена в настройках телефона, последнего известного места нет. */
+        DISABLED,
+
+        /** Сигнала нет: за отведённое время ни одного отсчёта, последнего известного места нет. */
+        NO_SIGNAL;
+
+        fun text(): String = when (this) {
+            NO_SERVICE -> L10n.tr("no location service", "службы геолокации нет", "служби геолокації немає")
+            DISABLED -> L10n.tr("location is turned off in phone settings", "геолокация выключена в настройках телефона", "геолокацію вимкнено в налаштуваннях телефона")
+            NO_SIGNAL -> L10n.tr("no GPS signal", "нет сигнала GPS", "немає сигналу GPS")
+        }
+    }
+}
+
+/** Нет разрешения на геолокацию (по-прежнему [SecurityException] — экран показывает свою просьбу о разрешении). */
+class LocationPermissionException : SecurityException(L10n.tr("no location permission", "нет разрешения на геолокацию", "немає дозволу на геолокацію"))
+
 interface LocationRepository {
-    /** Однократное определение места. Без разрешения — `Result.failure(SecurityException)`. */
+    /**
+     * Однократное определение места. Ошибки: без разрешения — [LocationPermissionException] (это [SecurityException]),
+     * иначе — [LocationFailure] с причиной.
+     */
     suspend fun locate(timeoutMs: Long = 15_000): Result<Place>
     fun hasPermission(): Boolean
 }
@@ -33,11 +62,11 @@ class AndroidLocationRepository(private val context: Context) : LocationReposito
 
     @SuppressLint("MissingPermission")
     override suspend fun locate(timeoutMs: Long): Result<Place> {
-        if (!hasPermission()) return Result.failure(SecurityException(L10n.tr("no location permission", "нет разрешения на геолокацию", "немає дозволу на геолокацію")))
-        val lm = manager ?: return Result.failure(IllegalStateException(L10n.tr("no location service", "службы геолокации нет", "служби геолокації немає")))
+        if (!hasPermission()) return Result.failure(LocationPermissionException())
+        val lm = manager ?: return Result.failure(LocationFailure(LocationFailure.Reason.NO_SERVICE))
         if (!LocationManagerCompat.isLocationEnabled(lm)) {
             return lastKnown(lm)?.let { Result.success(toPlace(it, stale = true)) }
-                ?: Result.failure(IllegalStateException(L10n.tr("location is turned off in phone settings", "геолокация выключена в настройках телефона", "геолокацію вимкнено в налаштуваннях телефона")))
+                ?: Result.failure(LocationFailure(LocationFailure.Reason.DISABLED))
         }
         val providers = buildList {
             if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) add(LocationManager.GPS_PROVIDER)
@@ -48,7 +77,7 @@ class AndroidLocationRepository(private val context: Context) : LocationReposito
             ?: if (providers.size > 1) withTimeoutOrNull(timeoutMs / 2) { current(lm, providers[1]) } else null
         val loc = fix ?: lastKnown(lm)
         return loc?.let { Result.success(toPlace(it, stale = fix == null)) }
-            ?: Result.failure(IllegalStateException(L10n.tr("no GPS signal", "нет сигнала GPS", "немає сигналу GPS")))
+            ?: Result.failure(LocationFailure(LocationFailure.Reason.NO_SIGNAL))
     }
 
     @SuppressLint("MissingPermission")
