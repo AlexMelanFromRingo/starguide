@@ -43,6 +43,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -52,6 +53,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -77,6 +79,8 @@ import starguide.app.ui.components.SecondaryButton
 import starguide.app.ui.components.SectionTitle
 import starguide.app.ui.components.WarningText
 import starguide.app.ui.rememberFmt
+import starguide.app.ui.currentLocale
+import starguide.app.ui.uses24Hour
 import starguide.app.ui.theme.LocalNightColors
 import java.time.Instant
 import java.time.LocalDate
@@ -375,11 +379,27 @@ private fun TimeDialog(at: Instant, zone: ZoneId, onDismiss: () -> Unit, onPick:
     val c = LocalNightColors.current
     val context = LocalContext.current
     val t = at.atZone(zone)
-    val state = rememberTimePickerState(initialHour = t.hour, initialMinute = t.minute, is24Hour = DateFormat.is24HourFormat(context))
+    // тот же формат, что в подписях: 24 ч по-русски и по-украински, по-английски — как в телефоне
+    val state = rememberTimePickerState(initialHour = t.hour, initialMinute = t.minute, is24Hour = uses24Hour(context, currentLocale()))
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = c.panel,
-        text = { TimePicker(state) },
+        // выбранное (час/минута, AM/PM) — заливкой акцента, невыбранное — тусклым текстом без заливки: иначе
+        // невыбранный AM выглядел выбранным
+        text = {
+            TimePicker(
+                state,
+                colors = TimePickerDefaults.colors(
+                    clockDialColor = c.line, clockDialSelectedContentColor = c.onAccent, clockDialContentColor = c.ink,
+                    selectorColor = c.accent, containerColor = c.panel,
+                    periodSelectorBorderColor = c.dim,
+                    periodSelectorSelectedContainerColor = c.accent, periodSelectorContainerColor = Color.Transparent,
+                    periodSelectorSelectedContentColor = c.onAccent, periodSelectorContentColor = c.dim,
+                    timeSelectorSelectedContainerColor = c.accent, timeSelectorContainerColor = c.line,
+                    timeSelectorSelectedContentColor = c.onAccent, timeSelectorContentColor = c.ink,
+                ),
+            )
+        },
         confirmButton = {
             TextButton(onClick = { onPick(state.hour, state.minute); onDismiss() }) { Text(stringResource(R.string.action_ok), color = c.accent) }
         },

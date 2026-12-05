@@ -98,7 +98,7 @@ object CalendarExport {
 
     fun description(context: Context, n: CalendarNight, zone: ZoneId): String {
         val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-        val hm = DateTimeFormatter.ofPattern("HH:mm", locale).withZone(zone)
+        val hm = DateTimeFormatter.ofPattern(if (starguide.app.ui.uses24Hour(context, locale)) "HH:mm" else "h:mm a", locale).withZone(zone)
         fun t(i: Instant?) = i?.let(hm::format) ?: "—"
         val lines = ArrayList<String>()
         val nb = n.night
