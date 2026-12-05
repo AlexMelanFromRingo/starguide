@@ -232,7 +232,11 @@ private fun Settings(vm: CaptureViewModel, ui: CaptureUi) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (l in ui.lenses) Chip(l.label.substringBefore(" · ") + " · " + stringResource(R.string.sky_lens_mm, l.equiv35mm.roundToInt().toString()), l.id == lens.id) { vm.selectLens(l) }
     }
-    if (!lens.supportsManual) Text(stringResource(R.string.cap_lens_no_manual), color = c.mid, modifier = Modifier.padding(top = 4.dp))
+    if (!lens.supportsManual) {
+        // без ручного режима настройки живого режима и серии ни на что не влияют: «Старт» всё равно недоступен
+        Text(stringResource(R.string.cap_lens_no_manual), color = c.mid, modifier = Modifier.padding(top = 4.dp))
+        return
+    }
     if (lens.supportsManual) {
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip(stringResource(R.string.cap_mode_live), s.mode == CaptureMode.LIVE) { vm.update { it.copy(mode = CaptureMode.LIVE, raw = lens.supportsRaw, jpeg = !lens.supportsRaw) } }

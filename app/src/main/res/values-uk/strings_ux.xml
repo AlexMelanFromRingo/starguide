@@ -32,4 +32,10 @@
     <string name="plan_no_window_text">Усю ніч хмари або світле небо: за прогнозом немає години, придатної для зйомки.</string>
     <string name="plan_targets_anyway">Цілі все одно (%1$d)</string>
     <string name="atlas_best_note">Лише за висотою; найкращий час за погодою — у «Плані».</string>
+    <string name="proc_fail_nomatch_title">Зорі знайдено, але вони не збіглися з атласом</string>
+    <string name="proc_fail_nomatch_text">Зір достатньо, тож зазвичай річ у масштабі: розпізнавання очікує повний кадр того об’єктива, яким зроблено знімок.</string>
+    <string name="proc_fail_few_title">Замало зір для розпізнавання</string>
+    <string name="proc_fail_bright_title">Кадр занадто світлий</string>
+    <string name="proc_tip_fov">Перевірте поле зору: потрібен вихідний знімок без кадрування — обрізання, цифровий зум або знімок екрана змінюють масштаб.</string>
+    <string name="proc_tip_exposure">Коротша витримка або нижче ISO, щоб тло неба лишалося темним.</string>
 </resources>

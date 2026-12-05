@@ -63,7 +63,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import starguide.app.ui.components.rememberBrightScreenGuard
@@ -313,7 +315,8 @@ private fun NumberField(value: String, onChange: (String) -> Unit, label: String
         modifier = modifier.testTag(tag),
         singleLine = true,
         isError = error,
-        label = { Text(label, maxLines = 1) },
+        // длинные подписи («Витримка, с» на узком экране) — в две строки, а не обрезка
+        label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 14.sp) },
         keyboardOptions = KeyboardOptions(keyboardType = type),
     )
 }
