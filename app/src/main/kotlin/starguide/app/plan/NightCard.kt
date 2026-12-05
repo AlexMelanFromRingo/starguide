@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+import starguide.app.ui.components.WarningText
 import starguide.app.ui.components.rememberBrightScreenGuard
 import starguide.app.R
 import starguide.app.data.WeatherState
@@ -104,7 +105,7 @@ private fun NightContent(nav: Nav, day: LocalDate, onPlace: () -> Unit) {
                 item("summary") {
                     Panel { NightSummary(n, fmt) }
                     if (ui.weather is WeatherState.Error && !n.hasForecast) {
-                        Text(stringResource(R.string.plan_forecast_unavailable), color = c.bad, modifier = Modifier.padding(top = 8.dp).testTag("weatherError"))
+                        WarningText(stringResource(R.string.plan_forecast_unavailable), Modifier.padding(top = 8.dp).testTag("weatherError"), error = true)
                     }
                 }
                 item("actions") {
