@@ -62,7 +62,18 @@ class ClearNightWorkerTest {
         TestListenableWorkerBuilder<ClearNightWorker>(context).build().doWork()
     }
 
-    private fun posted() = manager.activeNotifications.any { it.notification.channelId == ClearNightWorker.CHANNEL_ID }
+    /**
+     * Есть ли уведомление канала. Система добавляет его асинхронно, поэтому ждём до [timeoutMs]
+     * (для проверки отсутствия — ждём весь срок, чтобы запоздалое уведомление не проскочило).
+     */
+    private fun posted(timeoutMs: Long = 5_000): Boolean {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (true) {
+            if (manager.activeNotifications.any { it.notification.channelId == ClearNightWorker.CHANNEL_ID }) return true
+            if (System.currentTimeMillis() >= end) return false
+            Thread.sleep(100)
+        }
+    }
 
     @Test
     fun clearNightAhead_notifiesOnce_andRemembersWindow() {
@@ -76,7 +87,7 @@ class ClearNightWorkerTest {
 
         manager.cancelAll()
         assertEquals(ListenableWorker.Result.success(), runWorker())
-        assertFalse("о той же ночи второй раз не уведомляем", posted())
+        assertFalse("о той же ночи второй раз не уведомляем", posted(timeoutMs = 1_500))
     }
 
     @Test
@@ -85,6 +96,6 @@ class ClearNightWorkerTest {
         StarGuideApp.overrideContainer = c
         assertEquals(ListenableWorker.Result.success(), runWorker())
         assertEquals(0L, c.settings.settings.value.lastNotifiedWindow)
-        assertFalse(posted())
+        assertFalse(posted(timeoutMs = 1_500))
     }
 }
