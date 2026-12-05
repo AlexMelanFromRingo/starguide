@@ -519,8 +519,8 @@ internal fun TargetCard(r: RankedTarget, fmt: Fmt, nav: Nav, modifier: Modifier 
         }
         if (r.reason.isNotBlank()) Muted(r.reason, Modifier.padding(top = 2.dp), maxLines = 3)
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SecondaryButton(stringResource(R.string.plan_point), { nav.to(SkyRoute(id)) }, Modifier.weight(1f).heightIn(min = 48.dp))
-            PrimaryButton(stringResource(R.string.plan_shoot), { nav.to(CaptureRoute(id)) }, Modifier.weight(1f).heightIn(min = 48.dp))
+            SecondaryButton(stringResource(R.string.plan_point), { nav.tab(SkyRoute(id)) }, Modifier.weight(1f).heightIn(min = 48.dp).testTag("targetPoint"))
+            PrimaryButton(stringResource(R.string.plan_shoot), { nav.tab(CaptureRoute(id)) }, Modifier.weight(1f).heightIn(min = 48.dp).testTag("targetShoot"))
         }
     }
 }

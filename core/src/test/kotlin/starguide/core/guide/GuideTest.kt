@@ -171,6 +171,27 @@ class GuideTest {
     }
 
     @Test
+    fun turnAroundArrowDoesNotFlipNear180() = ru {
+        val cam = looking(10.0, 0.0)
+        // без подсказки сторона следует знаку: 178° — вправо, 182° — влево
+        assertEquals(true, guide(cam, 10.0, 178.0).turnRight)
+        assertEquals(false, guide(cam, 10.0, 182.0).turnRight)
+        // дрожание около 180° не меняет выбранную сторону
+        var hint: Boolean? = null
+        for (az in listOf(178.0, 183.0, 176.0, 185.0, 179.0, 181.0)) {
+            val g = Guide.compute(cam, Spherical.enu(10.0, az), portrait, 1.0, turnRightHint = hint)
+            if (hint == null) hint = g.turnRight
+            assertEquals(true, g.turnRight, "az=$az")
+            assertTrue(cos(g.arrowAngleRad) > 0.9, "стрелка вправо при az=$az")
+        }
+        // ушла далеко от 180° — сторона по знаку
+        val far = Guide.compute(cam, Spherical.enu(10.0, 215.0), portrait, 1.0, turnRightHint = true)
+        assertEquals(false, far.turnRight)
+        // не «за спиной» — стороны разворота нет
+        assertNull(guide(cam, 10.0, 100.0).turnRight)
+    }
+
+    @Test
     fun sideTargetIsNotBehind() = ru {
         val g = guide(looking(10.0, 0.0), 10.0, 100.0)
         assertEquals(GuidanceState.OFF_VIEW, g.state)

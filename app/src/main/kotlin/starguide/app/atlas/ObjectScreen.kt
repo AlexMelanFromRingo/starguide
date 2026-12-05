@@ -108,8 +108,8 @@ fun ObjectScreen(nav: Nav, id: String, onPlace: () -> Unit) {
             item(key = "header") { Header(item, ui, fmt) { nav.to(ObjectRoute(it)) } }
             item(key = "actions") {
                 Actions(
-                    onPoint = { nav.to(SkyRoute(item.id)) },
-                    onShoot = { nav.to(CaptureRoute(item.id)) },
+                    onPoint = { nav.tab(SkyRoute(item.id)) },
+                    onShoot = { nav.tab(CaptureRoute(item.id)) },
                     onMark = { nav.to(NewEntryRoute(item.id)) },
                 )
             }

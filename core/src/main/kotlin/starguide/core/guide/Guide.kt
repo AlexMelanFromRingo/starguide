@@ -21,6 +21,7 @@ enum class GuidanceState { ON_TARGET, IN_VIEW, OFF_VIEW, BEHIND, BELOW_HORIZON }
  * @property arrowAngleRad направление стрелки на экране из центра к цели: atan2(dy, dx), x вправо, y ВНИЗ
  * @property text подсказка на текущем языке (`L10n.lang`)
  * @property level подсказка выровнять горизонт или null
+ * @property turnRight для цели за спиной — разворот вправо (true) или влево (false); иначе null
  */
 data class Guidance(
     val state: GuidanceState,
@@ -31,6 +32,7 @@ data class Guidance(
     val arrowAngleRad: Double,
     val text: String,
     val level: String?,
+    val turnRight: Boolean? = null,
 )
 
 object Guide {
@@ -46,6 +48,12 @@ object Guide {
     /** «За спиной»: цель не проецируется и отстоит по азимуту больше чем на столько. */
     const val BEHIND_AZ_DEG = 135.0
 
+    /**
+     * Около 180° сторона разворота держится, пока цель не уйдёт от «прямо за спиной» дальше этого: иначе стрелка
+     * прыгает влево-вправо от дрожания датчика.
+     */
+    const val TURN_HYSTERESIS_DEG = 20.0
+
     /** Порог «в цели» по дизайну: max(1°, 5 % короткой стороны поля камеры съёмки). */
     fun onTargetThresholdDeg(captureShortSideFovDeg: Double): Double = max(1.0, 0.05 * captureShortSideFovDeg)
 
@@ -54,6 +62,7 @@ object Guide {
      * @param onTargetDeg порог «в цели» (см. [onTargetThresholdDeg])
      * @param wasOnTarget был ли предыдущий кадр «в цели»: тогда порог выхода больше на [hysteresisDeg],
      * чтобы вибрация и голос не дребезжали на границе
+     * @param turnRightHint сторона разворота в прошлом кадре (см. [Guidance.turnRight]): рядом со 180° она сохраняется
      */
     fun compute(
         axes: CameraAxes,
@@ -62,6 +71,7 @@ object Guide {
         onTargetDeg: Double,
         wasOnTarget: Boolean = false,
         hysteresisDeg: Double = 0.5,
+        turnRightHint: Boolean? = null,
     ): Guidance {
         val t = target.normalized()
         val camAa = axes.altAz
@@ -83,7 +93,14 @@ object Guide {
             else -> GuidanceState.OFF_VIEW
         }
 
-        val arrow = if (state == GuidanceState.BEHIND) turnArrow(axes, dAz) else projectedArrow(axes, t, dAz)
+        val turnRight = if (state != GuidanceState.BEHIND) {
+            null
+        } else if (turnRightHint != null && abs(dAz) > 180.0 - TURN_HYSTERESIS_DEG) {
+            turnRightHint
+        } else {
+            dAz >= 0
+        }
+        val arrow = if (turnRight != null) turnArrow(axes, turnRight) else projectedArrow(axes, t, dAz)
 
         val text = when (state) {
             GuidanceState.BELOW_HORIZON -> tr("Target is below the horizon", "Цель под горизонтом", "Ціль під горизонтом")
@@ -91,22 +108,22 @@ object Guide {
             GuidanceState.BEHIND -> tr("Target is behind you — turn around", "Цель за спиной — развернитесь", "Ціль позаду — розверніться")
             else -> if (nearZenith) followArrow(separation) else moveText(dAz, dAlt)
         }
-        return Guidance(state, separation, dAz, dAlt, roll, arrow, text, levelText(roll, camAa.altDeg))
+        return Guidance(state, separation, dAz, dAlt, roll, arrow, text, levelText(roll, camAa.altDeg), turnRight)
     }
 
     /** Стрелка — проекция цели на плоскость изображения (верна и для цели за камерой). */
     private fun projectedArrow(axes: CameraAxes, t: Vec3, dAz: Double): Double {
         val cx = t.dot(axes.right)
         val cy = t.dot(axes.up)
-        return if (hypot(cx, cy) < 1e-9) turnArrow(axes, dAz) else atan2(-cy, cx)
+        return if (hypot(cx, cy) < 1e-9) turnArrow(axes, dAz >= 0) else atan2(-cy, cx)
     }
 
     /** Стрелка в сторону поворота по азимуту (для цели за спиной): проекция горизонтального направления поворота. */
-    private fun turnArrow(axes: CameraAxes, dAz: Double): Double {
-        val toRight = Spherical.enu(0.0, axes.altAz.azDeg + 90.0) * (if (dAz >= 0) 1.0 else -1.0)
+    private fun turnArrow(axes: CameraAxes, right: Boolean): Double {
+        val toRight = Spherical.enu(0.0, axes.altAz.azDeg + 90.0) * (if (right) 1.0 else -1.0)
         val sx = toRight.dot(axes.right)
         val sy = toRight.dot(axes.up)
-        return if (hypot(sx, sy) < 1e-9) (if (dAz >= 0) 0.0 else Math.PI) else atan2(-sy, sx)
+        return if (hypot(sx, sy) < 1e-9) (if (right) 0.0 else Math.PI) else atan2(-sy, sx)
     }
 
     private fun deg(x: Double): Int = abs(x).roundToInt()
