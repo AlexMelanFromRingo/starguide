@@ -18,7 +18,6 @@
     <string name="sky_calibrate_title">Калибровка компаса</string>
     <string name="sky_calibrate_text">Поймайте в центр прицела яркую звезду, планету или Луну, замрите и выберите её ниже. Первый объект исправляет направление, второй (не ближе 20° к первому) — ещё и наклон.</string>
     <string name="sky_calibrate_item">%1$s — %2$s° %3$s, %4$s° от прицела</string>
-    <string name="sky_calibrate_none">Сейчас над горизонтом нет ярких объектов.</string>
     <string name="sky_calibrate_live_only">Калибровка работает только в реальном времени — верните время на «Сейчас».</string>
     <string name="sky_calibrate_reset">Сбросить калибровку</string>
     <string name="sky_calibrated">Компас откалиброван (%1$d)</string>
@@ -31,7 +30,6 @@
     <string name="sky_frame">Кадр</string>
     <string name="sky_frame_none">Без рамки</string>
     <string name="sky_lens_mm">%1$s мм</string>
-    <string name="sky_fov">Поле</string>
     <string name="sky_fov_title">Подстройка поля зрения</string>
     <string name="sky_fov_text">Если звёзды на экране расходятся с подписями к краям — подстройте масштаб, пока не совпадут.</string>
     <string name="sky_compass_warning">Компас неточен: опишите телефоном восьмёрку подальше от металла или откалибруйте по звезде.</string>
