@@ -1,5 +1,6 @@
 package starguide.app
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -57,5 +58,15 @@ class MainActivity : ComponentActivity() {
         } else {
             ctl.show(WindowInsetsCompat.Type.systemBars())
         }
+    }
+
+    /**
+     * Поворот, размер окна, тема, шрифт, язык и т. п. Activity не пересоздаётся (android:configChanges): иначе
+     * пересоздание посреди серии теряло бы превью камеры. Compose перестраивается сам (LocalConfiguration,
+     * stringResource, LocalDensity), здесь — только язык строк `core`.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        syncCoreLanguage(this)
     }
 }

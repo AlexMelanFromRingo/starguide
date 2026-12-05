@@ -7,6 +7,7 @@ import android.text.format.Formatter
 import android.view.Surface
 import android.view.TextureView
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,10 +31,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -78,6 +83,18 @@ fun CaptureScreen(nav: Nav, targetId: String?) {
     val perm = rememberPermissions(Manifest.permission.CAMERA)
     val running = ui.series is SeriesState.Running
     val live = ui.series as? SeriesState.Live
+    val busy = running || live != null || ui.series is SeriesState.AwaitDarks
+    var stopDialog by rememberSaveable { mutableStateOf(false) }
+    var liveDialog by rememberSaveable { mutableStateOf(false) }
+
+    // во время съёмки нижней панели нет: случайное касание не уводит с экрана
+    DisposableEffect(busy) {
+        container.uiBusy.value = busy
+        onDispose { container.uiBusy.value = false }
+    }
+    // «Назад» во время серии или живого сложения — только через подтверждение
+    BackHandler(enabled = running) { stopDialog = true }
+    BackHandler(enabled = live != null && !live.live.saving) { liveDialog = true }
 
     // экран не гаснет; во время серии — притушен
     val view = LocalView.current
@@ -122,7 +139,12 @@ fun CaptureScreen(nav: Nav, targetId: String?) {
                 }
                 if ((cam as? CamState.Ready)?.zoomFallback == true) Muted(stringResource(R.string.cap_zoom_fallback), Modifier.padding(top = 6.dp))
                 Settings(vm, ui)
-                ui.freeBytes.takeIf { it < 2_000_000_000L }?.let { Text(stringResource(R.string.cap_space_low, Formatter.formatShortFileSize(context, it)), color = c.mid, modifier = Modifier.padding(top = 8.dp)) }
+                val lowSpace = ui.freeBytes < 2_000_000_000L
+                if (lowSpace) Text(stringResource(R.string.cap_space_low, Formatter.formatShortFileSize(context, ui.freeBytes)), color = c.mid, modifier = Modifier.padding(top = 8.dp))
+                // копии RAW прошлых серий: при нехватке места или больше 500 МБ — предложить удалить
+                if (ui.rawCopiesBytes > starguide.app.data.SessionStore.WARN_BYTES || (lowSpace && ui.rawCopiesBytes > 0)) {
+                    starguide.app.ui.components.RawCopiesRow(ui.rawCopiesBytes, vm::deleteRawCopies, Modifier.padding(top = 6.dp))
+                }
                 Muted(stringResource(R.string.cap_tripod), Modifier.padding(top = 8.dp))
                 val isLive = ui.settings?.mode == CaptureMode.LIVE
                 PrimaryButton(
@@ -161,6 +183,33 @@ fun CaptureScreen(nav: Nav, targetId: String?) {
         }
         if (running) RunningOverlay(cam, vm::cancel)
         if (live != null) LiveOverlay(live.live, onSave = { vm.stopLive(true) }, onDiscard = { vm.stopLive(false) })
+        if (stopDialog && running) {
+            AlertDialog(
+                onDismissRequest = { stopDialog = false }, containerColor = c.panel,
+                title = { Text(stringResource(R.string.plat_stop_series_title)) },
+                text = { Text(stringResource(R.string.plat_stop_series_text)) },
+                confirmButton = {
+                    TextButton(onClick = { stopDialog = false; vm.cancel() }, Modifier.testTag("confirmStopSeries")) { Text(stringResource(R.string.cap_cancel), color = c.accent) }
+                },
+                dismissButton = { TextButton(onClick = { stopDialog = false }) { Text(stringResource(R.string.plat_keep_shooting), color = c.dim) } },
+            )
+        }
+        if (liveDialog && live != null && !live.live.saving) {
+            AlertDialog(
+                onDismissRequest = { liveDialog = false }, containerColor = c.panel,
+                title = { Text(stringResource(R.string.plat_live_stop_title)) },
+                text = { Text(stringResource(R.string.plat_live_stop_text)) },
+                confirmButton = {
+                    TextButton(onClick = { liveDialog = false; vm.stopLive(true) }) { Text(stringResource(R.string.action_save), color = c.accent) }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(onClick = { liveDialog = false; vm.stopLive(false) }) { Text(stringResource(R.string.cap_live_discard), color = c.bad) }
+                        TextButton(onClick = { liveDialog = false }) { Text(stringResource(R.string.plat_keep_shooting), color = c.dim) }
+                    }
+                },
+            )
+        }
         (ui.series as? SeriesState.AwaitDarks)?.let {
             AlertDialog(
                 onDismissRequest = {}, containerColor = c.panel,
@@ -257,10 +306,17 @@ private fun AltPath(nav: Nav, primary: Boolean) {
     }
 }
 
+/** Затемнение во время съёмки забирает все касания: под ним — настройки, которых в темноте не видно. */
+private fun Modifier.consumeAllPointerInput(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) awaitPointerEvent().changes.forEach { it.consume() }
+    }
+}
+
 @Composable
 private fun RunningOverlay(cam: CamState, onCancel: () -> Unit) {
     val c = LocalNightColors.current
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().consumeAllPointerInput().background(Color.Black.copy(alpha = 0.92f)).testTag("runningOverlay"), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val s = cam as? CamState.Capturing
             if (s != null) {
@@ -286,7 +342,7 @@ private fun RunningOverlay(cam: CamState, onCancel: () -> Unit) {
 @Composable
 private fun LiveOverlay(live: LiveUi, onSave: () -> Unit, onDiscard: () -> Unit) {
     val c = LocalNightColors.current
-    Box(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().testTag("liveOverlay")) {
+    Box(Modifier.fillMaxSize().consumeAllPointerInput().background(Color.Black).statusBarsPadding().testTag("liveOverlay")) {
         Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val bmp = androidx.compose.runtime.remember(live.preview) {
                 live.preview?.let { android.graphics.Bitmap.createBitmap(it, live.previewW, live.previewH, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap() }

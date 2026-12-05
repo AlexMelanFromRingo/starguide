@@ -48,27 +48,39 @@ object Projection {
         p.x >= -marginPx && p.x <= cam.widthPx + marginPx && p.y >= -marginPx && p.y <= cam.heightPx + marginPx
 
     /**
-     * Фокусное расстояние в пикселях области превью для CameraX `PreviewView` (FILL_CENTER) в портретном экране:
-     * длинная сторона матрицы идёт по вертикали экрана. Кадр в ориентации дисплея имеет ширину ∝ tan(короткое поле/2)
-     * и высоту ∝ tan(длинное поле/2); FILL_CENTER масштабирует его так, чтобы покрыть область целиком
-     * (лишнее обрезается).
+     * Фокусное расстояние в пикселях области превью для CameraX `PreviewView` (FILL_CENTER). PreviewView поворачивает
+     * кадр вслед за дисплеем, а длинная сторона матрицы идёт вдоль длинной стороны телефона: при портретном дисплее
+     * ([landscapeDisplay] = false) длинная сторона кадра — по вертикали экрана, при альбомном — по горизонтали.
+     * Кадр в ориентации дисплея имеет размеры ∝ tan(поле/2) по своим сторонам; FILL_CENTER масштабирует его так,
+     * чтобы покрыть область целиком (лишнее обрезается).
      * @param hFovDeg поле по длинной стороне матрицы (горизонталь в альбомной ориентации сенсора)
      * @param vFovDeg поле по короткой стороне; порядок полей не важен — длинная сторона берётся как большая из двух
      * @param zoom цифровое увеличение превью (делит тангенсы полей)
      * @param fovScale ручная подстройка поля (умножает тангенсы полей)
+     * @param landscapeDisplay дисплей сейчас альбомный (повёрнут на 90°/270° у телефона, планшет в естественном положении)
      */
-    fun focalPxForView(hFovDeg: Double, vFovDeg: Double, viewW: Float, viewH: Float, zoom: Double = 1.0, fovScale: Double = 1.0): Float {
+    fun focalPxForView(
+        hFovDeg: Double,
+        vFovDeg: Double,
+        viewW: Float,
+        viewH: Float,
+        zoom: Double = 1.0,
+        fovScale: Double = 1.0,
+        landscapeDisplay: Boolean = false,
+    ): Float {
         require(hFovDeg > 0 && vFovDeg > 0 && hFovDeg < 180 && vFovDeg < 180) { "поле зрения должно быть в (0°, 180°)" }
         require(viewW > 0f && viewH > 0f) { "размер области превью должен быть положительным" }
         require(zoom > 0 && fovScale > 0) { "zoom и fovScale должны быть положительными" }
         val k = fovScale / zoom
         val tanLong = tan(Math.toRadians(max(hFovDeg, vFovDeg) / 2)) * k
         val tanShort = tan(Math.toRadians(min(hFovDeg, vFovDeg) / 2)) * k
-        // ширина кадра на экране — короткая сторона матрицы, высота — длинная; масштаб FILL_CENTER — больший из двух
-        return max(viewW / (2 * tanShort), viewH / (2 * tanLong)).toFloat()
+        // портрет: ширина кадра — короткая сторона матрицы, высота — длинная; альбом — наоборот.
+        // Масштаб FILL_CENTER — больший из двух.
+        val (tanW, tanH) = if (landscapeDisplay) tanLong to tanShort else tanShort to tanLong
+        return max(viewW / (2 * tanW), viewH / (2 * tanH)).toFloat()
     }
 
     /** То же по характеристикам объектива. */
-    fun focalPxForView(lens: CameraLens, viewW: Float, viewH: Float, zoom: Double = 1.0, fovScale: Double = 1.0): Float =
-        focalPxForView(lens.hFovDeg, lens.vFovDeg, viewW, viewH, zoom, fovScale)
+    fun focalPxForView(lens: CameraLens, viewW: Float, viewH: Float, zoom: Double = 1.0, fovScale: Double = 1.0, landscapeDisplay: Boolean = false): Float =
+        focalPxForView(lens.hFovDeg, lens.vFovDeg, viewW, viewH, zoom, fovScale, landscapeDisplay)
 }
