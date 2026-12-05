@@ -240,7 +240,7 @@ private fun EntryForm(vm: EntryFormViewModel, zone: ZoneId, onSave: () -> Unit) 
             placeholder = { Text(stringResource(R.string.journal_field_lens_hint), maxLines = 1) },
         )
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NumberField(vm.exposure, vm::onExposureChange, stringResource(R.string.journal_field_exposure), FormError.EXPOSURE in vm.errors, KeyboardType.Decimal, "entry_exposure", Modifier.weight(1.2f))
+            NumberField(vm.exposure, vm::onExposureChange, stringResource(R.string.journal_field_exposure), FormError.EXPOSURE in vm.errors, KeyboardType.Decimal, "entry_exposure", Modifier.weight(1.4f))
             NumberField(vm.iso, vm::onIsoChange, stringResource(R.string.journal_field_iso), FormError.ISO in vm.errors, KeyboardType.Number, "entry_iso", Modifier.weight(1f))
             NumberField(vm.frames, vm::onFramesChange, stringResource(R.string.journal_field_frames), FormError.FRAMES in vm.errors, KeyboardType.Number, "entry_frames", Modifier.weight(1f))
         }
@@ -316,7 +316,7 @@ private fun NumberField(value: String, onChange: (String) -> Unit, label: String
         singleLine = true,
         isError = error,
         // длинные подписи («Витримка, с» на узком экране) — в две строки, а не обрезка
-        label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 14.sp) },
+        label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         keyboardOptions = KeyboardOptions(keyboardType = type),
     )
 }
