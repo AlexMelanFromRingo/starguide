@@ -64,6 +64,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import starguide.app.ui.components.rememberBrightScreenGuard
 import starguide.app.R
 import starguide.app.ui.AppIcons
 import starguide.app.ui.LocalAppContainer
@@ -299,6 +300,7 @@ private fun PhotoPickerRow(vm: EntryFormViewModel) {
     val context = LocalContext.current
     val c = LocalNightColors.current
     val thumbPx = with(LocalDensity.current) { 96.dp.roundToPx() }
+    val guard = rememberBrightScreenGuard()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
         val kept = uris.map { u ->
             // Постоянное право чтения: ссылка останется рабочей после перезапуска. Не у всех источников оно есть.
@@ -326,7 +328,7 @@ private fun PhotoPickerRow(vm: EntryFormViewModel) {
     }
     SecondaryButton(
         stringResource(R.string.journal_add_photos),
-        onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        onClick = { guard.launch { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
         modifier = Modifier.heightIn(min = 48.dp).testTag("entry_add_photos"),
     )
     Muted(stringResource(R.string.journal_photos_hint), Modifier.padding(top = 6.dp))

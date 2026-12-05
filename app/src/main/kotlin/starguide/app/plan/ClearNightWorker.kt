@@ -90,7 +90,9 @@ class ClearNightWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 ?.let { it to PlanCalc.tonightDate(place.location, zone, now) }
         } ?: return Result.success()
 
-        if (notify(ctx, alert.first, alert.second, zone)) {
+        // цвет — по текущим настройкам на момент показа: красный режим мог включиться после планирования
+        val red = container.settings.settings.value.redMode
+        if (notify(ctx, alert.first, alert.second, zone, red)) {
             container.settings.update { it.copy(lastNotifiedWindow = alert.first.window.start.toEpochMilli()) }
         }
         return Result.success()
@@ -134,7 +136,7 @@ class ClearNightWorker(context: Context, params: WorkerParameters) : CoroutineWo
         }
 
         @SuppressLint("MissingPermission") // проверено в canNotify
-        internal fun notify(context: Context, alert: ClearNightAlert, tonight: LocalDate, zone: ZoneId): Boolean {
+        internal fun notify(context: Context, alert: ClearNightAlert, tonight: LocalDate, zone: ZoneId, red: Boolean = false): Boolean {
             if (!canNotify(context)) return false
             ensureChannel(context)
             val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
@@ -153,7 +155,7 @@ class ClearNightWorker(context: Context, params: WorkerParameters) : CoroutineWo
             val pending = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val n = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_night)
-                .setColor(ContextCompat.getColor(context, R.color.night_accent))
+                .setColor(ContextCompat.getColor(context, if (red) R.color.night_red_dark else R.color.night_accent))
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))

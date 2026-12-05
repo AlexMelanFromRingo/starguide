@@ -64,6 +64,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+import starguide.app.ui.components.rememberBrightScreenGuard
 import starguide.app.R
 import starguide.app.camera.exposureText
 import starguide.app.data.WeatherState
@@ -76,6 +77,8 @@ import starguide.app.ui.NightRoute
 import starguide.app.ui.ObjectRoute
 import starguide.app.ui.SkyRoute
 import starguide.app.ui.components.EmptyState
+import starguide.app.ui.components.NotificationCard
+import starguide.app.ui.components.rememberNotificationAccess
 import starguide.app.ui.components.Muted
 import starguide.app.ui.components.Panel
 import starguide.app.ui.components.PrimaryButton
@@ -113,6 +116,8 @@ fun PlanScreen(nav: Nav, onPlace: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var exportResult by remember { mutableStateOf<ExportResult?>(null) }
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+    val notif = rememberNotificationAccess()
 
     SyncLanguage(vm::setLanguage)
     LifecycleStartEffect(vm) {
@@ -120,8 +125,9 @@ fun PlanScreen(nav: Nav, onPlace: () -> Unit) {
         onStopOrDispose { }
     }
 
+    val guard = rememberBrightScreenGuard()
     val share: () -> Unit = {
-        scope.launch { exportResult = CalendarExport.shareIcs(context, vm.icsExport()) }
+        guard.launch { scope.launch { exportResult = CalendarExport.shareIcs(context, vm.icsExport()) } }
     }
 
     PullToRefreshBox(isRefreshing = ui.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
@@ -143,6 +149,13 @@ fun PlanScreen(nav: Nav, onPlace: () -> Unit) {
                 else -> {
                     item("tonight") { TonightPanel(ui, fmt) { d -> nav.to(NightRoute(d.toString())) } }
                     item("weather") { WeatherStatus(ui.weather, ui.now, ui.refreshing, vm::refresh, Modifier.padding(top = 10.dp)) }
+                    // уведомления о ясной ночи включены, но система их не пропустит (Android 13+ — нужно разрешение)
+                    if (settings.loaded && settings.notifyEnabled && !notif.allowed) item("notify") {
+                        NotificationCard(
+                            stringResource(R.string.notify_allow_plan), notif, Modifier.padding(top = 10.dp),
+                            secondary = stringResource(R.string.notify_turn_off),
+                        ) { scope.launch { container.settings.update { it.copy(notifyEnabled = false) } } }
+                    }
                     if (ui.failed) item("failed") { Text(stringResource(R.string.plan_calc_failed), color = LocalNightColors.current.bad, modifier = Modifier.padding(top = 8.dp)) }
                     ui.tonight?.let { n ->
                         item("hours") {

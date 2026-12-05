@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import starguide.app.ui.components.rememberBrightScreenGuard
 import starguide.app.R
 import starguide.app.data.CameraHardware
 import starguide.app.data.CameraHardwareSource
@@ -103,14 +104,17 @@ fun MyCameraScreen(nav: Nav) {
     val pending = remember { mutableStateOf<CameraHardware?>(null) }
     val perm = rememberPermissions(Manifest.permission.CAMERA) { ok -> if (ok) pending.value?.let(vm::probe) }
 
+    val guard = rememberBrightScreenGuard()
     Column(Modifier.fillMaxSize()) {
         SubTopBar(stringResource(R.string.mycam_title), onBack = nav::back)
         LazyColumn(Modifier.fillMaxSize().testTag("mycam"), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Muted(stringResource(R.string.mycam_intro))
                 SecondaryButton(stringResource(R.string.mycam_share), {
-                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, vm.report())
-                    context.startActivity(Intent.createChooser(send, null))
+                    guard.launch {
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, vm.report())
+                        context.startActivity(Intent.createChooser(send, null))
+                    }
                 }, Modifier.padding(top = 8.dp), enabled = !ui.loading)
             }
             if (!ui.loading) item { ExposureCalculator(ui.cameras) }
