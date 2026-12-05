@@ -30,6 +30,7 @@ import starguide.app.journal.hoursNumber
 import starguide.app.journal.parseDecimal
 import starguide.app.journal.parseWhole
 import starguide.app.journal.raText
+import starguide.app.journal.quickMarkShot
 import starguide.app.journal.targetUi
 import starguide.core.catalog.Catalog
 import starguide.core.i18n.L10n
@@ -134,6 +135,34 @@ class JournalFormTest {
         assertEquals(4, e.rating)
         assertEquals("ясно", e.notes)
         assertEquals("manual", e.source)
+    }
+
+    @Test
+    fun `form tracks unsaved changes until saved`() = runTest {
+        val repo = MemJournal()
+        val vm = form(repo, target = "M42")
+        // объект, с которым открыта форма, — не правка пользователя
+        assertFalse(vm.dirty)
+        vm.onNotesChange("Ветрено")
+        assertTrue(vm.dirty)
+        var saved = false
+        vm.save { saved = true }
+        waitFor { saved }
+        assertFalse(vm.dirty)
+    }
+
+    @Test
+    fun `quick mark creates a short entry with the object and now, without photos`() = runTest {
+        val repo = MemJournal()
+        val id = quickMarkShot(repo, kyiv, Clock { now }, catalog, "M42")
+        val e = repo.state.value.single()
+        assertEquals(id, e.id)
+        assertEquals(listOf("M42"), e.targetIds)
+        assertEquals(now.toEpochMilli(), e.observedAt)
+        assertTrue(e.photoUris.isEmpty())
+        assertTrue(e.title, e.title.startsWith("M42"))
+        assertEquals(50.45, e.latRounded!!, 1e-9)
+        assertEquals(5, e.bortle)
     }
 
     @Test

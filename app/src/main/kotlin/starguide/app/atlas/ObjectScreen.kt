@@ -17,7 +17,17 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import starguide.app.journal.quickMarkShot
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -89,68 +99,90 @@ fun ObjectScreen(nav: Nav, id: String, onPlace: () -> Unit) {
     }
     val fmt = rememberFmt(ui.zone)
     val item = ui.item
+    val c = LocalNightColors.current
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    val marked = stringResource(R.string.atlas_marked)
+    val editLabel = stringResource(R.string.atlas_marked_edit)
+    val markFailed = stringResource(R.string.journal_save_failed, stringResource(R.string.journal_file_error))
 
-    Column(Modifier.fillMaxSize()) {
-        SubTopBar(item?.title ?: stringResource(R.string.atlas_object), onBack = nav::back)
-        if (item == null) {
-            EmptyState(
-                title = stringResource(R.string.atlas_unknown_title),
-                text = stringResource(R.string.atlas_unknown_text, id),
-                modifier = Modifier.padding(16.dp).testTag("object_unknown"),
-            )
-            return@Column
-        }
-        LazyColumn(
-            Modifier.fillMaxSize().testTag("object_screen"),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(key = "header") { Header(item, ui, fmt) { nav.to(ObjectRoute(it)) } }
-            item(key = "actions") {
-                Actions(
-                    onPoint = { nav.tab(SkyRoute(item.id)) },
-                    onShoot = { nav.tab(CaptureRoute(item.id)) },
-                    onMark = { nav.to(NewEntryRoute(item.id)) },
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            SubTopBar(item?.title ?: stringResource(R.string.atlas_object), onBack = nav::back)
+            if (item == null) {
+                EmptyState(
+                    title = stringResource(R.string.atlas_unknown_title),
+                    text = stringResource(R.string.atlas_unknown_text, id),
+                    modifier = Modifier.padding(16.dp).testTag("object_unknown"),
                 )
+                return@Column
             }
-            if (item.kind == AtlasKind.SUN) {
-                item(key = "sun") { Panel(border = LocalNightColors.current.bad) { Text(stringResource(R.string.atlas_sun_warning), color = LocalNightColors.current.bad) } }
-            }
-            val description = item.dso?.description.orEmpty()
-            if (description.isNotBlank()) {
-                item(key = "about") {
-                    Panel {
-                        Text(stringResource(R.string.atlas_about), style = MaterialTheme.typography.titleMedium)
-                        Text(description, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-            if (ui.place == null) {
-                item(key = "place") {
-                    EmptyState(
-                        title = stringResource(R.string.atlas_place_title),
-                        text = stringResource(R.string.atlas_place_text_card),
-                        action = stringResource(R.string.atlas_place_action),
-                        onAction = onPlace,
-                        modifier = Modifier.testTag("object_place_hint"),
+            LazyColumn(
+                Modifier.fillMaxSize().testTag("object_screen"),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(key = "header") { Header(item, ui, fmt) { nav.to(ObjectRoute(it)) } }
+                item(key = "actions") {
+                    Actions(
+                        onPoint = { nav.tab(SkyRoute(item.id)) },
+                        onShoot = { nav.tab(CaptureRoute(item.id)) },
+                        onMark = {
+                            scope.launch {
+                                val id = runCatching {
+                                    quickMarkShot(container.journal, container.settings.settings.value, container.clock, container.catalog, item.id)
+                                }.getOrNull()
+                                if (id == null) {
+                                    snackbar.showSnackbar(markFailed)
+                                } else if (snackbar.showSnackbar(marked, actionLabel = editLabel, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
+                                    nav.to(NewEntryRoute(editId = id))
+                                }
+                            }
+                        },
                     )
                 }
-            } else {
-                item(key = "tonight") { TonightPanel(ui, fmt) }
-            }
-            item(key = "lens") { LensPanel(item, ui.lens) }
-            if (ui.place != null && item.kind != AtlasKind.MOON && item.kind != AtlasKind.SUN) {
-                item(key = "best_nights") { BestNightsPanel(ui.bestNights, fmt) }
-            }
-            if (item.kind == AtlasKind.CONSTELLATION) {
-                item(key = "con_dsos") {
-                    ObjectList(stringResource(R.string.atlas_con_dsos), ui.conDsos, fmt, stringResource(R.string.atlas_con_no_dsos)) { nav.to(ObjectRoute(it)) }
+                if (item.kind == AtlasKind.SUN) {
+                    item(key = "sun") { Panel(border = LocalNightColors.current.bad) { Text(stringResource(R.string.atlas_sun_warning), color = LocalNightColors.current.bad) } }
                 }
-                if (ui.conStars.isNotEmpty()) {
-                    item(key = "con_stars") { ObjectList(stringResource(R.string.atlas_con_stars), ui.conStars, fmt, null) { nav.to(ObjectRoute(it)) } }
+                val description = item.dso?.description.orEmpty()
+                if (description.isNotBlank()) {
+                    item(key = "about") {
+                        Panel {
+                            Text(stringResource(R.string.atlas_about), style = MaterialTheme.typography.titleMedium)
+                            Text(description, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
                 }
+                if (ui.place == null) {
+                    item(key = "place") {
+                        EmptyState(
+                            title = stringResource(R.string.atlas_place_title),
+                            text = stringResource(R.string.atlas_place_text_card),
+                            action = stringResource(R.string.atlas_place_action),
+                            onAction = onPlace,
+                            modifier = Modifier.testTag("object_place_hint"),
+                        )
+                    }
+                } else {
+                    item(key = "tonight") { TonightPanel(ui, fmt) }
+                }
+                item(key = "lens") { LensPanel(item, ui.lens) }
+                if (ui.place != null && item.kind != AtlasKind.MOON && item.kind != AtlasKind.SUN) {
+                    item(key = "best_nights") { BestNightsPanel(ui.bestNights, fmt) }
+                }
+                if (item.kind == AtlasKind.CONSTELLATION) {
+                    item(key = "con_dsos") {
+                        ObjectList(stringResource(R.string.atlas_con_dsos), ui.conDsos, fmt, stringResource(R.string.atlas_con_no_dsos)) { nav.to(ObjectRoute(it)) }
+                    }
+                    if (ui.conStars.isNotEmpty()) {
+                        item(key = "con_stars") { ObjectList(stringResource(R.string.atlas_con_stars), ui.conStars, fmt, null) { nav.to(ObjectRoute(it)) } }
+                    }
+                }
+                item(key = "journal") { JournalPanel(ui.entries, fmt) { nav.to(EntryRoute(it)) } }
             }
-            item(key = "journal") { JournalPanel(ui.entries, fmt) { nav.to(EntryRoute(it)) } }
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp)) { data ->
+            Snackbar(data, containerColor = c.panel, contentColor = c.ink, actionColor = c.accent, modifier = Modifier.testTag("object_snackbar"))
         }
     }
 }

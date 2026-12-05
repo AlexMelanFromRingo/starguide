@@ -21,4 +21,10 @@
     <string name="place_err_no_signal">Нет сигнала GPS. Выйдите туда, где открыто небо, и попробуйте снова или введите координаты вручную.</string>
     <string name="place_err_unknown">Не удалось определить место. Попробуйте снова или введите координаты вручную.</string>
     <string name="place_turn_on_location">Включить геолокацию</string>
+    <string name="journal_discard_title">Отменить изменения?</string>
+    <string name="journal_discard_text">В записи есть несохранённые изменения. Если уйти сейчас, они пропадут.</string>
+    <string name="journal_discard">Не сохранять</string>
+    <string name="journal_keep_editing">Продолжить правку</string>
+    <string name="atlas_marked">Отмечено как снятое</string>
+    <string name="atlas_marked_edit">Изменить</string>
 </resources>
