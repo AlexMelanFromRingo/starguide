@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -159,6 +160,7 @@ fun SettingsScreen(nav: Nav, onPlace: () -> Unit) {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun LanguagePicker() {
     val context = LocalContext.current
@@ -169,12 +171,16 @@ private fun LanguagePicker() {
         Muted(stringResource(R.string.settings_language_old))
         return
     }
-    Row(Modifier.padding(top = 6.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+    // переносятся целыми чипами: названия языков не рвутся посреди слова и не сжимаются в столбик
+    FlowRow(
+        Modifier.padding(top = 6.dp).testTag("languages"),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+    ) {
         for (tag in AppLanguage.options) {
             FilterChip(
                 selected = current == tag,
                 onClick = { current = tag; AppLanguage.set(context, tag) },
-                label = { Text(if (tag.isEmpty()) stringResource(R.string.settings_language_system) else AppLanguage.nativeName(tag)) },
+                label = { Text(if (tag.isEmpty()) stringResource(R.string.settings_language_system) else AppLanguage.nativeName(tag), maxLines = 1, softWrap = false) },
                 colors = FilterChipDefaults.filterChipColors(selectedContainerColor = c.accent, selectedLabelColor = c.onAccent, labelColor = c.ink),
             )
         }
