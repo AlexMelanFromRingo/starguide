@@ -14,3 +14,4 @@ tools/cache/
 __pycache__/
 .remember/
 .claude/
+bugreport-*.zip
