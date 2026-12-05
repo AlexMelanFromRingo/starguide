@@ -33,7 +33,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.BoxScope
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.boundsInParent
@@ -308,15 +310,15 @@ fun SkyScreen(nav: Nav, targetId: String?, onPlace: () -> Unit) {
                 ) { Icon(AppIcons.More, stringResource(R.string.sky_more)) }
             }
         }
-    }
 
-    if (more) {
-        MoreSheet(
-            ui, onDismiss = { more = false },
-            onCalibrate = { calib = true }, onTime = { timePanel = !timePanel }, onFov = { fovPanel = true },
-            onMode = { vm.setMode(if (ui.mode == SkyMode.CAMERA) SkyMode.MAP else SkyMode.CAMERA) },
-            onLens = vm::setFrameLens,
-        )
+        if (more) {
+            MoreSheet(
+                ui, onDismiss = { more = false },
+                onCalibrate = { calib = true }, onTime = { timePanel = !timePanel }, onFov = { fovPanel = true },
+                onMode = { vm.setMode(if (ui.mode == SkyMode.CAMERA) SkyMode.MAP else SkyMode.CAMERA) },
+                onLens = vm::setFrameLens,
+            )
+        }
     }
     if (picker) TargetPicker(vm, onDismiss = { picker = false })
     if (calib) CalibrationDialog(vm, ui, directions, onDismiss = { calib = false })
@@ -451,10 +453,13 @@ private fun FovCard(value: Double, onChange: (Double) -> Unit, onDismiss: () -> 
     }
 }
 
-/** «Ещё»: калибровка, время, карта/камера, поле зрения, рамка кадра. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/**
+ * «Ещё»: калибровка, время, карта/камера, поле зрения, рамка кадра. Нижний лист в том же окне, что и небо: отдельное
+ * полноэкранное окно (ModalBottomSheet) в красном режиме показывало белые системные панели.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MoreSheet(
+private fun BoxScope.MoreSheet(
     ui: SkyUi,
     onDismiss: () -> Unit,
     onCalibrate: () -> Unit,
@@ -464,8 +469,18 @@ private fun MoreSheet(
     onLens: (FrameLens?) -> Unit,
 ) {
     val c = LocalNightColors.current
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.panel, contentColor = c.ink, scrimColor = Color.Black.copy(alpha = 0.4f)) {
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp).navigationBarsPadding().testTag("skyMoreSheet")) {
+    BackHandler(onBack = onDismiss)
+    Box(
+        Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.4f))
+            .clickable(interactionSource = null, indication = null, onClickLabel = stringResource(R.string.action_close), onClick = onDismiss),
+    )
+    Surface(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        color = c.panel, contentColor = c.ink,
+        border = androidx.compose.foundation.BorderStroke(1.dp, c.line),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 12.dp).testTag("skyMoreSheet")) {
             SheetRow(stringResource(R.string.sky_calibrate)) { onDismiss(); onCalibrate() }
             SheetRow(stringResource(R.string.sky_time)) { onDismiss(); onTime() }
             SheetRow(stringResource(if (ui.mode == SkyMode.CAMERA) R.string.sky_mode_map else R.string.sky_mode_camera)) { onDismiss(); onMode() }
